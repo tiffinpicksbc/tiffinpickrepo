@@ -82,14 +82,14 @@ export function ChoiceGroup({
         {options.map((o) => (
           <label
             key={o.value}
-            className="flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-line bg-surface px-4 has-checked:border-ink has-checked:bg-turmeric-soft"
+            className="flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-line bg-surface px-4 has-checked:border-brand has-checked:bg-brand-soft"
           >
             <input
               type={type}
               name={name}
               value={o.value}
               defaultChecked={selected.includes(o.value)}
-              className="size-4 accent-ink"
+              className="size-4 accent-[#0e6b4f]"
             />
             {o.label}
           </label>

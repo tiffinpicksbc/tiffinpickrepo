@@ -13,7 +13,7 @@ export function DraftBanner() {
 export function LegalPage({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <article className="mx-auto max-w-3xl space-y-6 px-4 py-10 [&_h2]:mt-8 [&_h2]:text-xl [&_h2]:font-bold [&_li]:ml-5 [&_li]:list-disc [&_p]:text-muted">
-      <h1 className="text-4xl font-extrabold">{title}</h1>
+      <h1 className="text-4xl font-bold tracking-tight">{title}</h1>
       <DraftBanner />
       {children}
     </article>

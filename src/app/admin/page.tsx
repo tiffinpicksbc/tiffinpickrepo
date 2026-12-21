@@ -50,18 +50,24 @@ async function Dashboard() {
     <div className="space-y-10">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-extrabold">Waitlist demand</h1>
+          <h1 className="text-3xl font-bold tracking-tight">Waitlist demand</h1>
           <p className="text-sm text-muted">Signed in as {user.email}</p>
         </div>
         <div className="flex flex-wrap gap-3">
-          <a href="/admin/export/students" className="rounded-full bg-turmeric px-5 py-3 font-semibold">
+          <a
+            href="/admin/export/students"
+            className="inline-flex min-h-11 items-center rounded-xl bg-brand px-4 font-semibold text-white hover:bg-brand-dark"
+          >
             Export customers CSV
           </a>
-          <a href="/admin/export/vendors" className="rounded-full bg-turmeric px-5 py-3 font-semibold">
+          <a
+            href="/admin/export/vendors"
+            className="inline-flex min-h-11 items-center rounded-xl bg-brand px-4 font-semibold text-white hover:bg-brand-dark"
+          >
             Export kitchens CSV
           </a>
           <form action={signOut}>
-            <Button variant="secondary" type="submit" className="min-h-0 py-2.5">
+            <Button variant="secondary" type="submit" className="min-h-11">
               Sign out
             </Button>
           </form>
@@ -153,7 +159,7 @@ function Stat({ label, value }: { label: string; value: number }) {
   return (
     <div className="rounded-2xl border border-line bg-surface p-5">
       <dt className="text-sm text-muted">{label}</dt>
-      <dd className="mt-1 text-3xl font-extrabold">{value}</dd>
+      <dd className="mt-1 text-3xl font-bold tracking-tight">{value}</dd>
     </div>
   );
 }
@@ -181,7 +187,7 @@ function CountTable({ title, rows }: { title: string; rows: [string, number][] }
                   <div className="flex items-center gap-2">
                     <div
                       aria-hidden="true"
-                      className="h-3 rounded-full bg-turmeric"
+                      className="h-2.5 rounded-full bg-brand"
                       style={{ width: `${(n / max) * 100}%` }}
                     />
                     <span className="font-semibold tabular-nums">{n}</span>

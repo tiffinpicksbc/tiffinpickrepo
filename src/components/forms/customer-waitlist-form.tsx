@@ -110,7 +110,7 @@ export function CustomerWaitlistForm({ defaultCity }: { defaultCity?: string } =
         <input
           type="checkbox"
           name="consentEmail"
-          className="mt-1 size-5 shrink-0 accent-ink"
+          className="mt-1 size-5 shrink-0 accent-[#0e6b4f]"
           defaultChecked={value(state, "consentEmail") === "on"}
         />
         <span>{CUSTOMER_CONSENT_TEXT}</span>

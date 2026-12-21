@@ -71,3 +71,11 @@ test("every service city has a page with its city already chosen, listed in the 
   expect(sitemap).toContain("/tiffin/surrey");
   expect(sitemap).toContain("/tiffin/harrison-hot-springs");
 });
+
+test("unknown pages get a helpful 404", async ({ page }) => {
+  const res = await page.goto("/no-such-page");
+  expect(res?.status()).toBe(404);
+  await expect(page.getByRole("heading", { level: 1, name: "We couldn't find that page" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Find your city" })).toHaveAttribute("href", "/tiffin");
+  await expectAccessible(page);
+});
