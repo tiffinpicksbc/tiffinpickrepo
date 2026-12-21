@@ -1,0 +1,260 @@
+// MADE-UP KITCHENS FOR THE /demo PAGES ONLY.
+// They show how browsing and the kitchen dashboard will work. They are not real businesses, have not
+// applied, and none has had a permit checked, so the demo never labels them "permit checked".
+// Prices are illustrative, in integer cents (CAD).
+
+import type { City } from "@/lib/constants/cities";
+import type { Diet } from "@/lib/constants/options";
+
+export type DemoPlan = { name: string; meals: number; priceCents: number };
+
+export type DemoKitchen = {
+  slug: string;
+  name: string;
+  city: City;
+  /** Cities the kitchen delivers to, its own city first. */
+  deliversTo: readonly City[];
+  cuisine: string;
+  diets: readonly Exclude<Diet, "no_preference">[];
+  about: string;
+  days: string;
+  orderBy: string;
+  trialPriceCents: number;
+  plans: readonly DemoPlan[];
+  /** A typical day's tiffin. */
+  sampleMenu: readonly string[];
+};
+
+const weekly = (priceCents: number): DemoPlan => ({ name: "5 meals a week", meals: 5, priceCents });
+const monthly = (priceCents: number): DemoPlan => ({ name: "20 meals a month", meals: 20, priceCents });
+
+export const DEMO_KITCHENS: readonly DemoKitchen[] = [
+  {
+    slug: "newton-family-rasoi",
+    name: "Newton Family Rasoi",
+    city: "surrey",
+    deliversTo: ["surrey", "delta", "langley_city", "white_rock"],
+    cuisine: "Punjabi",
+    diets: ["veg", "non_veg"],
+    about: "A mother-and-son kitchen cooking Punjabi home food, with rotis made fresh every morning.",
+    days: "Mon–Sat",
+    orderBy: "8 pm the day before",
+    trialPriceCents: 1299,
+    plans: [weekly(5999), monthly(21999)],
+    sampleMenu: ["Dal makhani", "Aloo gobi", "4 rotis", "Jeera rice", "Raita", "Salad"],
+  },
+  {
+    slug: "fleetwood-veg-tiffin",
+    name: "Fleetwood Veg Tiffin",
+    city: "surrey",
+    deliversTo: ["surrey", "langley_township"],
+    cuisine: "Gujarati",
+    diets: ["veg", "jain"],
+    about: "Pure vegetarian Gujarati thali, with Jain options cooked without onion and garlic.",
+    days: "Mon–Fri",
+    orderBy: "9 pm the day before",
+    trialPriceCents: 1199,
+    plans: [weekly(5499), monthly(19999)],
+    sampleMenu: ["Gujarati dal", "Sev tameta", "3 rotlis", "Rice", "Kadhi", "Chaas"],
+  },
+  {
+    slug: "point-grey-thali",
+    name: "Point Grey Thali",
+    city: "vancouver",
+    deliversTo: ["vancouver", "ubc_uel"],
+    cuisine: "North Indian",
+    diets: ["veg", "non_veg", "halal"],
+    about: "Home-style North Indian lunches delivered close to UBC and Kitsilano.",
+    days: "Mon–Fri",
+    orderBy: "8 pm the day before",
+    trialPriceCents: 1449,
+    plans: [weekly(6799), monthly(25499)],
+    sampleMenu: ["Chicken curry or paneer butter masala", "Yellow dal", "3 rotis", "Basmati rice", "Salad"],
+  },
+  {
+    slug: "fraser-street-dabba",
+    name: "Fraser Street Dabba",
+    city: "vancouver",
+    deliversTo: ["vancouver", "burnaby", "new_westminster"],
+    cuisine: "Punjabi",
+    diets: ["veg", "non_veg"],
+    about: "Generous Punjabi portions from South Vancouver, popular with Langara students.",
+    days: "Mon–Sat",
+    orderBy: "8 pm the day before",
+    trialPriceCents: 1349,
+    plans: [weekly(6299), monthly(22999)],
+    sampleMenu: ["Rajma", "Mix veg", "4 rotis", "Rice", "Pickle", "Salad"],
+  },
+  {
+    slug: "metrotown-south-kitchen",
+    name: "Metrotown South Kitchen",
+    city: "burnaby",
+    deliversTo: ["burnaby", "vancouver", "new_westminster"],
+    cuisine: "South Indian",
+    diets: ["veg"],
+    about: "South Indian meals with sambar, rasam and a rotating poriyal, close to SFU and BCIT.",
+    days: "Mon–Fri",
+    orderBy: "7 pm the day before",
+    trialPriceCents: 1299,
+    plans: [weekly(5999), monthly(21499)],
+    sampleMenu: ["Sambar", "Rasam", "Beans poriyal", "Rice", "Curd rice", "Papad"],
+  },
+  {
+    slug: "no-3-road-dosa-tiffin",
+    name: "No. 3 Road Dosa Tiffin",
+    city: "richmond",
+    deliversTo: ["richmond", "vancouver", "delta"],
+    cuisine: "South Indian",
+    diets: ["veg", "jain"],
+    about: "Dosa and idli tiffins with fresh chutneys, plus a Jain menu on request.",
+    days: "Mon–Sat",
+    orderBy: "8 pm the day before",
+    trialPriceCents: 1249,
+    plans: [weekly(5799), monthly(20999)],
+    sampleMenu: ["2 masala dosas", "Sambar", "Coconut chutney", "Tomato chutney", "Lemon rice"],
+  },
+  {
+    slug: "tri-cities-thali-ghar",
+    name: "Tri-Cities Thali Ghar",
+    city: "coquitlam",
+    deliversTo: ["coquitlam", "port_coquitlam", "port_moody", "anmore", "belcarra"],
+    cuisine: "Gujarati",
+    diets: ["veg", "jain"],
+    about: "Gujarati and Jain thalis for the Tri-Cities, near Douglas College.",
+    days: "Mon–Fri",
+    orderBy: "9 pm the day before",
+    trialPriceCents: 1199,
+    plans: [weekly(5599), monthly(20499)],
+    sampleMenu: ["Toor dal", "Bhindi", "3 rotlis", "Rice", "Khichdi", "Chaas"],
+  },
+  {
+    slug: "new-west-halal-tiffin",
+    name: "New West Halal Tiffin",
+    city: "new_westminster",
+    deliversTo: ["new_westminster", "burnaby", "coquitlam", "surrey"],
+    cuisine: "Hyderabadi",
+    diets: ["non_veg", "halal"],
+    about: "Halal Hyderabadi meals, with biryani every Friday.",
+    days: "Mon–Sat",
+    orderBy: "8 pm the day before",
+    trialPriceCents: 1499,
+    plans: [weekly(6999), monthly(25999)],
+    sampleMenu: ["Chicken korma", "Dal", "Bagara rice", "2 rotis", "Mirchi ka salan"],
+  },
+  {
+    slug: "lonsdale-tiffin-co",
+    name: "Lonsdale Tiffin Co.",
+    city: "north_vancouver_city",
+    deliversTo: ["north_vancouver_city", "north_vancouver_district", "west_vancouver"],
+    cuisine: "North Indian",
+    diets: ["veg", "non_veg"],
+    about: "North Shore tiffins with lighter, less-oil options, close to Capilano University.",
+    days: "Mon–Fri",
+    orderBy: "8 pm the day before",
+    trialPriceCents: 1449,
+    plans: [weekly(6799), monthly(24999)],
+    sampleMenu: ["Chana masala", "Palak paneer", "3 rotis", "Brown rice", "Salad"],
+  },
+  {
+    slug: "ladner-lunchbox",
+    name: "Ladner Lunchbox",
+    city: "delta",
+    deliversTo: ["delta", "tsawwassen_first_nation", "richmond", "surrey"],
+    cuisine: "Punjabi",
+    diets: ["veg", "non_veg"],
+    about: "Punjabi lunches from Delta, delivered to homes and workplaces.",
+    days: "Mon–Fri",
+    orderBy: "8 pm the day before",
+    trialPriceCents: 1299,
+    plans: [weekly(5999), monthly(21999)],
+    sampleMenu: ["Kadhi pakora", "Aloo methi", "4 rotis", "Rice", "Salad"],
+  },
+  {
+    slug: "willoughby-rasoi",
+    name: "Willoughby Rasoi",
+    city: "langley_township",
+    deliversTo: ["langley_township", "langley_city", "surrey"],
+    cuisine: "Punjabi",
+    diets: ["veg", "non_veg"],
+    about: "Family-style Punjabi meals for Langley, near Kwantlen and Trinity Western.",
+    days: "Mon–Sat",
+    orderBy: "8 pm the day before",
+    trialPriceCents: 1299,
+    plans: [weekly(5999), monthly(21999)],
+    sampleMenu: ["Butter chicken or shahi paneer", "Dal tadka", "4 rotis", "Rice", "Salad"],
+  },
+  {
+    slug: "maple-ridge-masala-kitchen",
+    name: "Maple Ridge Masala Kitchen",
+    city: "maple_ridge",
+    deliversTo: ["maple_ridge", "pitt_meadows"],
+    cuisine: "North Indian",
+    diets: ["veg", "non_veg"],
+    about: "Weekday tiffins for Maple Ridge and Pitt Meadows.",
+    days: "Mon–Fri",
+    orderBy: "7 pm the day before",
+    trialPriceCents: 1299,
+    plans: [weekly(5999), monthly(21999)],
+    sampleMenu: ["Egg curry or matar paneer", "Dal", "3 rotis", "Rice", "Salad"],
+  },
+  {
+    slug: "white-rock-home-meals",
+    name: "White Rock Home Meals",
+    city: "white_rock",
+    deliversTo: ["white_rock", "surrey"],
+    cuisine: "Bengali",
+    diets: ["veg", "non_veg"],
+    about: "Bengali home cooking with fish curry twice a week.",
+    days: "Mon–Fri",
+    orderBy: "8 pm the day before",
+    trialPriceCents: 1399,
+    plans: [weekly(6499), monthly(23999)],
+    sampleMenu: ["Fish curry or chhanar dalna", "Masoor dal", "Aloo posto", "Rice"],
+  },
+  {
+    slug: "abbotsford-desi-kitchen",
+    name: "Abbotsford Desi Kitchen",
+    city: "abbotsford",
+    deliversTo: ["abbotsford", "mission"],
+    cuisine: "Punjabi",
+    diets: ["veg", "non_veg"],
+    about: "Punjabi tiffins for Abbotsford and Mission, close to UFV.",
+    days: "Mon–Sat",
+    orderBy: "8 pm the day before",
+    trialPriceCents: 1199,
+    plans: [weekly(5499), monthly(19999)],
+    sampleMenu: ["Sarson da saag or chicken curry", "Dal", "4 rotis", "Rice", "Salad"],
+  },
+  {
+    slug: "chilliwack-home-tiffin",
+    name: "Chilliwack Home Tiffin",
+    city: "chilliwack",
+    deliversTo: ["chilliwack", "kent", "harrison_hot_springs"],
+    cuisine: "North Indian",
+    diets: ["veg"],
+    about: "Vegetarian home meals for Chilliwack and Agassiz.",
+    days: "Mon–Fri",
+    orderBy: "7 pm the day before",
+    trialPriceCents: 1149,
+    plans: [weekly(5299), monthly(19499)],
+    sampleMenu: ["Chole", "Jeera aloo", "3 rotis", "Rice", "Raita"],
+  },
+];
+
+/** The kitchen shown in the kitchen-owner dashboard demo. */
+export const DASHBOARD_KITCHEN = DEMO_KITCHENS[0];
+
+export const findDemoKitchen = (slug: string) => DEMO_KITCHENS.find((k) => k.slug === slug);
+
+/** Kitchens that deliver to a city (all when no city), optionally with a diet, cheapest trial first. */
+export function demoKitchensFor(city?: string, diet?: string): DemoKitchen[] {
+  return DEMO_KITCHENS.filter((k) => !city || (k.deliversTo as readonly string[]).includes(city))
+    .filter((k) => !diet || diet === "no_preference" || (k.diets as readonly string[]).includes(diet))
+    .sort((a, b) => a.trialPriceCents - b.trialPriceCents);
+}
+
+const cad = new Intl.NumberFormat("en-CA", { style: "currency", currency: "CAD" });
+export const formatCad = (cents: number) => cad.format(cents / 100);
+
+/** Price per meal for a plan, rounded to the cent. */
+export const perMealCents = (plan: DemoPlan) => Math.round(plan.priceCents / plan.meals);
