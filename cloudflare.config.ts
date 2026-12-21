@@ -9,6 +9,9 @@ export default defineConfig({
     compatibilityFlags: ["nodejs_compat"],
     // Workers Logs. Query strings are redacted because sign-in links carry one-time tokens.
     observability: { enabled: true, redactQueryString: true },
+    // Public URL until tiffinpicks.ca is attached: https://tiffinpickrepo.arpit-chavhan.workers.dev
+    workersDev: true,
+    previewUrls: false,
     assets: {
       htmlHandling: "none",
       notFoundHandling: "none",
