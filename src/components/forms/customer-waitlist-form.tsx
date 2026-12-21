@@ -10,7 +10,8 @@ import { initialFormState } from "@/server/actions/form-state";
 import { joinCustomerWaitlist } from "@/server/actions/waitlist";
 import { CityOptions, FormMessage, Honeypot, PrivacyNotice, trackEvent, value, values } from "./form-parts";
 
-export function CustomerWaitlistForm() {
+/** `defaultCity` pre-selects the city, for example on a city page. */
+export function CustomerWaitlistForm({ defaultCity }: { defaultCity?: string } = {}) {
   const [state, action, pending] = useActionState(joinCustomerWaitlist, initialFormState);
   const done = useRef<HTMLDivElement>(null);
   const e = state.errors ?? {};
@@ -66,7 +67,7 @@ export function CustomerWaitlistForm() {
               id="c-city"
               name="city"
               required
-              defaultValue={value(state, "city") ?? ""}
+              defaultValue={value(state, "city") ?? defaultCity ?? ""}
               aria-invalid={!!e.city}
               aria-describedby={d}
             >
