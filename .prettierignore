@@ -3,3 +3,8 @@ src/lib/database.types.ts
 supabase/config.jsonc
 .next
 AGENTS.md
+.cloudflare
+dist
+.vinext
+playwright-report
+test-results

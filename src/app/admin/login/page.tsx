@@ -1,7 +1,9 @@
 import { Suspense } from "react";
 import { LoginForm } from "./login-form";
 
-export default function AdminLoginPage({ searchParams }: PageProps<"/admin/login">) {
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+export default function AdminLoginPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <div className="mx-auto max-w-md space-y-6">
       <h1 className="text-3xl font-extrabold">Admin sign-in</h1>
@@ -18,7 +20,7 @@ const messages: Record<string, string> = {
   link: "That sign-in link is invalid or has expired. Please request a new one.",
 };
 
-async function LoginError({ searchParams }: { searchParams: PageProps<"/admin/login">["searchParams"] }) {
+async function LoginError({ searchParams }: { searchParams: SearchParams }) {
   const { error } = await searchParams;
   const message = typeof error === "string" ? messages[error] : undefined;
   if (!message) return null;

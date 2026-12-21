@@ -16,6 +16,9 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     "src/lib/database.types.ts",
     "playwright-report/**",
+    ".cloudflare/**",
+    "dist/**",
+    ".vinext/**",
     "test-results/**",
   ]),
 ]);

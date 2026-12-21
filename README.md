@@ -8,8 +8,9 @@ dashboard that shows demand per area. The marketplace (Phase 2) is not built yet
 
 ## Stack
 
-Next.js 16 (App Router, Cache Components) · TypeScript (strict) · Tailwind CSS 4 · Supabase
-(Postgres, Auth, RLS) · Zod · Vitest · Playwright with axe · GitHub Actions · Vercel.
+Next.js 16 App Router on [vinext](https://github.com/cloudflare/vinext) (Vite) · Cloudflare Workers ·
+TypeScript (strict) · Tailwind CSS 4 · Supabase (Postgres, Auth, RLS) · Zod · Vitest · Playwright with axe ·
+GitHub Actions.
 
 ## How the data is protected
 
@@ -87,32 +88,29 @@ the regenerated types together.
 
 ## Hosted Supabase (Canada Central)
 
-One-time set-up, run by the founder:
+Schema changes reach the hosted project only through `.github/workflows/supabase-migrations.yml`. It runs
+`supabase db push` when files in `supabase/migrations` change on `main`, or when you run it from the
+Actions tab. Seed data is never pushed.
 
-```bash
-pnpm exec supabase login
-```
+One-time set-up in GitHub (**Settings → Environments → New environment → `production`**):
 
-```bash
-pnpm exec supabase link --project-ref <your-project-ref>
-```
-
-```bash
-pnpm exec supabase db push
-```
-
-`db push` applies migrations only. Sample seed data is never sent to the hosted project.
+1. Add yourself under **Required reviewers**, so every migration waits for your approval.
+2. Add these **environment secrets**:
+   - `SUPABASE_ACCESS_TOKEN`: a personal access token from the Supabase dashboard (Account → Access
+     Tokens).
+   - `SUPABASE_DB_PASSWORD`: the database password of the project.
+3. Add an **environment variable**: `SUPABASE_PROJECT_ID` = your project ref (the ID in the dashboard URL).
 
 In the Supabase dashboard, under **Authentication → URL Configuration**:
 
 - **Site URL:** `https://tiffinpicks.ca`
-- **Redirect URLs:** `https://tiffinpicks.ca/auth/confirm` and your Vercel preview pattern, for example
-  `https://*-<your-team>.vercel.app/auth/confirm`.
+- **Redirect URLs:** `https://tiffinpicks.ca/auth/confirm`, plus the Worker's `workers.dev` URL while
+  testing.
 
 ### Make someone an admin
 
-The admin signs in once, or you add the user under **Authentication → Users**. Then run this in the SQL
-editor:
+The admin must exist as a user first: add them under **Authentication → Users**. Then run this in the
+SQL editor:
 
 ```sql
 update public.profiles set role = 'admin'
@@ -121,18 +119,30 @@ where id = (select id from auth.users where email = 'founder@example.com');
 
 Roles cannot be changed from the app, not even by an admin.
 
-## Deploying to Vercel
+## Deploying to Cloudflare Workers
 
-1. Import the GitHub repository in Vercel. The framework preset is detected automatically.
-2. Add these environment variables:
-   - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`: Production and Preview.
-   - `SUPABASE_SERVICE_ROLE_KEY`, `RATE_LIMIT_SALT`: Production and Preview, marked **Sensitive**.
-   - `NEXT_PUBLIC_SITE_URL=https://tiffinpicks.ca`: **Production only.** Previews use their own URL.
-   - `NEXT_PUBLIC_PLAUSIBLE_DOMAIN=tiffinpicks.ca`: Production only, after adding the site in Plausible.
-3. Add the domains `tiffinpicks.ca`, `tiffinpicks.com` and `www.tiffinpicks.com`. The app redirects the
-   others to `tiffinpicks.ca`.
+The app is built with vinext, which runs Next.js App Router code on Vite and produces a Cloudflare Worker.
+The Worker is defined in `cloudflare.config.ts` (deployed with Cloudflare's `cf` CLI, not Wrangler).
+`pnpm build && pnpm start` runs the production Worker locally in `workerd`.
 
-Every pull request then gets a preview deployment.
+Deployments use **Workers Builds**: the Worker `tiffinpickrepo` is connected to this GitHub repository.
+In the Cloudflare dashboard (**Workers & Pages → tiffinpickrepo → Settings**):
+
+1. **Build → Branch control:** production branch `main`.
+2. **Build → Build configuration:**
+   - Build command: leave empty (the deploy command builds).
+   - Deploy command: `pnpm run deploy`
+3. **Build → Variables** (build time; inlined into the browser bundle, so public values only):
+   - `NEXT_PUBLIC_SITE_URL=https://tiffinpicks.ca`
+   - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+   - `NEXT_PUBLIC_PLAUSIBLE_DOMAIN=tiffinpicks.ca`: optional, after adding the site in Plausible.
+4. **Variables and Secrets** (runtime; choose type **Secret**):
+   - `SUPABASE_SERVICE_ROLE_KEY`
+   - `RATE_LIMIT_SALT`: generate with `openssl rand -hex 32`.
+5. **Domains & Routes:** add `tiffinpicks.ca` as a custom domain (the zone must be on Cloudflare). Add
+   `tiffinpicks.com` and the `www` hosts too; the app redirects them to `tiffinpicks.ca`.
+
+Workers Logs are on, with query strings redacted, because sign-in links carry one-time tokens.
 
 ## Open legal and compliance items
 

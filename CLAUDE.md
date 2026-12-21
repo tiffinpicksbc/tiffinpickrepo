@@ -1,7 +1,8 @@
 # Tiffin Picks — project guide for Claude Code
 
 > Keep this file current as decisions are made. Next.js-specific agent notes live in `AGENTS.md`:
-> this is Next.js 16 with Cache Components, so read `node_modules/next/dist/docs/` before using an API.
+> the app runs on vinext, so check vinext's compatibility notes (node_modules/vinext/README.md) as well as
+> `node_modules/next/dist/docs/` before using a Next.js API.
 
 ## What we are building
 
@@ -29,19 +30,24 @@ Three surfaces, one backend: customer app (mobile-first PWA), vendor portal, adm
 
 ## Stack
 
-- Next.js 16 (App Router, `cacheComponents`), TypeScript `strict`, Tailwind CSS 4. UI primitives live in
+- Next.js 16 App Router APIs on vinext, TypeScript `strict`, Tailwind CSS 4. UI primitives live in
   `src/components/ui/`, written in the shadcn/ui style (the shadcn registry is not reachable from the build
   environment). Add Radix primitives only when a native element cannot do the job accessibly.
 - Supabase (Canada Central region): Postgres, Auth, RLS, Storage. Schema changes **only** via
   migrations in `supabase/migrations` — never by hand in the dashboard.
 - Zod for all server-side validation. Vitest (unit + RLS tests), Playwright (E2E).
 - ESLint + Prettier. GitHub Actions on every PR: lint, type-check, unit tests, RLS tests, E2E.
-- Hosting: Vercel with preview deployments per branch.
+- Hosting: Cloudflare Workers via vinext (Cloudflare's Vite-based Next.js implementation). `next` is a
+  dev dependency for types only; `vite build` produces the Worker. Deployed by Workers Builds from `main`
+  (`pnpm run deploy`). Worker config lives in `cloudflare.config.ts` (not Wrangler).
+- vinext caveats: reference `NEXT_PUBLIC_*` vars literally (`process.env.NEXT_PUBLIC_X`) so they are
+  inlined; read the client IP from `cf-connecting-ip`; Cache Components/PPR are not used.
 
 ## Commands
 
 ```bash
-pnpm dev                      # app on http://127.0.0.1:3000
+pnpm dev                      # app on http://127.0.0.1:3000 (Vite + workerd)
+pnpm build && pnpm start      # production Worker build, previewed locally in workerd
 pnpm lint && pnpm format:check
 pnpm typecheck                # next typegen + tsc
 pnpm test                     # Vitest unit tests (src/**/*.test.ts)
@@ -88,5 +94,7 @@ pnpm exec supabase migration new <name>
 
 - One branch per phase or feature (`phase-1/<feature>`), small commits, pull requests into `main`.
 - CI (`.github/workflows/ci.yml`) runs lint, format, types and unit tests, then RLS and E2E tests against a
-  local Supabase stack, on every pull request.
+  local Supabase stack, on every pull request. E2E runs against the built Worker in workerd.
+- `.github/workflows/supabase-migrations.yml` applies `supabase/migrations` to the hosted project when they
+  change on `main`, gated by the `production` GitHub environment (founder approval).
 - Stop for founder review at the end of each phase.

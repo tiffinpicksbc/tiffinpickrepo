@@ -1,18 +1,8 @@
 import "server-only";
-import { createHash } from "node:crypto";
 import { headers } from "next/headers";
+import { clientIp, rateLimitKey } from "@/lib/request-ip";
 import { serverEnv } from "@/server/env";
 import { createServiceClient } from "@/server/supabase/service";
-
-/** First address in x-forwarded-for (set by Vercel), else x-real-ip. */
-export function clientIp(h: Headers): string {
-  return h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || "unknown";
-}
-
-/** Salted hash so raw IP addresses are never stored. */
-export function rateLimitKey(scope: string, ip: string, salt: string): string {
-  return `${scope}:${createHash("sha256").update(`${salt}:${ip}`).digest("hex")}`;
-}
 
 /** Returns true if the request may proceed. Fails closed if the check errors. */
 export async function allowRequest(scope: string, max = 5, windowSeconds = 600): Promise<boolean> {
