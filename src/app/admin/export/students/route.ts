@@ -4,16 +4,18 @@ export function GET() {
   return exportCsv("waitlist_students", [
     "created_at",
     "email",
-    "first_name",
-    "postal_prefix",
+    "city",
     "campus",
     "diet",
+    "consent_email",
+    "consent_version",
+    "consent_at",
+    // Collected by the first version of the form only.
+    "first_name",
+    "postal_prefix",
     "cuisines",
     "budget_range",
     "preferred_start",
     "phone",
-    "consent_email",
-    "consent_version",
-    "consent_at",
   ]);
 }

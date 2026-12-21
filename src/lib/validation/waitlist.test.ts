@@ -1,96 +1,90 @@
 import { describe, expect, it } from "vitest";
-import { fieldErrors, formDataToObject, studentWaitlistSchema, vendorInterestSchema } from "./waitlist";
+import {
+  customerWaitlistSchema,
+  deliveryCities,
+  fieldErrors,
+  formDataToObject,
+  kitchenInterestSchema,
+} from "./waitlist";
 
-const inDays = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+describe("customerWaitlistSchema", () => {
+  const valid = { email: "  Priya@Example.com ", city: "surrey" };
 
-describe("studentWaitlistSchema", () => {
-  const valid = { email: "  Priya@Example.com ", postalCode: "v3w 1a1", diet: "veg", cuisines: ["punjabi"] };
-
-  it("accepts a minimal valid sign-up and normalises it", () => {
-    const r = studentWaitlistSchema.parse(valid);
-    expect(r).toMatchObject({
+  it("needs only an email and a city", () => {
+    expect(customerWaitlistSchema.parse(valid)).toEqual({
       email: "priya@example.com",
-      postalCode: "V3W",
-      diet: "veg",
+      city: "surrey",
+      campus: undefined,
+      diet: "no_preference",
       consentEmail: false,
     });
-    expect(r.firstName).toBeUndefined();
   });
 
-  it("needs a postal code or a campus", () => {
-    const r = studentWaitlistSchema.safeParse({ email: "a@b.ca", postalCode: "", campus: "" });
+  it("asks for a city", () => {
+    const r = customerWaitlistSchema.safeParse({ email: "a@b.ca", city: "" });
     expect(r.success).toBe(false);
-    if (!r.success) expect(fieldErrors(r.error).postalCode).toMatch(/postal code or choose/);
+    if (!r.success) expect(fieldErrors(r.error).city).toBe("Please choose your city.");
   });
 
-  it("accepts a campus instead of a postal code", () => {
-    expect(studentWaitlistSchema.parse({ email: "a@b.ca", campus: "sfu_surrey" }).campus).toBe("sfu_surrey");
+  it("accepts an optional campus and diet", () => {
+    const r = customerWaitlistSchema.parse({ ...valid, campus: "sfu_surrey", diet: "jain" });
+    expect(r).toMatchObject({ campus: "sfu_surrey", diet: "jain" });
+    expect(customerWaitlistSchema.parse({ ...valid, campus: "" }).campus).toBeUndefined();
   });
 
-  it("rejects unknown campuses, diets and cuisines", () => {
-    expect(studentWaitlistSchema.safeParse({ ...valid, campus: "hogwarts" }).success).toBe(false);
-    expect(studentWaitlistSchema.safeParse({ ...valid, diet: "keto" }).success).toBe(false);
-    expect(studentWaitlistSchema.safeParse({ ...valid, cuisines: ["pizza"] }).success).toBe(false);
-  });
-
-  it("rejects an invalid email", () => {
-    expect(studentWaitlistSchema.safeParse({ ...valid, email: "not-an-email" }).success).toBe(false);
+  it("rejects unknown cities, campuses and diets, and invalid emails", () => {
+    expect(customerWaitlistSchema.safeParse({ ...valid, city: "seattle" }).success).toBe(false);
+    expect(customerWaitlistSchema.safeParse({ ...valid, campus: "hogwarts" }).success).toBe(false);
+    expect(customerWaitlistSchema.safeParse({ ...valid, diet: "keto" }).success).toBe(false);
+    expect(customerWaitlistSchema.safeParse({ ...valid, email: "not-an-email" }).success).toBe(false);
   });
 
   it("records consent only when the box was ticked", () => {
-    expect(studentWaitlistSchema.parse({ ...valid, consentEmail: "on" }).consentEmail).toBe(true);
-    expect(studentWaitlistSchema.parse(valid).consentEmail).toBe(false);
-    expect(studentWaitlistSchema.safeParse({ ...valid, consentEmail: "nope" }).success).toBe(false);
-  });
-
-  it("limits the start date to the next year", () => {
-    expect(studentWaitlistSchema.parse({ ...valid, startDate: inDays(30) }).startDate).toBe(inDays(30));
-    expect(studentWaitlistSchema.safeParse({ ...valid, startDate: inDays(-2) }).success).toBe(false);
-    expect(studentWaitlistSchema.safeParse({ ...valid, startDate: inDays(400) }).success).toBe(false);
-  });
-
-  it("normalises an optional phone number", () => {
-    expect(studentWaitlistSchema.parse({ ...valid, phone: "604 555 0199" }).phone).toBe("+16045550199");
-    expect(studentWaitlistSchema.safeParse({ ...valid, phone: "123" }).success).toBe(false);
+    expect(customerWaitlistSchema.parse({ ...valid, consentEmail: "on" }).consentEmail).toBe(true);
+    expect(customerWaitlistSchema.safeParse({ ...valid, consentEmail: "nope" }).success).toBe(false);
   });
 });
 
-describe("vendorInterestSchema", () => {
+describe("kitchenInterestSchema", () => {
   const valid = {
-    businessName: "Sample Kitchen",
     contactName: "Asha",
     email: "kitchen@example.com",
     phone: "604-555-0100",
-    cuisines: ["gujarati"],
-    deliveryAreas: "Surrey, v3w; V3S\nSurrey, Delta",
-    permitStatus: "yes",
-    permitAuthority: "fraser_health",
-    alreadyDelivers: "yes",
-    dailyCapacity: "40",
+    city: "surrey",
+    permitStatus: "in_progress",
   };
 
-  it("parses delivery areas into a de-duplicated list", () => {
-    const r = vendorInterestSchema.parse(valid);
-    expect(r.deliveryAreas).toEqual(["Surrey", "V3W", "V3S", "Delta"]);
-    expect(r.dailyCapacity).toBe(40);
-    expect(r.phone).toBe("+16045550100");
+  it("needs name, email, phone, city and permit status; the rest is optional", () => {
+    const r = kitchenInterestSchema.parse(valid);
+    expect(r).toMatchObject({ phone: "+16045550100", deliveryAreas: [] });
+    expect(r.businessName).toBeUndefined();
   });
 
-  it("requires an authority unless the vendor has no permit", () => {
-    expect(vendorInterestSchema.safeParse({ ...valid, permitAuthority: "" }).success).toBe(false);
-    expect(
-      vendorInterestSchema.safeParse({ ...valid, permitStatus: "no", permitAuthority: "" }).success,
-    ).toBe(true);
+  it("names each missing field", () => {
+    const r = kitchenInterestSchema.safeParse({});
+    expect(r.success).toBe(false);
+    if (!r.success) {
+      expect(Object.keys(fieldErrors(r.error)).sort()).toEqual([
+        "city",
+        "contactName",
+        "email",
+        "permitStatus",
+        "phone",
+      ]);
+    }
   });
 
-  it("requires at least one cuisine and one area", () => {
-    expect(vendorInterestSchema.safeParse({ ...valid, cuisines: [] }).success).toBe(false);
-    expect(vendorInterestSchema.safeParse({ ...valid, deliveryAreas: " , ; " }).success).toBe(false);
+  it("accepts only service-area cities as delivery areas", () => {
+    expect(kitchenInterestSchema.safeParse({ ...valid, deliveryAreas: ["delta"] }).success).toBe(true);
+    expect(kitchenInterestSchema.safeParse({ ...valid, deliveryAreas: ["V3W"] }).success).toBe(false);
   });
 
-  it("rejects out-of-range capacity", () => {
-    expect(vendorInterestSchema.safeParse({ ...valid, dailyCapacity: "0" }).success).toBe(false);
-    expect(vendorInterestSchema.safeParse({ ...valid, dailyCapacity: "2.5" }).success).toBe(false);
+  it("puts the kitchen's own city first without repeats", () => {
+    expect(deliveryCities({ city: "surrey", deliveryAreas: ["delta", "surrey", "white_rock"] })).toEqual([
+      "surrey",
+      "delta",
+      "white_rock",
+    ]);
   });
 });
 
@@ -98,11 +92,11 @@ describe("formDataToObject", () => {
   it("collects repeated keys into arrays and defaults missing arrays", () => {
     const fd = new FormData();
     fd.append("email", "a@b.ca");
-    fd.append("cuisines", "punjabi");
-    fd.append("cuisines", "jain");
-    expect(formDataToObject(fd, ["cuisines", "extra"])).toEqual({
+    fd.append("deliveryAreas", "surrey");
+    fd.append("deliveryAreas", "delta");
+    expect(formDataToObject(fd, ["deliveryAreas", "extra"])).toEqual({
       email: "a@b.ca",
-      cuisines: ["punjabi", "jain"],
+      deliveryAreas: ["surrey", "delta"],
       extra: [],
     });
   });

@@ -7,13 +7,16 @@ export function GET() {
     "contact_name",
     "email",
     "phone",
-    "cuisines",
+    "city",
     "delivery_areas",
     "permit_status",
+    "consent_email",
+    "consent_version",
+    "consent_at",
+    // Collected by the first version of the form only.
+    "cuisines",
     "permit_authority",
     "already_delivers",
     "daily_capacity",
-    "consent_email",
-    "consent_at",
   ]);
 }
