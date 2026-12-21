@@ -1,0 +1,265 @@
+
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
+
+export type Database = {
+  
+  "graphql_public": {
+          Tables: {
+            [_ in never]: never
+          }
+          Views: {
+            [_ in never]: never
+          }
+          Functions: {
+            "graphql":
+{ Args: { "extensions"?: Json,"operationName"?: string,"query"?: string,"variables"?: Json }; Returns: Json
+                           }
+          }
+          Enums: {
+            [_ in never]: never
+          }
+          CompositeTypes: {
+            [_ in never]: never
+          }
+        },"public": {
+          Tables: {
+            "audit_log": {
+                  Row: {
+                    "action": string,"actor_id": string | null,"created_at": string,"id": number,"metadata": NonNullable<Json>,"target_id": string | null,"target_table": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action": string,"actor_id"?: string | null,"created_at"?: string,"id"?: never,"metadata"?: NonNullable<Json>,"target_id"?: string | null,"target_table"?: string | null
+                  }
+                  Update: {
+                    "action"?: string,"actor_id"?: string | null,"created_at"?: string,"id"?: never,"metadata"?: NonNullable<Json>,"target_id"?: string | null,"target_table"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"profiles": {
+                  Row: {
+                    "created_at": string,"id": string,"role": Database["public"]['Enums']["app_role"],"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id": string,"role"?: Database["public"]['Enums']["app_role"],"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"role"?: Database["public"]['Enums']["app_role"],"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"rate_limits": {
+                  Row: {
+                    "hits": number,"key": string,"window_start": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "hits"?: number,"key": string,"window_start": string
+                  }
+                  Update: {
+                    "hits"?: number,"key"?: string,"window_start"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"waitlist_students": {
+                  Row: {
+                    "budget_range": string | null,"campus": string | null,"consent_at": string | null,"consent_email": boolean,"consent_text": string | null,"consent_version": string | null,"created_at": string,"cuisines": (string)[],"deleted_at": string | null,"diet": string,"email": string,"first_name": string | null,"id": string,"phone": string | null,"postal_prefix": string | null,"preferred_start": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "budget_range"?: string | null,"campus"?: string | null,"consent_at"?: string | null,"consent_email"?: boolean,"consent_text"?: string | null,"consent_version"?: string | null,"created_at"?: string,"cuisines"?: (string)[],"deleted_at"?: string | null,"diet"?: string,"email": string,"first_name"?: string | null,"id"?: string,"phone"?: string | null,"postal_prefix"?: string | null,"preferred_start"?: string | null
+                  }
+                  Update: {
+                    "budget_range"?: string | null,"campus"?: string | null,"consent_at"?: string | null,"consent_email"?: boolean,"consent_text"?: string | null,"consent_version"?: string | null,"created_at"?: string,"cuisines"?: (string)[],"deleted_at"?: string | null,"diet"?: string,"email"?: string,"first_name"?: string | null,"id"?: string,"phone"?: string | null,"postal_prefix"?: string | null,"preferred_start"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"waitlist_vendors": {
+                  Row: {
+                    "already_delivers": boolean,"business_name": string,"consent_at": string | null,"consent_email": boolean,"consent_text": string | null,"consent_version": string | null,"contact_name": string,"created_at": string,"cuisines": (string)[],"daily_capacity": number | null,"deleted_at": string | null,"delivery_areas": (string)[],"email": string,"id": string,"permit_authority": string | null,"permit_status": string,"phone": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "already_delivers": boolean,"business_name": string,"consent_at"?: string | null,"consent_email"?: boolean,"consent_text"?: string | null,"consent_version"?: string | null,"contact_name": string,"created_at"?: string,"cuisines"?: (string)[],"daily_capacity"?: number | null,"deleted_at"?: string | null,"delivery_areas"?: (string)[],"email": string,"id"?: string,"permit_authority"?: string | null,"permit_status": string,"phone": string
+                  }
+                  Update: {
+                    "already_delivers"?: boolean,"business_name"?: string,"consent_at"?: string | null,"consent_email"?: boolean,"consent_text"?: string | null,"consent_version"?: string | null,"contact_name"?: string,"created_at"?: string,"cuisines"?: (string)[],"daily_capacity"?: number | null,"deleted_at"?: string | null,"delivery_areas"?: (string)[],"email"?: string,"id"?: string,"permit_authority"?: string | null,"permit_status"?: string,"phone"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                }
+          }
+          Views: {
+            "student_demand_by_campus": {
+                  Row: {
+                    "campus": string | null,"students": number
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                },"student_demand_by_cuisine": {
+                  Row: {
+                    "cuisine": string | null,"students": number
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                },"student_demand_by_diet": {
+                  Row: {
+                    "diet": string,"students": number
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                },"student_demand_by_postal_prefix": {
+                  Row: {
+                    "postal_prefix": string | null,"students": number
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                }
+          }
+          Functions: {
+            "hit_rate_limit":
+{ Args: { "p_key": string,"p_max": number,"p_window_seconds": number }; Returns: boolean
+                           },
+"is_admin":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           }
+          }
+          Enums: {
+            "app_role": "customer"|"vendor"|"admin"
+          }
+          CompositeTypes: {
+            [_ in never]: never
+          }
+        }
+}
+
+type DatabaseWithoutInternals = Omit<Database, '__InternalSupabase'>
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+  ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never = never
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+  ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+  : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never = never
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+  ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+  : never
+
+export const Constants = {
+  "graphql_public": {
+          Enums: {
+            
+          }
+        },"public": {
+          Enums: {
+            "app_role": ["customer", "vendor", "admin"]
+          }
+        }
+} as const
