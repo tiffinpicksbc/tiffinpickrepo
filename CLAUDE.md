@@ -84,7 +84,7 @@ pnpm exec supabase migration new <name>
 
 - Wording: the site speaks to **customers** ("made for students, open to everyone") and **kitchens**. The
   database tables keep their first names, `waitlist_students` (all customers) and `waitlist_vendors`.
-- Forms stay short: ask only what is needed now. Customers: email and city. Kitchens: name, phone,
+- Forms stay short: ask only what is needed now. Customers: email and city (diets optional, any number). Kitchens: name, phone,
   email, city, permit status. Cities come from `src/lib/constants/cities.ts`, mirrored by
   `public.is_service_city()` in the database.
 - Mobile-first: design and test at 360px wide first. WCAG 2.1 AA basics on every page.
@@ -119,4 +119,6 @@ pnpm exec supabase migration new <name>
   change on `main`, gated by the `production` GitHub environment (founder approval).
 - A pull request with a migration must not be merged until the hosted database has that migration:
   merging deploys the Worker at once, and new code against the old schema breaks the forms.
+- Replace or rename a column in two steps: first add the new column and keep the old one (the live site still
+  writes it), then, once the new code is deployed, copy anything written in between and drop the old column.
 - Stop for founder review at the end of each phase.

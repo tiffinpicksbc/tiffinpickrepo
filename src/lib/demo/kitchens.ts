@@ -246,10 +246,13 @@ export const DASHBOARD_KITCHEN = DEMO_KITCHENS[0];
 
 export const findDemoKitchen = (slug: string) => DEMO_KITCHENS.find((k) => k.slug === slug);
 
-/** Kitchens that deliver to a city (all when no city), optionally with a diet, cheapest trial first. */
-export function demoKitchensFor(city?: string, diet?: string): DemoKitchen[] {
+/**
+ * Kitchens that deliver to a city (all when no city) and cook every diet asked for (a household that wants
+ * veg and non-veg needs a kitchen that makes both), cheapest trial first.
+ */
+export function demoKitchensFor(city?: string, diets: readonly string[] = []): DemoKitchen[] {
   return DEMO_KITCHENS.filter((k) => !city || (k.deliversTo as readonly string[]).includes(city))
-    .filter((k) => !diet || diet === "no_preference" || (k.diets as readonly string[]).includes(diet))
+    .filter((k) => diets.every((d) => d === "no_preference" || (k.diets as readonly string[]).includes(d)))
     .sort((a, b) => a.trialPriceCents - b.trialPriceCents);
 }
 

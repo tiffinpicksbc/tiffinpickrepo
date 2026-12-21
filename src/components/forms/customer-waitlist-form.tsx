@@ -4,11 +4,11 @@ import { useActionState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { ChoiceGroup, Field, Input, Select } from "@/components/ui/field";
 import { CAMPUSES } from "@/lib/constants/campuses";
-import { DIETS } from "@/lib/constants/options";
+import { PICKABLE_DIETS } from "@/lib/constants/options";
 import { CUSTOMER_CONSENT_TEXT } from "@/lib/validation/consent";
 import { initialFormState } from "@/server/actions/form-state";
 import { joinCustomerWaitlist } from "@/server/actions/waitlist";
-import { CityOptions, FormMessage, Honeypot, PrivacyNotice, trackEvent, value } from "./form-parts";
+import { CityOptions, FormMessage, Honeypot, PrivacyNotice, trackEvent, value, values } from "./form-parts";
 
 export function CustomerWaitlistForm() {
   const [state, action, pending] = useActionState(joinCustomerWaitlist, initialFormState);
@@ -96,13 +96,13 @@ export function CustomerWaitlistForm() {
       </Field>
 
       <ChoiceGroup
-        name="diet"
-        legend="Diet"
-        type="radio"
+        name="diets"
+        legend="Diet (pick all that apply)"
+        type="checkbox"
         optional
-        options={DIETS}
-        selected={[value(state, "diet") ?? "no_preference"]}
-        error={e.diet}
+        options={PICKABLE_DIETS}
+        selected={values(state, "diets")}
+        error={e.diets}
       />
 
       <label className="flex gap-3 rounded-xl border border-line bg-surface p-4">

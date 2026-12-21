@@ -30,7 +30,9 @@ test.describe("customer waitlist", () => {
     await page.getByLabel("Email", { exact: true }).fill(email);
     await page.getByLabel("City").selectOption({ label: "Surrey (incl. Cloverdale, Newton, Fleetwood)" });
     await page.getByLabel(/Student\? Pick your campus/).selectOption({ label: "KPU Surrey" });
-    await page.getByRole("radio", { name: "Vegetarian", exact: true }).check();
+    // A household can tick more than one diet.
+    await page.getByRole("checkbox", { name: "Vegetarian", exact: true }).check();
+    await page.getByRole("checkbox", { name: "Non-vegetarian", exact: true }).check();
     await page.getByRole("checkbox", { name: /Tiffin Picks may email me/ }).check();
     await page.getByRole("button", { name: "Join the waitlist" }).click();
 
@@ -40,7 +42,7 @@ test.describe("customer waitlist", () => {
     expect(data).toMatchObject({
       city: "surrey",
       campus: "kpu_surrey",
-      diet: "veg",
+      diets: ["veg", "non_veg"],
       postal_prefix: null,
       consent_email: true,
       consent_version: "2026-12-v2",
@@ -61,7 +63,7 @@ test.describe("customer waitlist", () => {
     expect(data).toMatchObject({
       city: "abbotsford",
       campus: null,
-      diet: "no_preference",
+      diets: [],
       consent_email: false,
       consent_text: null,
       consent_at: null,

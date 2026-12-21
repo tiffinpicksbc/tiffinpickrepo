@@ -67,14 +67,14 @@ export type Database = {
                   ]
                 },"waitlist_students": {
                   Row: {
-                    "budget_range": string | null,"campus": string | null,"city": string | null,"consent_at": string | null,"consent_email": boolean,"consent_text": string | null,"consent_version": string | null,"created_at": string,"cuisines": (string)[],"deleted_at": string | null,"diet": string,"email": string,"first_name": string | null,"id": string,"phone": string | null,"postal_prefix": string | null,"preferred_start": string | null
+                    "budget_range": string | null,"campus": string | null,"city": string | null,"consent_at": string | null,"consent_email": boolean,"consent_text": string | null,"consent_version": string | null,"created_at": string,"cuisines": (string)[],"deleted_at": string | null,"diet": string,"diets": (string)[],"email": string,"first_name": string | null,"id": string,"phone": string | null,"postal_prefix": string | null,"preferred_start": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "budget_range"?: string | null,"campus"?: string | null,"city"?: string | null,"consent_at"?: string | null,"consent_email"?: boolean,"consent_text"?: string | null,"consent_version"?: string | null,"created_at"?: string,"cuisines"?: (string)[],"deleted_at"?: string | null,"diet"?: string,"email": string,"first_name"?: string | null,"id"?: string,"phone"?: string | null,"postal_prefix"?: string | null,"preferred_start"?: string | null
+                    "budget_range"?: string | null,"campus"?: string | null,"city"?: string | null,"consent_at"?: string | null,"consent_email"?: boolean,"consent_text"?: string | null,"consent_version"?: string | null,"created_at"?: string,"cuisines"?: (string)[],"deleted_at"?: string | null,"diet"?: string,"diets"?: (string)[],"email": string,"first_name"?: string | null,"id"?: string,"phone"?: string | null,"postal_prefix"?: string | null,"preferred_start"?: string | null
                   }
                   Update: {
-                    "budget_range"?: string | null,"campus"?: string | null,"city"?: string | null,"consent_at"?: string | null,"consent_email"?: boolean,"consent_text"?: string | null,"consent_version"?: string | null,"created_at"?: string,"cuisines"?: (string)[],"deleted_at"?: string | null,"diet"?: string,"email"?: string,"first_name"?: string | null,"id"?: string,"phone"?: string | null,"postal_prefix"?: string | null,"preferred_start"?: string | null
+                    "budget_range"?: string | null,"campus"?: string | null,"city"?: string | null,"consent_at"?: string | null,"consent_email"?: boolean,"consent_text"?: string | null,"consent_version"?: string | null,"created_at"?: string,"cuisines"?: (string)[],"deleted_at"?: string | null,"diet"?: string,"diets"?: (string)[],"email"?: string,"first_name"?: string | null,"id"?: string,"phone"?: string | null,"postal_prefix"?: string | null,"preferred_start"?: string | null
                   }
                   Relationships: [
                     

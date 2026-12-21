@@ -51,7 +51,7 @@ test("admin sees demand, exports CSV and the export is audited", async ({ page }
   const file = await download;
   expect(file.suggestedFilename()).toMatch(/^waitlist_students-\d{4}-\d{2}-\d{2}\.csv$/);
   const csv = await (await import("node:fs/promises")).readFile((await file.path())!, "utf8");
-  expect(csv.split("\r\n")[0]).toMatch(/^created_at,email,city,campus,diet,/);
+  expect(csv.split("\r\n")[0]).toMatch(/^created_at,email,city,campus,diets,/);
   expect(csv).toContain("sample-student-1@example.invalid");
 
   const audit = await sql("select action, target_table from public.audit_log where actor_id = $1", [adminId]);

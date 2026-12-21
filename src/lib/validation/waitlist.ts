@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { CAMPUSES } from "@/lib/constants/campuses";
 import { CITIES } from "@/lib/constants/cities";
-import { DIETS, PERMIT_STATUSES, valuesOf } from "@/lib/constants/options";
+import { PERMIT_STATUSES, PICKABLE_DIETS, valuesOf } from "@/lib/constants/options";
 import { checkbox, email, optionalText, requiredPhone } from "@/lib/validation/fields";
 
 const optionalEnum = <T extends readonly [string, ...string[]]>(values: T) =>
@@ -17,7 +17,12 @@ export const customerWaitlistSchema = z.object({
   email,
   city,
   campus: optionalEnum(valuesOf(CAMPUSES)),
-  diet: z.enum(valuesOf(DIETS)).default("no_preference"),
+  // Tick any that apply; none means no preference.
+  diets: z
+    .array(z.enum(valuesOf(PICKABLE_DIETS)))
+    .max(PICKABLE_DIETS.length)
+    .default([])
+    .transform((d) => Array.from(new Set(d))),
   consentEmail: checkbox,
 });
 

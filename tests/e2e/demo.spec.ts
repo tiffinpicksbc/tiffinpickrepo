@@ -6,9 +6,11 @@ test("customers can filter sample kitchens by city and diet", async ({ page }) =
   await expect(page.getByRole("heading", { name: /15 sample kitchens across/ })).toBeVisible();
 
   await page.getByLabel("Your city").selectOption("surrey");
-  await page.getByLabel("Diet", { exact: true }).selectOption("jain");
   await page.getByRole("button", { name: "Show kitchens" }).click();
-  await expect(page).toHaveURL(/city=surrey&diet=jain/);
+  await expect(page).toHaveURL(/city=surrey/);
+  // Tapping a diet chip updates the list straight away.
+  await page.getByRole("checkbox", { name: "Jain", exact: true }).check();
+  await expect(page).toHaveURL(/city=surrey.*diet=jain/);
   await expect(
     page.getByRole("heading", { name: "1 sample kitchen with Jain meals delivers to Surrey" }),
   ).toBeVisible();
@@ -17,6 +19,17 @@ test("customers can filter sample kitchens by city and diet", async ({ page }) =
   await expect(page.getByRole("heading", { level: 1, name: "Fleetwood Veg Tiffin" })).toBeVisible();
   await expect(page.getByText("$11.99")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Ordering opens at launch" })).toBeVisible();
+});
+
+test("customers can pick more than one diet", async ({ page }) => {
+  await page.goto("/demo?city=surrey&diet=veg&diet=non_veg");
+  await expect(page.getByRole("checkbox", { name: "Vegetarian", exact: true })).toBeChecked();
+  await expect(page.getByRole("checkbox", { name: "Non-vegetarian", exact: true })).toBeChecked();
+  await expect(
+    page.getByRole("heading", { name: /sample kitchens? with Vegetarian and Non-vegetarian meals deliver/ }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Clear diets" }).click();
+  await expect(page.getByRole("checkbox", { name: "Vegetarian", exact: true })).not.toBeChecked();
 });
 
 test("a city with no sample kitchens points people to the waitlist", async ({ page }) => {
@@ -48,18 +61,19 @@ test("unknown sample kitchens are a 404", async ({ request }) => {
 test("customers can pick kitchens to compare from the cards", async ({ page }) => {
   // A diet filter shows one list, without the highlight rows.
   await page.goto("/demo?city=surrey&diet=veg");
-  await page.getByRole("button", { name: "Compare Newton Family Rasoi" }).click();
+  // In page order, as a person scrolling down would.
+  await page.getByRole("button", { name: "Compare Fleetwood Veg Tiffin" }).click();
   await expect(page.getByRole("complementary", { name: "Kitchens to compare" })).toContainText(
     "Pick one more",
   );
-  await page.getByRole("button", { name: "Compare Fleetwood Veg Tiffin" }).click();
-  await expect(page.getByRole("button", { name: "Compare Fleetwood Veg Tiffin" })).toHaveAttribute(
+  await page.getByRole("button", { name: "Compare Newton Family Rasoi" }).click();
+  await expect(page.getByRole("button", { name: "Compare Newton Family Rasoi" })).toHaveAttribute(
     "aria-pressed",
     "true",
   );
   await page.getByRole("link", { name: "Compare 2" }).click();
 
-  await expect(page).toHaveURL(/\/demo\/compare\?k=newton-family-rasoi,fleetwood-veg-tiffin$/);
+  await expect(page).toHaveURL(/\/demo\/compare\?k=fleetwood-veg-tiffin,newton-family-rasoi$/);
   await expect(page.getByRole("columnheader", { name: /Newton Family Rasoi/ })).toBeVisible();
   await expect(page.getByRole("row", { name: /Trial meal/ })).toContainText("$11.99Lowest");
   await page.getByRole("link", { name: "Remove Newton Family Rasoi from the comparison" }).click();

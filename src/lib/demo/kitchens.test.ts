@@ -51,9 +51,16 @@ describe("demoKitchensFor", () => {
   });
 
   it("filters by delivery city and diet", () => {
-    const surreyJain = demoKitchensFor("surrey", "jain");
+    const surreyJain = demoKitchensFor("surrey", ["jain"]);
     expect(surreyJain.map((k) => k.slug)).toEqual(["fleetwood-veg-tiffin"]);
-    expect(demoKitchensFor("surrey", "no_preference").length).toBeGreaterThan(surreyJain.length);
+    expect(demoKitchensFor("surrey", ["no_preference"]).length).toBeGreaterThan(surreyJain.length);
+  });
+
+  it("needs a kitchen to cook every diet picked", () => {
+    const both = demoKitchensFor(undefined, ["veg", "non_veg"]);
+    expect(both.length).toBeGreaterThan(0);
+    for (const k of both) expect(k.diets).toEqual(expect.arrayContaining(["veg", "non_veg"]));
+    expect(demoKitchensFor(undefined, ["jain", "halal"])).toEqual([]);
     expect(demoKitchensFor("bowen_island")).toEqual([]);
   });
 });
