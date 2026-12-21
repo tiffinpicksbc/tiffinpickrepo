@@ -6,6 +6,6 @@ export const site = {
   description:
     "Compare Indian tiffin services in Vancouver, Surrey, Burnaby and the Fraser Valley. Tiffin Picks helps students find permit-checked home-style kitchens that deliver near campus.",
   region: "Metro Vancouver and the Fraser Valley",
-  // TODO(founder): confirm the public contact address before launch.
+  // Forwarded to the founder's inbox by Cloudflare Email Routing.
   contactEmail: "hello@tiffinpicks.ca",
 } as const;

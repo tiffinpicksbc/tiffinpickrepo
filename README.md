@@ -139,8 +139,19 @@ In the Cloudflare dashboard (**Workers & Pages → tiffinpickrepo → Settings**
 4. **Variables and Secrets** (runtime; choose type **Secret**):
    - `SUPABASE_SERVICE_ROLE_KEY`
    - `RATE_LIMIT_SALT`: generate with `openssl rand -hex 32`.
-5. **Domains & Routes:** add `tiffinpicks.ca` as a custom domain (the zone must be on Cloudflare). Add
-   `tiffinpicks.com` and the `www` hosts too; the app redirects them to `tiffinpicks.ca`.
+5. **Domains:** declared in `cloudflare.config.ts` (`tiffinpicks.ca`, `tiffinpicks.com` and their `www`
+   hosts). Each deploy attaches them; the app redirects all but `tiffinpicks.ca` to it. Change domains in
+   that file, not in the dashboard, or the next deploy will report a conflict.
+
+## Email
+
+`hello@tiffinpicks.ca` is the public contact address. Cloudflare **Email Routing** on the `tiffinpicks.ca`
+zone forwards it to the founder's Gmail inbox; the destination address must be verified once from the
+email Cloudflare sends. Replies go out as `hello@tiffinpicks.ca` through Gmail's **Send mail as**, using
+Cloudflare Email Sending over SMTP (`smtp.mx.cloudflare.net`, port 465, SSL, user `api_token`, password
+a Cloudflare API token with only the **Email Sending: Edit** permission). Sending to any recipient needs the
+Workers Paid plan. The same SMTP settings can serve Supabase Auth emails (**Authentication → SMTP Settings**)
+so sign-in links come from `hello@tiffinpicks.ca`.
 
 Workers Logs are on, with query strings redacted, because sign-in links carry one-time tokens.
 
