@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AllergenList } from "@/components/demo/allergens";
 import { DemoNotice, DemoSwitcher, SampleBadge } from "@/components/demo/demo-chrome";
 import { ButtonLink } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
@@ -207,6 +208,10 @@ export default function KitchenDashboardDemo() {
                   ))}
                 </dl>
                 <p className="mt-2 text-xs text-muted">Change it any time before the order cut-off.</p>
+                <div className="mt-3 rounded-lg bg-cream p-3 text-sm">
+                  <p className="text-xs font-semibold text-muted uppercase">Allergens customers see</p>
+                  <AllergenList kitchen={kitchen} className="mt-1" />
+                </div>
               </section>
 
               <section

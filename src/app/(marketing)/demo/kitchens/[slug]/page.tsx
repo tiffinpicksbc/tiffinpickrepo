@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AllergenList, AllergenNotice } from "@/components/demo/allergens";
 import { CompareToggle, CompareTray } from "@/components/demo/compare";
 import { DemoNotice, DietTags, SampleBadge } from "@/components/demo/demo-chrome";
 import { ThaliArt } from "@/components/demo/thali-art";
@@ -91,6 +92,17 @@ export default async function DemoKitchenPage({ params }: { params: Params }) {
               At launch you will pay online when you order, and see every fee before you pay. The kitchen
               delivers to you.
             </p>
+          </section>
+
+          <section aria-labelledby="allergens-heading">
+            <h2 id="allergens-heading" className="text-xl font-bold">
+              Allergens
+            </h2>
+            <div className="mt-4 rounded-2xl border border-line p-4">
+              <AllergenList kitchen={kitchen} />
+              <AllergenNotice className="mt-3 border-t border-line pt-3" />
+            </div>
+            <p className="mt-2 text-sm text-muted">At launch, kitchens will list allergens for every dish.</p>
           </section>
 
           <section aria-labelledby="menu-heading">

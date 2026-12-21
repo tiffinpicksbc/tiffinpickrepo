@@ -70,6 +70,10 @@ pnpm exec supabase migration new <name>
   `/demo/compare` puts 2–3 kitchens side by side; the Compare buttons and bottom tray keep picks in
   `localStorage` only, and the page has its own checkbox picker so it works without JavaScript. Sample kitchens
   are drawn with `ThaliArt` (an SVG built from the menu); real kitchens will upload photos.
+  Sample kitchens list allergens (`lib/constants/allergens.ts`, Health Canada's priority allergens) as
+  "contains" and "may contain"; the "Hide kitchens using" filter hides both. Allergen info always sits next
+  to `AllergenNotice` (traces possible, ask the kitchen; wording pending legal review). We do not collect
+  customers' allergies: health information is sensitive and not needed before launch.
 - "Use my location" (`components/demo/location-button.tsx`) runs only when tapped and matches the position to a
   city in the browser (`lib/constants/city-centres.ts`). The position is never sent to us.
 - `src/lib/`: pure, unit-tested code (validation, option lists, cities, campuses, CSV, demand matching).

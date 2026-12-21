@@ -3,6 +3,7 @@
 // applied, and none has had a permit checked, so the demo never labels them "permit checked".
 // Prices are illustrative, in integer cents (CAD).
 
+import type { Allergen } from "@/lib/constants/allergens";
 import type { City } from "@/lib/constants/cities";
 import type { Diet } from "@/lib/constants/options";
 
@@ -23,6 +24,8 @@ export type DemoKitchen = {
   plans: readonly DemoPlan[];
   /** A typical day's tiffin. */
   sampleMenu: readonly string[];
+  /** What the food contains, and what it may contain because the kitchen also handles it. */
+  allergens: { contains: readonly Allergen[]; mayContain: readonly Allergen[] };
 };
 
 const weekly = (priceCents: number): DemoPlan => ({ name: "5 meals a week", meals: 5, priceCents });
@@ -42,6 +45,7 @@ export const DEMO_KITCHENS: readonly DemoKitchen[] = [
     trialPriceCents: 1299,
     plans: [weekly(5999), monthly(21999)],
     sampleMenu: ["Dal makhani", "Aloo gobi", "4 rotis", "Jeera rice", "Raita", "Salad"],
+    allergens: { contains: ["milk", "wheat"], mayContain: ["tree_nuts"] },
   },
   {
     slug: "fleetwood-veg-tiffin",
@@ -56,6 +60,7 @@ export const DEMO_KITCHENS: readonly DemoKitchen[] = [
     trialPriceCents: 1199,
     plans: [weekly(5499), monthly(19999)],
     sampleMenu: ["Gujarati dal", "Sev tameta", "3 rotlis", "Rice", "Kadhi", "Chaas"],
+    allergens: { contains: ["milk", "wheat", "peanuts"], mayContain: ["sesame"] },
   },
   {
     slug: "point-grey-thali",
@@ -70,6 +75,7 @@ export const DEMO_KITCHENS: readonly DemoKitchen[] = [
     trialPriceCents: 1449,
     plans: [weekly(6799), monthly(25499)],
     sampleMenu: ["Chicken curry or paneer butter masala", "Yellow dal", "3 rotis", "Basmati rice", "Salad"],
+    allergens: { contains: ["milk", "wheat", "tree_nuts"], mayContain: [] },
   },
   {
     slug: "fraser-street-dabba",
@@ -84,6 +90,7 @@ export const DEMO_KITCHENS: readonly DemoKitchen[] = [
     trialPriceCents: 1349,
     plans: [weekly(6299), monthly(22999)],
     sampleMenu: ["Rajma", "Mix veg", "4 rotis", "Rice", "Pickle", "Salad"],
+    allergens: { contains: ["wheat", "mustard"], mayContain: ["milk"] },
   },
   {
     slug: "metrotown-south-kitchen",
@@ -98,6 +105,7 @@ export const DEMO_KITCHENS: readonly DemoKitchen[] = [
     trialPriceCents: 1299,
     plans: [weekly(5999), monthly(21499)],
     sampleMenu: ["Sambar", "Rasam", "Beans poriyal", "Rice", "Curd rice", "Papad"],
+    allergens: { contains: ["milk", "mustard"], mayContain: [] },
   },
   {
     slug: "no-3-road-dosa-tiffin",
@@ -112,6 +120,7 @@ export const DEMO_KITCHENS: readonly DemoKitchen[] = [
     trialPriceCents: 1249,
     plans: [weekly(5799), monthly(20999)],
     sampleMenu: ["2 masala dosas", "Sambar", "Coconut chutney", "Tomato chutney", "Lemon rice"],
+    allergens: { contains: ["mustard"], mayContain: ["peanuts", "milk"] },
   },
   {
     slug: "tri-cities-thali-ghar",
@@ -126,6 +135,7 @@ export const DEMO_KITCHENS: readonly DemoKitchen[] = [
     trialPriceCents: 1199,
     plans: [weekly(5599), monthly(20499)],
     sampleMenu: ["Toor dal", "Bhindi", "3 rotlis", "Rice", "Khichdi", "Chaas"],
+    allergens: { contains: ["milk", "wheat", "peanuts"], mayContain: ["sesame"] },
   },
   {
     slug: "new-west-halal-tiffin",
@@ -140,6 +150,7 @@ export const DEMO_KITCHENS: readonly DemoKitchen[] = [
     trialPriceCents: 1499,
     plans: [weekly(6999), monthly(25999)],
     sampleMenu: ["Chicken korma", "Dal", "Bagara rice", "2 rotis", "Mirchi ka salan"],
+    allergens: { contains: ["milk", "wheat", "tree_nuts", "peanuts", "sesame"], mayContain: [] },
   },
   {
     slug: "lonsdale-tiffin-co",
@@ -154,6 +165,7 @@ export const DEMO_KITCHENS: readonly DemoKitchen[] = [
     trialPriceCents: 1449,
     plans: [weekly(6799), monthly(24999)],
     sampleMenu: ["Chana masala", "Palak paneer", "3 rotis", "Brown rice", "Salad"],
+    allergens: { contains: ["milk", "wheat"], mayContain: ["tree_nuts"] },
   },
   {
     slug: "ladner-lunchbox",
@@ -168,6 +180,7 @@ export const DEMO_KITCHENS: readonly DemoKitchen[] = [
     trialPriceCents: 1299,
     plans: [weekly(5999), monthly(21999)],
     sampleMenu: ["Kadhi pakora", "Aloo methi", "4 rotis", "Rice", "Salad"],
+    allergens: { contains: ["milk", "wheat"], mayContain: [] },
   },
   {
     slug: "willoughby-rasoi",
@@ -182,6 +195,7 @@ export const DEMO_KITCHENS: readonly DemoKitchen[] = [
     trialPriceCents: 1299,
     plans: [weekly(5999), monthly(21999)],
     sampleMenu: ["Butter chicken or shahi paneer", "Dal tadka", "4 rotis", "Rice", "Salad"],
+    allergens: { contains: ["milk", "wheat", "tree_nuts"], mayContain: [] },
   },
   {
     slug: "maple-ridge-masala-kitchen",
@@ -196,6 +210,7 @@ export const DEMO_KITCHENS: readonly DemoKitchen[] = [
     trialPriceCents: 1299,
     plans: [weekly(5999), monthly(21999)],
     sampleMenu: ["Egg curry or matar paneer", "Dal", "3 rotis", "Rice", "Salad"],
+    allergens: { contains: ["milk", "wheat", "egg"], mayContain: [] },
   },
   {
     slug: "white-rock-home-meals",
@@ -210,6 +225,7 @@ export const DEMO_KITCHENS: readonly DemoKitchen[] = [
     trialPriceCents: 1399,
     plans: [weekly(6499), monthly(23999)],
     sampleMenu: ["Fish curry or chhanar dalna", "Masoor dal", "Aloo posto", "Rice"],
+    allergens: { contains: ["fish", "mustard", "milk"], mayContain: ["shellfish"] },
   },
   {
     slug: "abbotsford-desi-kitchen",
@@ -224,6 +240,7 @@ export const DEMO_KITCHENS: readonly DemoKitchen[] = [
     trialPriceCents: 1199,
     plans: [weekly(5499), monthly(19999)],
     sampleMenu: ["Sarson da saag or chicken curry", "Dal", "4 rotis", "Rice", "Salad"],
+    allergens: { contains: ["milk", "wheat", "mustard"], mayContain: [] },
   },
   {
     slug: "chilliwack-home-tiffin",
@@ -238,6 +255,7 @@ export const DEMO_KITCHENS: readonly DemoKitchen[] = [
     trialPriceCents: 1149,
     plans: [weekly(5299), monthly(19499)],
     sampleMenu: ["Chole", "Jeera aloo", "3 rotis", "Rice", "Raita"],
+    allergens: { contains: ["milk", "wheat"], mayContain: [] },
   },
 ];
 
@@ -246,13 +264,23 @@ export const DASHBOARD_KITCHEN = DEMO_KITCHENS[0];
 
 export const findDemoKitchen = (slug: string) => DEMO_KITCHENS.find((k) => k.slug === slug);
 
+/** True when a kitchen's food contains, or may contain, an allergen. */
+export const listsAllergen = (kitchen: DemoKitchen, allergen: string) =>
+  [...kitchen.allergens.contains, ...kitchen.allergens.mayContain].includes(allergen as Allergen);
+
 /**
  * Kitchens that deliver to a city (all when no city) and cook every diet asked for (a household that wants
- * veg and non-veg needs a kitchen that makes both), cheapest trial first.
+ * veg and non-veg needs a kitchen that makes both), leaving out any kitchen that contains or may contain an
+ * allergen to avoid, cheapest trial first.
  */
-export function demoKitchensFor(city?: string, diets: readonly string[] = []): DemoKitchen[] {
+export function demoKitchensFor(
+  city?: string,
+  diets: readonly string[] = [],
+  avoid: readonly string[] = [],
+): DemoKitchen[] {
   return DEMO_KITCHENS.filter((k) => !city || (k.deliversTo as readonly string[]).includes(city))
     .filter((k) => diets.every((d) => d === "no_preference" || (k.diets as readonly string[]).includes(d)))
+    .filter((k) => !avoid.some((a) => listsAllergen(k, a)))
     .sort((a, b) => a.trialPriceCents - b.trialPriceCents);
 }
 

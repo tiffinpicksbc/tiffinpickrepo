@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ALLERGENS } from "@/lib/constants/allergens";
 import { CITIES } from "@/lib/constants/cities";
 import {
   compareSelection,
@@ -6,6 +7,7 @@ import {
   demoKitchensFor,
   findDemoKitchen,
   formatCad,
+  listsAllergen,
   lowestPerMealCents,
   perMealCents,
   sortDemoKitchens,
@@ -14,6 +16,15 @@ import {
 const cityValues = new Set<string>(CITIES.map((c) => c.value));
 
 describe("demo kitchens", () => {
+  it("list allergens from the known list, never the same one twice", () => {
+    const known = new Set<string>(ALLERGENS.map((a) => a.value));
+    for (const k of DEMO_KITCHENS) {
+      const all = [...k.allergens.contains, ...k.allergens.mayContain];
+      for (const a of all) expect(known.has(a)).toBe(true);
+      expect(new Set(all).size).toBe(all.length);
+    }
+  });
+
   it("have unique slugs and names", () => {
     expect(new Set(DEMO_KITCHENS.map((k) => k.slug)).size).toBe(DEMO_KITCHENS.length);
     expect(new Set(DEMO_KITCHENS.map((k) => k.name)).size).toBe(DEMO_KITCHENS.length);
@@ -61,6 +72,15 @@ describe("demoKitchensFor", () => {
     expect(both.length).toBeGreaterThan(0);
     for (const k of both) expect(k.diets).toEqual(expect.arrayContaining(["veg", "non_veg"]));
     expect(demoKitchensFor(undefined, ["jain", "halal"])).toEqual([]);
+  });
+
+  it("leaves out kitchens that contain or may contain an allergen to avoid", () => {
+    const noPeanuts = demoKitchensFor(undefined, [], ["peanuts"]).map((k) => k.slug);
+    expect(noPeanuts).not.toContain("fleetwood-veg-tiffin"); // contains
+    expect(noPeanuts).not.toContain("no-3-road-dosa-tiffin"); // may contain
+    expect(noPeanuts).toContain("newton-family-rasoi");
+    const noMilkOrWheat = demoKitchensFor(undefined, [], ["milk", "wheat"]);
+    for (const k of noMilkOrWheat) expect(listsAllergen(k, "milk") || listsAllergen(k, "wheat")).toBe(false);
     expect(demoKitchensFor("bowen_island")).toEqual([]);
   });
 });
