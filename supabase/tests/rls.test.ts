@@ -162,6 +162,29 @@ describe("service role (server)", () => {
     await db.query("set local role service_role");
   });
 
+  it("can add sign-ups to both waitlists, and nothing more", async () => {
+    expect(
+      await errorCode(
+        db,
+        "insert into public.waitlist_students (email, city) values ('svc@test.invalid', 'surrey')",
+      ),
+    ).toBeNull();
+    expect(
+      await errorCode(
+        db,
+        `insert into public.waitlist_vendors (contact_name, email, phone, city, permit_status)
+         values ('x', 'svc@test.invalid', '+16045550100', 'delta', 'no')`,
+      ),
+    ).toBeNull();
+    expect(await errorCode(db, "update public.waitlist_students set diet = 'veg'")).toBe(
+      INSUFFICIENT_PRIVILEGE,
+    );
+    expect(await errorCode(db, "delete from public.waitlist_vendors")).toBe(INSUFFICIENT_PRIVILEGE);
+    expect(await errorCode(db, "select * from public.profiles")).toBe(INSUFFICIENT_PRIVILEGE);
+    expect(await errorCode(db, "select * from public.audit_log")).toBe(INSUFFICIENT_PRIVILEGE);
+    expect(await errorCode(db, "select * from public.rate_limits")).toBe(INSUFFICIENT_PRIVILEGE);
+  });
+
   it("enforces the rate limit per key", async () => {
     const results = [];
     for (let i = 0; i < 4; i++) {
@@ -169,6 +192,19 @@ describe("service role (server)", () => {
     }
     expect(results).toEqual([true, true, true, false]);
     expect((await db.query("select public.hit_rate_limit('other-key', 3, 600) as ok")).rows[0].ok).toBe(true);
+  });
+});
+
+describe("privileges on new tables", () => {
+  it("are none by default, so each migration must grant what it needs", async () => {
+    await db.query("create table public.privilege_probe (id int)");
+    for (const role of ["anon", "authenticated", "service_role"]) {
+      const { rows } = await db.query(
+        "select has_table_privilege($1, 'public.privilege_probe', 'select') as ok",
+        [role],
+      );
+      expect(rows[0].ok).toBe(false);
+    }
   });
 });
 

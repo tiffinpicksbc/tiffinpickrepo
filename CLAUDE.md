@@ -88,6 +88,8 @@ pnpm exec supabase migration new <name>
   never imported into client code** and never prefixed `NEXT_PUBLIC_`.
 - Every table has RLS enabled with explicit policies per role (anon, customer, vendor, admin), and
   each policy has a test.
+- Grant table privileges explicitly in the migration that creates the table. The hosted project grants
+  nothing by default, and local databases are set up the same way (`20261222010000_explicit_privileges`).
 - Money: integer cents plus a `currency` column (`CAD`). Timestamps: `timestamptz`, UTC.
   Soft delete (`deleted_at`) where history matters.
 - Admin actions write to `audit_log`.
