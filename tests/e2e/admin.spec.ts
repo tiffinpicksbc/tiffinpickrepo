@@ -41,17 +41,17 @@ test("admin sees demand, exports CSV and the export is audited", async ({ page }
   const adminId = await signInAs(page, "admin");
   await expect(page).toHaveURL(/\/admin$/);
   await expect(page.getByRole("heading", { name: "Waitlist demand" })).toBeVisible();
-  await expect(page.getByText("Students on waitlist")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Students by postal area" })).toBeVisible();
+  await expect(page.getByText("Customers on waitlist")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Customers by city" })).toBeVisible();
   await expect(page.getByRole("cell", { name: "SAMPLE Surrey Home Kitchen" })).toBeVisible();
   await expectAccessible(page);
 
   const download = page.waitForEvent("download");
-  await page.getByRole("link", { name: "Export students CSV" }).click();
+  await page.getByRole("link", { name: "Export customers CSV" }).click();
   const file = await download;
   expect(file.suggestedFilename()).toMatch(/^waitlist_students-\d{4}-\d{2}-\d{2}\.csv$/);
   const csv = await (await import("node:fs/promises")).readFile((await file.path())!, "utf8");
-  expect(csv.split("\r\n")[0]).toMatch(/^created_at,email,first_name,postal_prefix/);
+  expect(csv.split("\r\n")[0]).toMatch(/^created_at,email,city,campus,diet,/);
   expect(csv).toContain("sample-student-1@example.invalid");
 
   const audit = await sql("select action, target_table from public.audit_log where actor_id = $1", [adminId]);

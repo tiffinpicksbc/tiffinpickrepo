@@ -1,11 +1,12 @@
 "use server";
 
-import { CONSENT_VERSION, STUDENT_CONSENT_TEXT, VENDOR_CONSENT_TEXT } from "@/lib/validation/consent";
+import { CONSENT_VERSION, CUSTOMER_CONSENT_TEXT, KITCHEN_CONSENT_TEXT } from "@/lib/validation/consent";
 import {
+  customerWaitlistSchema,
+  deliveryCities,
   fieldErrors,
   formDataToObject,
-  studentWaitlistSchema,
-  vendorInterestSchema,
+  kitchenInterestSchema,
 } from "@/lib/validation/waitlist";
 import { HONEYPOT_FIELD, type FormState } from "@/server/actions/form-state";
 import { allowRequest } from "@/server/rate-limit";
@@ -26,52 +27,48 @@ function consent(given: boolean, text: string) {
     : { consent_email: false };
 }
 
-export async function joinStudentWaitlist(_prev: FormState, form: FormData): Promise<FormState> {
-  const raw = formDataToObject(form, ["cuisines"]) as Record<string, string | string[]>;
+export async function joinCustomerWaitlist(_prev: FormState, form: FormData): Promise<FormState> {
+  const raw = formDataToObject(form) as Record<string, string>;
   // Bots fill every field. Pretend it worked and store nothing.
   if (raw[HONEYPOT_FIELD]) return { status: "success" };
 
-  const parsed = studentWaitlistSchema.safeParse(raw);
+  const parsed = customerWaitlistSchema.safeParse(raw);
   if (!parsed.success) {
     return { status: "error", errors: fieldErrors(parsed.error), values: raw };
   }
-  if (!(await allowRequest("student-waitlist"))) {
+  if (!(await allowRequest("customer-waitlist"))) {
     return { status: "error", message: RATE_LIMITED, values: raw };
   }
 
   const d = parsed.data;
+  // The table keeps its original name; it holds every customer, students or not.
   const { error } = await createServiceClient()
     .from("waitlist_students")
     .insert({
       email: d.email,
-      first_name: d.firstName ?? null,
-      postal_prefix: d.postalCode ?? null,
+      city: d.city,
       campus: d.campus ?? null,
       diet: d.diet,
-      cuisines: d.cuisines,
-      budget_range: d.budget ?? null,
-      preferred_start: d.startDate ?? null,
-      phone: d.phone ?? null,
-      ...consent(d.consentEmail, STUDENT_CONSENT_TEXT),
+      ...consent(d.consentEmail, CUSTOMER_CONSENT_TEXT),
     });
 
   // Same reply for a repeat sign-up, so the form never reveals who is on the list.
   if (error && error.code !== UNIQUE_VIOLATION) {
-    console.error("student waitlist insert failed", error.code);
+    console.error("customer waitlist insert failed", error.code);
     return { status: "error", message: FAILED, values: raw };
   }
   return { status: "success" };
 }
 
-export async function submitVendorInterest(_prev: FormState, form: FormData): Promise<FormState> {
-  const raw = formDataToObject(form, ["cuisines"]) as Record<string, string | string[]>;
+export async function submitKitchenInterest(_prev: FormState, form: FormData): Promise<FormState> {
+  const raw = formDataToObject(form, ["deliveryAreas"]) as Record<string, string | string[]>;
   if (raw[HONEYPOT_FIELD]) return { status: "success" };
 
-  const parsed = vendorInterestSchema.safeParse(raw);
+  const parsed = kitchenInterestSchema.safeParse(raw);
   if (!parsed.success) {
     return { status: "error", errors: fieldErrors(parsed.error), values: raw };
   }
-  if (!(await allowRequest("vendor-interest"))) {
+  if (!(await allowRequest("kitchen-interest"))) {
     return { status: "error", message: RATE_LIMITED, values: raw };
   }
 
@@ -79,21 +76,18 @@ export async function submitVendorInterest(_prev: FormState, form: FormData): Pr
   const { error } = await createServiceClient()
     .from("waitlist_vendors")
     .insert({
-      business_name: d.businessName,
       contact_name: d.contactName,
+      business_name: d.businessName ?? null,
       email: d.email,
       phone: d.phone,
-      cuisines: d.cuisines,
-      delivery_areas: d.deliveryAreas,
+      city: d.city,
+      delivery_areas: deliveryCities(d),
       permit_status: d.permitStatus,
-      permit_authority: d.permitStatus === "no" ? null : (d.permitAuthority ?? null),
-      already_delivers: d.alreadyDelivers === "yes",
-      daily_capacity: d.dailyCapacity ?? null,
-      ...consent(d.consentEmail, VENDOR_CONSENT_TEXT),
+      ...consent(d.consentEmail, KITCHEN_CONSENT_TEXT),
     });
 
   if (error && error.code !== UNIQUE_VIOLATION) {
-    console.error("vendor interest insert failed", error.code);
+    console.error("kitchen interest insert failed", error.code);
     return { status: "error", message: FAILED, values: raw };
   }
   return { status: "success" };

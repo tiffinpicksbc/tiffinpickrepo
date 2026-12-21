@@ -3,38 +3,34 @@ import { expectAccessible, formAlert, resetRateLimits, service, uniqueEmail } fr
 
 test.beforeEach(resetRateLimits);
 
-test.describe("student waitlist", () => {
+test.describe("customer waitlist", () => {
   test("shows accessible errors when required fields are missing", async ({ page }) => {
     await page.goto("/#join");
     await page.getByRole("button", { name: "Join the waitlist" }).click();
-    await expect(formAlert(page)).toContainText("Please fix");
+    await expect(formAlert(page)).toContainText("Please fix the 2 fields");
     const email = page.getByLabel("Email", { exact: true });
     await expect(email).toHaveAttribute("aria-invalid", "true");
-    await expect(page.locator("#s-email-error")).toHaveText("Please enter a valid email address.");
-    await expect(page.locator("#s-postal-error")).toContainText("postal code or choose");
+    await expect(page.locator("#c-email-error")).toHaveText("Please enter a valid email address.");
+    await expect(page.locator("#c-city-error")).toHaveText("Please choose your city.");
     await expectAccessible(page);
   });
 
   test("keeps what was typed after a validation error", async ({ page }) => {
     await page.goto("/#join");
     await page.getByLabel("Email", { exact: true }).fill("not-an-email");
-    await page.getByLabel("First name").fill("Priya");
+    await page.getByLabel("City").selectOption("delta");
     await page.getByRole("button", { name: "Join the waitlist" }).click();
     await expect(formAlert(page)).toBeVisible();
-    await expect(page.getByLabel("First name")).toHaveValue("Priya");
+    await expect(page.getByLabel("City")).toHaveValue("delta");
   });
 
-  test("saves a sign-up with consent proof and only the postal prefix", async ({ page }) => {
-    const email = uniqueEmail("student");
+  test("saves a sign-up with consent proof", async ({ page }) => {
+    const email = uniqueEmail("customer");
     await page.goto("/#join");
     await page.getByLabel("Email", { exact: true }).fill(email);
-    await page.getByLabel("First name").fill("Priya");
-    await page.getByLabel("Postal code").fill("v3w 1a1");
-    await page.getByLabel("Nearest campus").selectOption({ label: "KPU Surrey" });
+    await page.getByLabel("City").selectOption({ label: "Surrey (incl. Cloverdale, Newton, Fleetwood)" });
+    await page.getByLabel(/Student\? Pick your campus/).selectOption({ label: "KPU Surrey" });
     await page.getByRole("radio", { name: "Vegetarian", exact: true }).check();
-    await page.getByRole("checkbox", { name: "Punjabi" }).check();
-    await page.getByRole("checkbox", { name: "Gujarati" }).check();
-    await page.getByLabel("Monthly food budget").selectOption("200_300");
     await page.getByRole("checkbox", { name: /Tiffin Picks may email me/ }).check();
     await page.getByRole("button", { name: "Join the waitlist" }).click();
 
@@ -42,36 +38,41 @@ test.describe("student waitlist", () => {
 
     const { data } = await service().from("waitlist_students").select("*").eq("email", email).single();
     expect(data).toMatchObject({
-      first_name: "Priya",
-      postal_prefix: "V3W",
+      city: "surrey",
       campus: "kpu_surrey",
       diet: "veg",
-      cuisines: ["punjabi", "gujarati"],
-      budget_range: "200_300",
+      postal_prefix: null,
       consent_email: true,
-      consent_version: "2026-12-v1",
+      consent_version: "2026-12-v2",
     });
     expect(data?.consent_text).toMatch(/may email me/);
     expect(data?.consent_at).toBeTruthy();
   });
 
-  test("consent box is unchecked by default and no consent is stored without it", async ({ page }) => {
-    const email = uniqueEmail("noconsent");
+  test("email and city are enough, and no consent is stored without the box", async ({ page }) => {
+    const email = uniqueEmail("minimal");
     await page.goto("/#join");
     await expect(page.getByRole("checkbox", { name: /Tiffin Picks may email me/ })).not.toBeChecked();
     await page.getByLabel("Email", { exact: true }).fill(email);
-    await page.getByLabel("Nearest campus").selectOption({ label: "UBC Vancouver" });
+    await page.getByLabel("City").selectOption("abbotsford");
     await page.getByRole("button", { name: "Join the waitlist" }).click();
     await expect(page.getByRole("status")).toBeVisible();
     const { data } = await service().from("waitlist_students").select("*").eq("email", email).single();
-    expect(data).toMatchObject({ consent_email: false, consent_text: null, consent_at: null });
+    expect(data).toMatchObject({
+      city: "abbotsford",
+      campus: null,
+      diet: "no_preference",
+      consent_email: false,
+      consent_text: null,
+      consent_at: null,
+    });
   });
 
   test("a repeat sign-up looks the same as a new one", async ({ page }) => {
     for (let i = 0; i < 2; i++) {
       await page.goto(`/?attempt=${i}#join`);
       await page.getByLabel("Email", { exact: true }).fill("sample-student-1@example.invalid");
-      await page.getByLabel("Postal code").fill("V3W");
+      await page.getByLabel("City").selectOption("surrey");
       await page.getByRole("button", { name: "Join the waitlist" }).click();
       await expect(page.getByRole("status")).toContainText("You're on the list!");
     }
@@ -81,7 +82,7 @@ test.describe("student waitlist", () => {
     const email = uniqueEmail("bot");
     await page.goto("/#join");
     await page.getByLabel("Email", { exact: true }).fill(email);
-    await page.getByLabel("Postal code").fill("V3W");
+    await page.getByLabel("City").selectOption("surrey");
     await page.locator('input[name="website"]').first().fill("http://spam.example", { force: true });
     await page.getByRole("button", { name: "Join the waitlist" }).click();
     await expect(page.getByRole("status")).toBeVisible();
@@ -96,7 +97,7 @@ test.describe("student waitlist", () => {
     for (let i = 0; i < 6; i++) {
       await page.goto(`/?attempt=${i}#join`);
       await page.getByLabel("Email", { exact: true }).fill(uniqueEmail(`rl${i}`));
-      await page.getByLabel("Postal code").fill("V3W");
+      await page.getByLabel("City").selectOption("surrey");
       await page.getByRole("button", { name: "Join the waitlist" }).click();
       if (i < 5) await expect(page.getByRole("status")).toBeVisible();
     }
@@ -104,38 +105,51 @@ test.describe("student waitlist", () => {
   });
 });
 
-test.describe("vendor interest", () => {
-  test("validates and then saves a vendor", async ({ page }) => {
-    const email = uniqueEmail("vendor");
+test.describe("kitchen interest", () => {
+  test("validates and then saves a kitchen", async ({ page }) => {
+    const email = uniqueEmail("kitchen");
     await page.goto("/vendors");
-    await page.getByRole("button", { name: "Register interest" }).click();
-    await expect(formAlert(page)).toBeVisible();
-    await expect(page.locator("#cuisines-error")).toHaveText("Please choose at least one cuisine.");
+    await page.getByRole("button", { name: "Register my kitchen" }).click();
+    await expect(formAlert(page)).toContainText("Please fix the 5 fields");
+    await expect(page.locator("#permitStatus-error")).toHaveText("Please tell us about your food permit.");
+    await expectAccessible(page);
 
-    await page.getByLabel("Business name").fill("E2E Test Kitchen");
-    await page.getByLabel("Contact name").fill("Asha");
-    await page.getByLabel("Email", { exact: true }).fill(email);
+    await page.getByLabel("Your name").fill("Asha");
+    await page.getByLabel(/Kitchen name/).fill("E2E Test Kitchen");
     await page.getByLabel("Phone", { exact: true }).fill("604 555 0123");
-    await page.getByRole("checkbox", { name: "South Indian" }).check();
-    await page.getByLabel("Areas you deliver to").fill("Surrey, v3w, Delta");
+    await page.getByLabel("Email", { exact: true }).fill(email);
+    await page.getByLabel("Where is your kitchen?").selectOption("surrey");
+    await page.getByText("Deliver to other cities too?").click();
+    await page.getByRole("checkbox", { name: "Delta", exact: true }).check();
+    await page.getByRole("checkbox", { name: "Surrey", exact: true }).check();
     await page.getByRole("radio", { name: "Application in progress" }).check();
-    await page.getByLabel("Which health authority?").selectOption("fraser_health");
-    await page.getByRole("radio", { name: "Yes", exact: true }).check();
-    await page.getByLabel(/how many meals/i).fill("50");
-    await page.getByRole("button", { name: "Register interest" }).click();
+    await page.getByRole("button", { name: "Register my kitchen" }).click();
 
     await expect(page.getByRole("status")).toContainText("we'll be in touch");
     const { data } = await service().from("waitlist_vendors").select("*").eq("email", email).single();
     expect(data).toMatchObject({
+      contact_name: "Asha",
       business_name: "E2E Test Kitchen",
       phone: "+16045550123",
-      cuisines: ["south_indian"],
-      delivery_areas: ["Surrey", "V3W", "Delta"],
+      city: "surrey",
+      delivery_areas: ["surrey", "delta"],
       permit_status: "in_progress",
-      permit_authority: "fraser_health",
-      already_delivers: true,
-      daily_capacity: 50,
+      already_delivers: null,
       consent_email: false,
     });
+  });
+
+  test("needs no kitchen name or extra cities", async ({ page }) => {
+    const email = uniqueEmail("kitchen-min");
+    await page.goto("/vendors");
+    await page.getByLabel("Your name").fill("Ravi");
+    await page.getByLabel("Phone", { exact: true }).fill("778-555-0100");
+    await page.getByLabel("Email", { exact: true }).fill(email);
+    await page.getByLabel("Where is your kitchen?").selectOption("chilliwack");
+    await page.getByRole("radio", { name: "Not yet" }).check();
+    await page.getByRole("button", { name: "Register my kitchen" }).click();
+    await expect(page.getByRole("status")).toBeVisible();
+    const { data } = await service().from("waitlist_vendors").select("*").eq("email", email).single();
+    expect(data).toMatchObject({ business_name: null, delivery_areas: ["chilliwack"], permit_status: "no" });
   });
 });

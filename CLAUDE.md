@@ -15,8 +15,8 @@ Three surfaces, one backend: customer app (mobile-first PWA), vendor portal, adm
 
 ## Phases
 
-- **Phase 1 (current):** landing page, student waitlist, vendor interest form, admin demand dashboard
-  with CSV export, legal placeholder pages, SEO, analytics, CI.
+- **Phase 1 (current):** landing page, customer waitlist, kitchen interest form, `/demo` with sample
+  kitchens, admin demand dashboard with CSV export, legal placeholder pages, SEO, analytics, CI.
 - **Phase 2:** MVP marketplace. Plan only, after the founder accepts Phase 1. Do not start building it.
 
 ## Rules of the model (never change without asking the founder)
@@ -61,10 +61,13 @@ pnpm exec supabase migration new <name>
 
 ## Architecture (Phase 1)
 
-- `src/app/(marketing)/`: landing, `/vendors`, `/privacy`, `/terms`. `src/app/admin/`: dashboard,
+- `src/app/(marketing)/`: landing, `/vendors` (kitchens), `/privacy`, `/terms`. `src/app/admin/`: dashboard,
   login, CSV export routes. `src/app/auth/confirm`: magic-link callback. `src/proxy.ts`: refreshes the
   auth session on `/admin` and `/auth`.
-- `src/lib/`: pure, unit-tested code (validation, option lists, campuses, CSV, demand matching).
+- `src/app/(marketing)/demo/`: what customers and kitchen owners will see, built from made-up kitchens in
+  `src/lib/demo/` (no database). Demo pages are `noindex`, every page shows a "made up" notice, and sample
+  kitchens are never labelled "permit checked".
+- `src/lib/`: pure, unit-tested code (validation, option lists, cities, campuses, CSV, demand matching).
 - `src/server/`: server-only code. `supabase/service.ts` (service role: validated public writes only),
   `supabase/session.ts` (user session, RLS applies), `rate-limit.ts`, `actions/`, `admin/`.
 - Public form flow: Zod validation, then honeypot, then rate limit (`hit_rate_limit` RPC), then service-role
@@ -74,6 +77,11 @@ pnpm exec supabase migration new <name>
 
 ## Conventions
 
+- Wording: the site speaks to **customers** ("made for students, open to everyone") and **kitchens**. The
+  database tables keep their first names, `waitlist_students` (all customers) and `waitlist_vendors`.
+- Forms stay short: ask only what is needed now. Customers: email and city. Kitchens: name, phone,
+  email, city, permit status. Cities come from `src/lib/constants/cities.ts`, mirrored by
+  `public.is_service_city()` in the database.
 - Mobile-first: design and test at 360px wide first. WCAG 2.1 AA basics on every page.
 - Small, typed components. No dead code, no unused dependencies.
 - Server-only code lives in `src/server/` and imports `server-only`. The Supabase **service-role key is
@@ -99,4 +107,6 @@ pnpm exec supabase migration new <name>
   local Supabase stack, on every pull request. E2E runs against the built Worker in workerd.
 - `.github/workflows/supabase-migrations.yml` applies `supabase/migrations` to the hosted project when they
   change on `main`, gated by the `production` GitHub environment (founder approval).
+- A pull request with a migration must not be merged until the hosted database has that migration:
+  merging deploys the Worker at once, and new code against the old schema breaks the forms.
 - Stop for founder review at the end of each phase.

@@ -1,7 +1,16 @@
 import { expect, test } from "@playwright/test";
 import { expectAccessible } from "./support";
 
-for (const path of ["/", "/vendors", "/privacy", "/terms", "/admin/login"]) {
+for (const path of [
+  "/",
+  "/vendors",
+  "/privacy",
+  "/terms",
+  "/admin/login",
+  "/demo",
+  "/demo/kitchen-dashboard",
+  "/demo/kitchens/newton-family-rasoi",
+]) {
   test(`${path} renders and has no detectable accessibility violations`, async ({ page }) => {
     await page.goto(path);
     await expect(page.locator("h1")).toBeVisible();

@@ -67,28 +67,28 @@ export type Database = {
                   ]
                 },"waitlist_students": {
                   Row: {
-                    "budget_range": string | null,"campus": string | null,"consent_at": string | null,"consent_email": boolean,"consent_text": string | null,"consent_version": string | null,"created_at": string,"cuisines": (string)[],"deleted_at": string | null,"diet": string,"email": string,"first_name": string | null,"id": string,"phone": string | null,"postal_prefix": string | null,"preferred_start": string | null
+                    "budget_range": string | null,"campus": string | null,"city": string | null,"consent_at": string | null,"consent_email": boolean,"consent_text": string | null,"consent_version": string | null,"created_at": string,"cuisines": (string)[],"deleted_at": string | null,"diet": string,"email": string,"first_name": string | null,"id": string,"phone": string | null,"postal_prefix": string | null,"preferred_start": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "budget_range"?: string | null,"campus"?: string | null,"consent_at"?: string | null,"consent_email"?: boolean,"consent_text"?: string | null,"consent_version"?: string | null,"created_at"?: string,"cuisines"?: (string)[],"deleted_at"?: string | null,"diet"?: string,"email": string,"first_name"?: string | null,"id"?: string,"phone"?: string | null,"postal_prefix"?: string | null,"preferred_start"?: string | null
+                    "budget_range"?: string | null,"campus"?: string | null,"city"?: string | null,"consent_at"?: string | null,"consent_email"?: boolean,"consent_text"?: string | null,"consent_version"?: string | null,"created_at"?: string,"cuisines"?: (string)[],"deleted_at"?: string | null,"diet"?: string,"email": string,"first_name"?: string | null,"id"?: string,"phone"?: string | null,"postal_prefix"?: string | null,"preferred_start"?: string | null
                   }
                   Update: {
-                    "budget_range"?: string | null,"campus"?: string | null,"consent_at"?: string | null,"consent_email"?: boolean,"consent_text"?: string | null,"consent_version"?: string | null,"created_at"?: string,"cuisines"?: (string)[],"deleted_at"?: string | null,"diet"?: string,"email"?: string,"first_name"?: string | null,"id"?: string,"phone"?: string | null,"postal_prefix"?: string | null,"preferred_start"?: string | null
+                    "budget_range"?: string | null,"campus"?: string | null,"city"?: string | null,"consent_at"?: string | null,"consent_email"?: boolean,"consent_text"?: string | null,"consent_version"?: string | null,"created_at"?: string,"cuisines"?: (string)[],"deleted_at"?: string | null,"diet"?: string,"email"?: string,"first_name"?: string | null,"id"?: string,"phone"?: string | null,"postal_prefix"?: string | null,"preferred_start"?: string | null
                   }
                   Relationships: [
                     
                   ]
                 },"waitlist_vendors": {
                   Row: {
-                    "already_delivers": boolean,"business_name": string,"consent_at": string | null,"consent_email": boolean,"consent_text": string | null,"consent_version": string | null,"contact_name": string,"created_at": string,"cuisines": (string)[],"daily_capacity": number | null,"deleted_at": string | null,"delivery_areas": (string)[],"email": string,"id": string,"permit_authority": string | null,"permit_status": string,"phone": string
+                    "already_delivers": boolean | null,"business_name": string | null,"city": string | null,"consent_at": string | null,"consent_email": boolean,"consent_text": string | null,"consent_version": string | null,"contact_name": string,"created_at": string,"cuisines": (string)[],"daily_capacity": number | null,"deleted_at": string | null,"delivery_areas": (string)[],"email": string,"id": string,"permit_authority": string | null,"permit_status": string,"phone": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "already_delivers": boolean,"business_name": string,"consent_at"?: string | null,"consent_email"?: boolean,"consent_text"?: string | null,"consent_version"?: string | null,"contact_name": string,"created_at"?: string,"cuisines"?: (string)[],"daily_capacity"?: number | null,"deleted_at"?: string | null,"delivery_areas"?: (string)[],"email": string,"id"?: string,"permit_authority"?: string | null,"permit_status": string,"phone": string
+                    "already_delivers"?: boolean | null,"business_name"?: string | null,"city"?: string | null,"consent_at"?: string | null,"consent_email"?: boolean,"consent_text"?: string | null,"consent_version"?: string | null,"contact_name": string,"created_at"?: string,"cuisines"?: (string)[],"daily_capacity"?: number | null,"deleted_at"?: string | null,"delivery_areas"?: (string)[],"email": string,"id"?: string,"permit_authority"?: string | null,"permit_status": string,"phone": string
                   }
                   Update: {
-                    "already_delivers"?: boolean,"business_name"?: string,"consent_at"?: string | null,"consent_email"?: boolean,"consent_text"?: string | null,"consent_version"?: string | null,"contact_name"?: string,"created_at"?: string,"cuisines"?: (string)[],"daily_capacity"?: number | null,"deleted_at"?: string | null,"delivery_areas"?: (string)[],"email"?: string,"id"?: string,"permit_authority"?: string | null,"permit_status"?: string,"phone"?: string
+                    "already_delivers"?: boolean | null,"business_name"?: string | null,"city"?: string | null,"consent_at"?: string | null,"consent_email"?: boolean,"consent_text"?: string | null,"consent_version"?: string | null,"contact_name"?: string,"created_at"?: string,"cuisines"?: (string)[],"daily_capacity"?: number | null,"deleted_at"?: string | null,"delivery_areas"?: (string)[],"email"?: string,"id"?: string,"permit_authority"?: string | null,"permit_status"?: string,"phone"?: string
                   }
                   Relationships: [
                     
@@ -104,9 +104,9 @@ export type Database = {
                   Relationships: [
                     
                   ]
-                },"student_demand_by_cuisine": {
+                },"student_demand_by_city": {
                   Row: {
-                    "cuisine": string | null,"students": number
+                    "city": string | null,"students": number
                   }
                   ComputedFields: never
                   Relationships: [
@@ -120,14 +120,6 @@ export type Database = {
                   Relationships: [
                     
                   ]
-                },"student_demand_by_postal_prefix": {
-                  Row: {
-                    "postal_prefix": string | null,"students": number
-                  }
-                  ComputedFields: never
-                  Relationships: [
-                    
-                  ]
                 }
           }
           Functions: {
@@ -136,6 +128,9 @@ export type Database = {
                            },
 "is_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"is_service_city":
+{ Args: { "p_city": string }; Returns: boolean
                            }
           }
           Enums: {

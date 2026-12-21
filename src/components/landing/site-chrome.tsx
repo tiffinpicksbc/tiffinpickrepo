@@ -11,20 +11,25 @@ export function SiteHeader() {
       >
         Skip to content
       </a>
-      <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3">
+      <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-4 py-3 sm:gap-4">
         <Link href="/" aria-label={`${site.name} home`}>
           <Wordmark />
         </Link>
         <nav aria-label="Main">
-          <ul className="flex items-center gap-4 text-sm font-semibold">
+          <ul className="flex items-center gap-2.5 text-sm font-semibold whitespace-nowrap sm:gap-4">
+            <li>
+              <Link href="/demo" className="underline-offset-4 hover:underline">
+                Demo
+              </Link>
+            </li>
             <li>
               <Link href="/vendors" className="underline-offset-4 hover:underline">
                 For kitchens
               </Link>
             </li>
             <li>
-              <Link href="/#join" className="rounded-full bg-ink px-4 py-2 text-cream">
-                Join waitlist
+              <Link href="/#join" className="rounded-full bg-ink px-3.5 py-2 text-cream sm:px-4">
+                Join<span className="hidden sm:inline"> waitlist</span>
               </Link>
             </li>
           </ul>

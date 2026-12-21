@@ -1,6 +1,7 @@
 import type pg from "pg";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { actAs, connect, createUser, errorCode, INSUFFICIENT_PRIVILEGE, seedWaitlist } from "./helpers";
+import { CITIES } from "../../src/lib/constants/cities";
 
 let db: pg.Client;
 let adminId: string;
@@ -29,12 +30,7 @@ afterEach(async () => {
 const count = async (sql: string) => Number((await db.query(sql)).rows[0].count);
 
 const WAITLIST_TABLES = ["waitlist_students", "waitlist_vendors"];
-const DEMAND_VIEWS = [
-  "student_demand_by_postal_prefix",
-  "student_demand_by_campus",
-  "student_demand_by_diet",
-  "student_demand_by_cuisine",
-];
+const DEMAND_VIEWS = ["student_demand_by_city", "student_demand_by_campus", "student_demand_by_diet"];
 
 describe("anon (public anon key)", () => {
   beforeEach(async () => actAs(db, "anon"));
@@ -47,14 +43,14 @@ describe("anon (public anon key)", () => {
     expect(
       await errorCode(
         db,
-        "insert into public.waitlist_students (email, postal_prefix) values ('bot@test.invalid', 'V3W')",
+        "insert into public.waitlist_students (email, city) values ('bot@test.invalid', 'surrey')",
       ),
     ).toBe(INSUFFICIENT_PRIVILEGE);
     expect(
       await errorCode(
         db,
-        `insert into public.waitlist_vendors (business_name, contact_name, email, phone, permit_status, already_delivers)
-         values ('x', 'x', 'x@test.invalid', '+16045550100', 'no', false)`,
+        `insert into public.waitlist_vendors (contact_name, email, phone, city, permit_status)
+         values ('x', 'x@test.invalid', '+16045550100', 'surrey', 'no')`,
       ),
     ).toBe(INSUFFICIENT_PRIVILEGE);
   });
@@ -121,18 +117,10 @@ describe("admin", () => {
   });
 
   it("reads demand summaries", async () => {
-    const byPrefix = (
-      await db.query("select postal_prefix, students from public.student_demand_by_postal_prefix")
-    ).rows;
-    expect(byPrefix).toEqual([{ postal_prefix: "V3W", students: 2 }]);
-    const cuisines = (
-      await db.query("select cuisine, students from public.student_demand_by_cuisine order by cuisine")
-    ).rows;
-    expect(cuisines).toEqual([
-      { cuisine: "jain", students: 1 },
-      { cuisine: "punjabi", students: 1 },
-      { cuisine: "south_indian", students: 1 },
-    ]);
+    const byCity = (await db.query("select city, students from public.student_demand_by_city")).rows;
+    expect(byCity).toEqual([{ city: "surrey", students: 2 }]);
+    const byCampus = (await db.query("select campus, students from public.student_demand_by_campus")).rows;
+    expect(byCampus).toEqual([{ campus: "sfu_surrey", students: 1 }]);
   });
 
   it("reads all profiles but still cannot change roles from the app", async () => {
@@ -185,7 +173,7 @@ describe("service role (server)", () => {
 });
 
 describe("table constraints", () => {
-  it("rejects a student without a postal prefix or campus", async () => {
+  it("rejects a customer without a city, postal prefix or campus", async () => {
     expect(
       await errorCode(db, "insert into public.waitlist_students (email) values ('z@test.invalid')"),
     ).toBe("23514");
@@ -196,6 +184,30 @@ describe("table constraints", () => {
       await errorCode(
         db,
         "insert into public.waitlist_students (email, campus, consent_email) values ('z@test.invalid', 'other', true)",
+      ),
+    ).toBe("23514");
+  });
+
+  it("accepts every service-area city and rejects anything else", async () => {
+    for (const city of CITIES.map((c) => c.value)) {
+      expect(
+        await errorCode(db, "insert into public.waitlist_students (email, city) values ($1, $2)", [
+          `${city}@test.invalid`,
+          city,
+        ]),
+      ).toBeNull();
+    }
+    expect(
+      await errorCode(
+        db,
+        "insert into public.waitlist_students (email, city) values ('z@test.invalid', 'Surrey')",
+      ),
+    ).toBe("23514");
+    expect(
+      await errorCode(
+        db,
+        `insert into public.waitlist_vendors (contact_name, email, phone, city, permit_status)
+         values ('x', 'z@test.invalid', '+16045550100', 'seattle', 'no')`,
       ),
     ).toBe("23514");
   });

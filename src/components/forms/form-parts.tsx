@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CITIES, REGIONS } from "@/lib/constants/cities";
 import { HONEYPOT_FIELD, type FormState } from "@/server/actions/form-state";
 
 /** Visually hidden field that only bots fill in. */
@@ -48,4 +49,22 @@ export const values = (state: FormState, key: string): string[] => {
 /** Fires a Plausible custom event when analytics is enabled. */
 export function trackEvent(name: string) {
   (window as Window & { plausible?: (event: string) => void }).plausible?.(name);
+}
+
+/** City dropdown grouped by region. Every form that asks "where" uses this list. */
+export function CityOptions({ placeholder }: { placeholder: string }) {
+  return (
+    <>
+      <option value="">{placeholder}</option>
+      {REGIONS.map((r) => (
+        <optgroup key={r.value} label={r.label}>
+          {CITIES.filter((c) => c.region === r.value).map((c) => (
+            <option key={c.value} value={c.value}>
+              {c.label}
+            </option>
+          ))}
+        </optgroup>
+      ))}
+    </>
+  );
 }
