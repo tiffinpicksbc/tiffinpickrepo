@@ -71,7 +71,8 @@ create policy "Admins read all profiles"
 
 -- No insert/update/delete policies: profiles are created by the trigger and
 -- roles are changed by the founder with SQL.
-revoke insert, update, delete on public.profiles from anon, authenticated;
+revoke all on public.profiles from anon;
+revoke insert, update, delete on public.profiles from authenticated;
 
 -- ---------------------------------------------------------------------------
 -- Student waitlist

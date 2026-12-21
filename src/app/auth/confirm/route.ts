@@ -1,10 +1,10 @@
 import type { EmailOtpType } from "@supabase/supabase-js";
-import { NextResponse, type NextRequest } from "next/server";
+import type { NextRequest } from "next/server";
 import { createSessionClient } from "@/server/supabase/session";
 
 /** Completes a magic-link sign-in (PKCE code or token hash) and redirects. */
 export async function GET(request: NextRequest) {
-  const { searchParams, origin } = request.nextUrl;
+  const { searchParams } = request.nextUrl;
   const next = searchParams.get("next");
   // Only allow same-site relative redirects.
   const target = next && next.startsWith("/") && !next.startsWith("//") ? next : "/admin";
@@ -20,5 +20,10 @@ export async function GET(request: NextRequest) {
       ? await supabase.auth.verifyOtp({ token_hash: tokenHash, type })
       : { error: new Error("missing token") };
 
-  return NextResponse.redirect(new URL(error ? "/admin/login?error=link" : target, origin));
+  // A relative Location keeps the browser on the host it used, where the
+  // session cookie was just set (an absolute URL could switch hosts).
+  return new Response(null, {
+    status: 303,
+    headers: { Location: error ? "/admin/login?error=link" : target },
+  });
 }

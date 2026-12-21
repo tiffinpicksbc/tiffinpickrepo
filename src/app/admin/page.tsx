@@ -109,7 +109,13 @@ async function Dashboard() {
           &ldquo;Students in areas&rdquo; matches postal prefixes and campus cities, so treat it as an
           estimate. Permit status is self-reported and has not been checked.
         </p>
-        <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
+        {/* Focusable so keyboard users can scroll the table on narrow screens. */}
+        <div
+          role="region"
+          aria-labelledby="vendors-heading"
+          tabIndex={0}
+          className="overflow-x-auto rounded-2xl border border-line bg-surface"
+        >
           <table className="w-full text-left text-sm">
             <thead className="bg-cream">
               <tr>
