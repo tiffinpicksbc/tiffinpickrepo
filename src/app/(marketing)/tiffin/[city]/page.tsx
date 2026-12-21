@@ -91,6 +91,12 @@ export default async function CityPage({ params }: { params: Params }) {
             for students, open to everyone. We&apos;re signing up kitchens now and will launch first in the
             cities where the most people join the waitlist.
           </p>
+          <a
+            href="#join"
+            className="mt-6 inline-flex min-h-12 items-center rounded-xl bg-brand px-5 font-semibold text-white hover:bg-brand-dark lg:hidden"
+          >
+            Join the {name} waitlist
+          </a>
 
           {campuses.length > 0 && (
             <div className="mt-6">
