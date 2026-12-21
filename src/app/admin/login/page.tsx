@@ -1,0 +1,30 @@
+import { Suspense } from "react";
+import { LoginForm } from "./login-form";
+
+export default function AdminLoginPage({ searchParams }: PageProps<"/admin/login">) {
+  return (
+    <div className="mx-auto max-w-md space-y-6">
+      <h1 className="text-3xl font-extrabold">Admin sign-in</h1>
+      <Suspense>
+        <LoginError searchParams={searchParams} />
+      </Suspense>
+      <LoginForm />
+    </div>
+  );
+}
+
+const messages: Record<string, string> = {
+  "not-admin": "That account does not have admin access.",
+  link: "That sign-in link is invalid or has expired. Please request a new one.",
+};
+
+async function LoginError({ searchParams }: { searchParams: PageProps<"/admin/login">["searchParams"] }) {
+  const { error } = await searchParams;
+  const message = typeof error === "string" ? messages[error] : undefined;
+  if (!message) return null;
+  return (
+    <p role="alert" className="rounded-xl border border-danger bg-surface p-4 text-danger">
+      {message}
+    </p>
+  );
+}
