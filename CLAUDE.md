@@ -15,9 +15,11 @@ Three surfaces, one backend: customer app (mobile-first PWA), vendor portal, adm
 
 ## Phases
 
-- **Phase 1 (current):** landing page, customer waitlist, kitchen interest form, `/demo` with sample
+- **Phase 1 (done; accepted by the founder 2026-12-21):** landing page, customer waitlist, kitchen interest form, `/demo` with sample
   kitchens, admin demand dashboard with CSV export, legal placeholder pages, SEO, analytics, CI.
-- **Phase 2:** MVP marketplace. Plan only, after the founder accepts Phase 1. Do not start building it.
+- **Phase 2 (current):** MVP marketplace, approved 2026-12-21. Plan, decisions and milestones in
+  `docs/phase-2/plan.md`; build it milestone by milestone. Commission: default 15% in `platform_settings`,
+  overridable per kitchen by admins. Payout schedule per kitchen. Stripe test mode only.
 
 ## Rules of the model (never change without asking the founder)
 
