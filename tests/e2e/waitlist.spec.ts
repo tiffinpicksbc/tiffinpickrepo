@@ -51,6 +51,16 @@ test.describe("customer waitlist", () => {
     expect(data?.consent_at).toBeTruthy();
   });
 
+  test("on a city page, an email is all it takes", async ({ page }) => {
+    const email = uniqueEmail("citypage");
+    await page.goto("/tiffin/chilliwack");
+    await page.getByLabel("Email", { exact: true }).fill(email);
+    await page.getByRole("button", { name: "Join the waitlist" }).click();
+    await expect(page.getByRole("status")).toContainText("You're on the list!");
+    const { data } = await service().from("waitlist_students").select("city").eq("email", email).single();
+    expect(data).toEqual({ city: "chilliwack" });
+  });
+
   test("email and city are enough, and no consent is stored without the box", async ({ page }) => {
     const email = uniqueEmail("minimal");
     await page.goto("/#join");

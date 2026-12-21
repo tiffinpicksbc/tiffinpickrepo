@@ -72,6 +72,11 @@ export function SiteFooter() {
               </Link>
             </li>
             <li>
+              <Link href="/tiffin" className="hover:text-ink hover:underline">
+                Cities we serve
+              </Link>
+            </li>
+            <li>
               <Link href="/#how-it-works" className="hover:text-ink hover:underline">
                 How it works
               </Link>

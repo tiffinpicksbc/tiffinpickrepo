@@ -11,6 +11,8 @@ for (const path of [
   "/demo/kitchen-dashboard",
   "/demo/kitchens/newton-family-rasoi",
   "/demo/compare",
+  "/tiffin",
+  "/tiffin/surrey",
   "/demo/compare?k=newton-family-rasoi,fleetwood-veg-tiffin,willoughby-rasoi",
 ]) {
   test(`${path} renders and has no detectable accessibility violations`, async ({ page }) => {
@@ -51,4 +53,21 @@ test("pages do not set any cookies for visitors", async ({ page, context }) => {
   await page.goto("/");
   await page.goto("/vendors");
   expect(await context.cookies()).toEqual([]);
+});
+
+test("every service city has a page with its city already chosen, listed in the sitemap", async ({
+  page,
+  request,
+}) => {
+  await page.goto("/tiffin/north-vancouver-district");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Indian tiffin in North Vancouver (District)" }),
+  ).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: "Capilano University" })).toBeVisible();
+  await expect(page.getByLabel("City")).toHaveValue("north_vancouver_district");
+  await expect(page).toHaveTitle(/Indian tiffin service in North Vancouver \(District\)/);
+  expect((await request.get("/tiffin/seattle")).status()).toBe(404);
+  const sitemap = await (await request.get("/sitemap.xml")).text();
+  expect(sitemap).toContain("/tiffin/surrey");
+  expect(sitemap).toContain("/tiffin/harrison-hot-springs");
 });

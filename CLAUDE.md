@@ -64,6 +64,9 @@ pnpm exec supabase migration new <name>
 - `src/app/(marketing)/`: landing, `/vendors` (kitchens), `/privacy`, `/terms`. `src/app/admin/`: dashboard,
   login, CSV export routes. `src/app/auth/confirm`: magic-link callback. `src/proxy.ts`: refreshes the
   auth session on `/admin` and `/auth`.
+- `src/app/(marketing)/tiffin/`: `/tiffin` lists every service city; `/tiffin/<city>` (one per city in
+  `CITIES`, in the sitemap) is a search landing page with the waitlist form, city pre-selected. City pages are
+  indexed, so they never show sample kitchens; they link to the demo instead.
 - `src/app/(marketing)/demo/`: what customers and kitchen owners will see, built from made-up kitchens in
   `src/lib/demo/` (no database). Demo pages are `noindex`, every page shows a "made up" notice, and sample
   kitchens are never labelled "permit checked".

@@ -78,3 +78,19 @@ export function shortCityLabel(value: string): string {
   if (!city) return value;
   return "short" in city ? city.short : city.label;
 }
+
+/** URL slug for a city page: `north_vancouver_city` → `north-vancouver-city`. */
+export const citySlug = (value: City) => value.replaceAll("_", "-");
+
+/** The city for a URL slug, or undefined. */
+export const cityFromSlug = (slug: string) => CITIES.find((c) => citySlug(c.value) === slug);
+
+/** Neighbourhoods named in a city's label: "Surrey (incl. Cloverdale, Newton, Fleetwood)" → the three. */
+export function cityAreas(value: City): string[] {
+  const inside = CITIES.find((c) => c.value === value)?.label.match(/\(([^)]+)\)/)?.[1];
+  if (!inside || !inside.includes(",")) return [];
+  return inside
+    .replace(/^(incl\.|District:|Township:)\s*/, "")
+    .split(",")
+    .map((a) => a.trim());
+}
