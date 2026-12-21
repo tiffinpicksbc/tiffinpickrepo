@@ -36,8 +36,9 @@ export default function PrivacyPage() {
 
       <h2>Where it is stored</h2>
       <p>
-        On servers in Canada (Supabase, Canada Central region). Our website host may process request data
-        outside Canada. [TO CONFIRM WITH COUNSEL]
+        On servers in Canada (Supabase, Canada Central region). Our website host (Cloudflare) may process
+        request data outside Canada. Emails we send, such as sign-in links and replies to your messages, pass
+        through our email provider (Resend), which may store them outside Canada. [TO CONFIRM WITH COUNSEL]
       </p>
 
       <h2>Analytics</h2>

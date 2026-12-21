@@ -93,6 +93,8 @@ pnpm exec supabase migration new <name>
 ## Git workflow
 
 - One branch per phase or feature (`phase-1/<feature>`), small commits, pull requests into `main`.
+- Merge pull requests into `main` yourself once CI passes. The founder asked not to be asked about merging.
+  (Phase-end review stops still apply: do not start the next phase without founder sign-off.)
 - CI (`.github/workflows/ci.yml`) runs lint, format, types and unit tests, then RLS and E2E tests against a
   local Supabase stack, on every pull request. E2E runs against the built Worker in workerd.
 - `.github/workflows/supabase-migrations.yml` applies `supabase/migrations` to the hosted project when they
