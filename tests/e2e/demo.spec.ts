@@ -44,3 +44,44 @@ test("demo pages are kept out of search engines and never say permit checked", a
 test("unknown sample kitchens are a 404", async ({ request }) => {
   expect((await request.get("/demo/kitchens/not-a-kitchen")).status()).toBe(404);
 });
+
+test("customers can pick kitchens to compare from the cards", async ({ page }) => {
+  // A diet filter shows one list, without the highlight rows.
+  await page.goto("/demo?city=surrey&diet=veg");
+  await page.getByRole("button", { name: "Compare Newton Family Rasoi" }).click();
+  await expect(page.getByRole("complementary", { name: "Kitchens to compare" })).toContainText(
+    "Pick one more",
+  );
+  await page.getByRole("button", { name: "Compare Fleetwood Veg Tiffin" }).click();
+  await expect(page.getByRole("button", { name: "Compare Fleetwood Veg Tiffin" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.getByRole("link", { name: "Compare 2" }).click();
+
+  await expect(page).toHaveURL(/\/demo\/compare\?k=newton-family-rasoi,fleetwood-veg-tiffin$/);
+  await expect(page.getByRole("columnheader", { name: /Newton Family Rasoi/ })).toBeVisible();
+  await expect(page.getByRole("row", { name: /Trial meal/ })).toContainText("$11.99Lowest");
+  await page.getByRole("link", { name: "Remove Newton Family Rasoi from the comparison" }).click();
+  await expect(
+    page.getByText("Pick at least one more kitchen to compare with Fleetwood Veg Tiffin."),
+  ).toBeVisible();
+});
+
+test("the compare page has its own picker", async ({ page }) => {
+  await page.goto("/demo/compare");
+  await page.getByRole("checkbox", { name: /Ladner Lunchbox/ }).check();
+  await page.getByRole("checkbox", { name: /Point Grey Thali/ }).check();
+  await page.getByRole("button", { name: "Compare selected" }).click();
+  await expect(page.getByRole("region", { name: "Comparison" })).toContainText("Point Grey Thali");
+  await expect(page.getByRole("region", { name: "Comparison" })).toContainText("Ladner Lunchbox");
+});
+
+test("use my location picks the nearest city", async ({ page, context }) => {
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ latitude: 49.1328, longitude: -122.8456 }); // Newton, Surrey
+  await page.goto("/demo", { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Use my location" }).click();
+  await expect(page).toHaveURL(/city=surrey/);
+  await expect(page.getByRole("heading", { name: /deliver to Surrey/ })).toBeVisible();
+});

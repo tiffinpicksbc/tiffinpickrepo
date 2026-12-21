@@ -2,34 +2,43 @@ import Link from "next/link";
 import { Wordmark } from "@/components/brand/logo";
 import { site } from "@/lib/site";
 
+const nav = [
+  { href: "/demo", label: "Browse kitchens", mobile: false },
+  { href: "/demo/compare", label: "Compare", mobile: true },
+  { href: "/vendors", label: "For kitchens", mobile: false },
+];
+
 export function SiteHeader() {
   return (
-    <header className="border-b border-line bg-cream/95">
+    <header className="sticky top-0 z-40 border-b border-line bg-surface/95 backdrop-blur">
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:absolute focus:m-2 focus:rounded focus:bg-surface focus:p-2"
       >
         Skip to content
       </a>
-      <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-4 py-3 sm:gap-4">
-        <Link href="/" aria-label={`${site.name} home`}>
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4">
+        <Link href="/" aria-label={`${site.name} home`} className="shrink-0">
           <Wordmark />
         </Link>
         <nav aria-label="Main">
-          <ul className="flex items-center gap-2.5 text-sm font-semibold whitespace-nowrap sm:gap-4">
+          <ul className="flex items-center gap-1 text-sm font-semibold whitespace-nowrap sm:gap-2">
+            {nav.map((item) => (
+              <li key={item.href} className={item.mobile ? undefined : "hidden md:block"}>
+                <Link
+                  href={item.href}
+                  className="inline-flex min-h-10 items-center rounded-lg px-2.5 hover:bg-cream"
+                >
+                  {item.label}
+                </Link>
+              </li>
+            ))}
             <li>
-              <Link href="/demo" className="underline-offset-4 hover:underline">
-                Demo
-              </Link>
-            </li>
-            <li>
-              <Link href="/vendors" className="underline-offset-4 hover:underline">
-                For kitchens
-              </Link>
-            </li>
-            <li>
-              <Link href="/#join" className="rounded-full bg-ink px-3.5 py-2 text-cream sm:px-4">
-                Join<span className="hidden sm:inline"> waitlist</span>
+              <Link
+                href="/#join"
+                className="ml-1 inline-flex min-h-10 items-center rounded-lg bg-brand px-3.5 text-white hover:bg-brand-dark"
+              >
+                Join<span className="hidden sm:inline">&nbsp;waitlist</span>
               </Link>
             </li>
           </ul>
@@ -41,47 +50,63 @@ export function SiteHeader() {
 
 export function SiteFooter() {
   return (
-    <footer className="mt-16 border-t border-line bg-ink text-cream">
-      <div className="mx-auto grid max-w-5xl gap-8 px-4 py-10 sm:grid-cols-3">
-        <div className="space-y-2">
-          <p className="text-lg font-extrabold">{site.name}</p>
-          <p className="text-sm text-cream/80">
+    <footer className="mt-20 border-t border-line bg-cream">
+      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1.5fr]">
+        <div className="space-y-3">
+          <Wordmark />
+          <p className="max-w-xs text-sm text-muted">
             {site.tagline}, across {site.region}.
           </p>
         </div>
-        <nav aria-label="Footer" className="text-sm">
-          <ul className="space-y-2">
+        <nav aria-label="Footer: customers" className="text-sm">
+          <h2 className="font-semibold">For customers</h2>
+          <ul className="mt-3 space-y-2 text-muted">
             <li>
-              <Link href="/#how-it-works" className="hover:underline">
+              <Link href="/demo" className="hover:text-ink hover:underline">
+                Browse kitchens
+              </Link>
+            </li>
+            <li>
+              <Link href="/demo/compare" className="hover:text-ink hover:underline">
+                Compare kitchens
+              </Link>
+            </li>
+            <li>
+              <Link href="/#how-it-works" className="hover:text-ink hover:underline">
                 How it works
               </Link>
             </li>
             <li>
-              <Link href="/vendors" className="hover:underline">
+              <Link href="/#faq" className="hover:text-ink hover:underline">
+                FAQ
+              </Link>
+            </li>
+          </ul>
+        </nav>
+        <nav aria-label="Footer: kitchens and legal" className="text-sm">
+          <h2 className="font-semibold">Company</h2>
+          <ul className="mt-3 space-y-2 text-muted">
+            <li>
+              <Link href="/vendors" className="hover:text-ink hover:underline">
                 For kitchens and caterers
               </Link>
             </li>
             <li>
-              <Link href="/#faq" className="hover:underline">
-                FAQ
-              </Link>
-            </li>
-            <li>
-              <Link href="/privacy" className="hover:underline">
+              <Link href="/privacy" className="hover:text-ink hover:underline">
                 Privacy policy
               </Link>
             </li>
             <li>
-              <Link href="/terms" className="hover:underline">
+              <Link href="/terms" className="hover:text-ink hover:underline">
                 Terms
               </Link>
             </li>
           </ul>
         </nav>
-        <div className="space-y-2 text-sm text-cream/80">
+        <div className="space-y-3 text-sm text-muted">
           <p>
             Questions?{" "}
-            <a href={`mailto:${site.contactEmail}`} className="text-cream underline">
+            <a href={`mailto:${site.contactEmail}`} className="font-semibold text-ink underline">
               {site.contactEmail}
             </a>
           </p>
@@ -89,8 +114,12 @@ export function SiteFooter() {
             Tiffin Picks is a marketplace. Kitchens prepare and deliver their own food; we do not cook or
             deliver.
           </p>
-          <p>© {site.name}</p>
         </div>
+      </div>
+      <div className="border-t border-line">
+        <p className="mx-auto max-w-6xl px-4 py-5 text-xs text-muted">
+          © {site.name} · Made in British Columbia
+        </p>
       </div>
     </footer>
   );

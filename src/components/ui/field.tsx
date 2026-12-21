@@ -2,7 +2,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 const control =
-  "block w-full min-h-12 rounded-xl border border-line bg-surface px-4 text-base text-ink placeholder:text-muted/80 aria-invalid:border-danger";
+  "block w-full min-h-12 rounded-xl border border-[#d4d2ce] bg-surface px-4 text-base text-ink placeholder:text-muted/80 hover:border-muted aria-invalid:border-danger";
 
 type FieldProps = {
   id: string;

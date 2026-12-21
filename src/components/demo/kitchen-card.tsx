@@ -1,50 +1,50 @@
 import Link from "next/link";
+import { cn } from "@/lib/cn";
 import { shortCityLabel } from "@/lib/constants/cities";
 import { DIETS, labelFor } from "@/lib/constants/options";
-import { formatCad, perMealCents, type DemoKitchen } from "@/lib/demo/kitchens";
+import { formatCad, lowestPerMealCents, type DemoKitchen } from "@/lib/demo/kitchens";
+import { CompareToggle } from "./compare";
 import { DietTags, SampleBadge } from "./demo-chrome";
+import { ThaliArt } from "./thali-art";
 
-export function KitchenCard({ kitchen }: { kitchen: DemoKitchen }) {
-  const cheapest = Math.min(...kitchen.plans.map(perMealCents));
+export function KitchenCard({ kitchen, className }: { kitchen: DemoKitchen; className?: string }) {
+  const href = `/demo/kitchens/${kitchen.slug}`;
   return (
-    <article className="flex w-full flex-col rounded-2xl border border-line bg-surface p-5">
-      <div className="flex items-start justify-between gap-3">
-        <h3 className="text-lg font-bold">
-          <Link href={`/demo/kitchens/${kitchen.slug}`} className="hover:underline">
+    <article className={cn("group relative flex w-full flex-col", className)}>
+      <div className="relative aspect-[16/10] overflow-hidden rounded-2xl bg-cream">
+        <ThaliArt
+          id={`card-${kitchen.slug}`}
+          menu={kitchen.sampleMenu}
+          className="transition-transform duration-300 group-hover:scale-[1.03]"
+        />
+        <SampleBadge className="absolute top-3 left-3" />
+        <CompareToggle slug={kitchen.slug} name={kitchen.name} className="absolute top-2.5 right-2.5 z-10" />
+      </div>
+      <div className="mt-3 flex items-start justify-between gap-3">
+        <h3 className="leading-snug font-semibold">
+          {/* The whole card is clickable; the compare button sits above the link. */}
+          <Link
+            href={href}
+            aria-label={`See menu and plans for ${kitchen.name}`}
+            className="after:absolute after:inset-0 after:rounded-2xl hover:underline"
+          >
             {kitchen.name}
           </Link>
         </h3>
-        <SampleBadge />
+        <p className="shrink-0 text-right text-sm">
+          <span className="font-semibold">{formatCad(lowestPerMealCents(kitchen))}</span>
+          <span className="text-muted">/meal</span>
+        </p>
       </div>
-      <p className="mt-1 text-sm text-muted">
-        {kitchen.cuisine} · {shortCityLabel(kitchen.city)} · {kitchen.days}
+      <p className="mt-0.5 text-sm text-muted">
+        {kitchen.cuisine} · {shortCityLabel(kitchen.city)}
       </p>
-      <div className="mt-3">
+      <p className="mt-0.5 text-sm text-muted">
+        Trial {formatCad(kitchen.trialPriceCents)} · {kitchen.days}
+      </p>
+      <div className="mt-2">
         <DietTags diets={kitchen.diets.map((d) => labelFor(DIETS, d))} />
       </div>
-      <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
-        <div>
-          <dt className="text-muted">Trial meal</dt>
-          <dd className="text-lg font-bold">{formatCad(kitchen.trialPriceCents)}</dd>
-        </div>
-        <div>
-          <dt className="text-muted">On a plan, from</dt>
-          <dd className="text-lg font-bold">
-            {formatCad(cheapest)}
-            <span className="text-sm font-normal text-muted"> /meal</span>
-          </dd>
-        </div>
-      </dl>
-      <p className="mt-3 text-sm">
-        <span className="text-muted">Delivers to:</span> {kitchen.deliversTo.map(shortCityLabel).join(", ")}
-      </p>
-      <Link
-        href={`/demo/kitchens/${kitchen.slug}`}
-        className="mt-4 self-start font-semibold text-saffron underline"
-        aria-label={`See menu and plans for ${kitchen.name}`}
-      >
-        See menu and plans
-      </Link>
     </article>
   );
 }

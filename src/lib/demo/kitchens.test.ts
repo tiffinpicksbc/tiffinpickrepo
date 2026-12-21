@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { CITIES } from "@/lib/constants/cities";
-import { DEMO_KITCHENS, demoKitchensFor, findDemoKitchen, formatCad, perMealCents } from "./kitchens";
+import {
+  compareSelection,
+  DEMO_KITCHENS,
+  demoKitchensFor,
+  findDemoKitchen,
+  formatCad,
+  lowestPerMealCents,
+  perMealCents,
+  sortDemoKitchens,
+} from "./kitchens";
 
 const cityValues = new Set<string>(CITIES.map((c) => c.value));
 
@@ -53,4 +62,22 @@ it("formats Canadian dollars and finds kitchens by slug", () => {
   expect(formatCad(1299)).toBe("$12.99");
   expect(findDemoKitchen("ladner-lunchbox")?.city).toBe("delta");
   expect(findDemoKitchen("nope")).toBeUndefined();
+});
+
+describe("demo sorting and comparing", () => {
+  it("sorts by lowest price per meal and by name", () => {
+    const perMeal = sortDemoKitchens(demoKitchensFor(), "per_meal").map(lowestPerMealCents);
+    expect(perMeal).toEqual([...perMeal].sort((a, b) => a - b));
+    const names = sortDemoKitchens(demoKitchensFor(), "name").map((k) => k.name);
+    expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
+  });
+
+  it("reads up to three known kitchens from a compare link, ignoring repeats and unknowns", () => {
+    expect(compareSelection(undefined)).toEqual([]);
+    expect(compareSelection("ladner-lunchbox,nope,ladner-lunchbox").map((k) => k.slug)).toEqual([
+      "ladner-lunchbox",
+    ]);
+    const all = DEMO_KITCHENS.map((k) => k.slug);
+    expect(compareSelection([all.slice(0, 2).join(","), ...all.slice(2, 5)])).toHaveLength(3);
+  });
 });
