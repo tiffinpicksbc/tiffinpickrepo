@@ -10,7 +10,7 @@
 -- ---------------------------------------------------------------------------
 create table public.platform_settings (
   id boolean primary key default true check (id), -- exactly one row
-  commission_bps integer not null check (commission_bps between 0 and 5000), -- 1500 = 15.00%
+  default_commission_bps integer not null default 1500 check (default_commission_bps between 0 and 5000), -- 1500 = 15%
   order_cutoff_hours integer not null default 12 check (order_cutoff_hours between 1 and 72),
   updated_at timestamptz not null default now(),
   updated_by uuid references auth.users (id)
@@ -40,6 +40,9 @@ create table public.vendors (
   agreement_accepted_at timestamptz,
   stripe_account_id text unique,    -- Stripe Connect Express account
   payouts_enabled boolean not null default false, -- mirrored from Stripe webhooks
+  commission_bps integer check (commission_bps between 0 and 5000), -- per-kitchen override; null = default
+  payout_frequency text not null default 'weekly' check (payout_frequency in ('weekly', 'biweekly', 'monthly')),
+  payout_weekday smallint not null default 1 check (payout_weekday between 1 and 7),
   daily_capacity integer check (daily_capacity between 1 and 1000),
   delivery_fee_cents integer not null default 0 check (delivery_fee_cents >= 0),
   min_order_cents integer not null default 0 check (min_order_cents >= 0),
@@ -176,6 +179,13 @@ create table public.deliveries (
   deliver_on date not null,
   status public.delivery_status not null default 'scheduled',
   failure_reason text,
+  -- Dispatch details, shown to the customer when the kitchen marks it out for delivery.
+  dispatched_at timestamptz,
+  eta_from timestamptz,
+  eta_to timestamptz,
+  courier_name text check (char_length(courier_name) <= 60),
+  delivered_at timestamptz,
+  delivered_photo_path text, -- private bucket "delivery-photos"
   updated_at timestamptz not null default now(),
   unique (order_id, deliver_on)
 );

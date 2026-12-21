@@ -1,6 +1,6 @@
 # Phase 2 plan: the MVP marketplace
 
-**Status: DRAFT, waiting for founder approval. Nothing here is built.**
+**Status: approved by the founder on 2026-12-21, with the changes in "Founder decisions" below.**
 The schema is proposed in [`schema-draft.sql`](./schema-draft.sql) (not applied; it lives outside
 `supabase/migrations`).
 
@@ -71,17 +71,27 @@ grants and an RLS test for each policy, and every milestone ends with E2E tests 
 7. **Catering.** A customer sends an event request, matching kitchens send quotes, and the customer
    accepts one and pays through the same checkout.
 
-## Decisions I need from you
+## Founder decisions
 
-1. **Commission rate** to start with, for example 15%. It can be changed in the database at any time, and
-   each order keeps the rate it was placed at.
-2. **Order cutoff:** how late a customer can skip or change the next day's meal. I suggest 12 hours before
-   the delivery window.
-3. **Cancellation:** refund every meal not yet delivered, or keep a fee?
-4. **Delivery fee:** each kitchen sets its own, charged once per order. Fine?
-5. **Payout schedule:** weekly on Mondays for the week before. Fine?
-6. **Catering payment:** the full amount when the customer accepts a quote (my suggestion), or a deposit?
-7. **Order of milestones:** catering last, as above, or sooner?
+1. **Commission:** the default is **15%**, editable by admins. An admin can set a different rate for any
+   kitchen (to bring on more kitchens). Each order keeps the rate it was placed at. Every change is logged
+   in `audit_log`.
+2. **Payouts per kitchen:** the default is weekly on Monday for the week before. An admin can set a different
+   schedule for any kitchen: weekly, every two weeks or monthly, and the weekday.
+3. **Health-authority guidance at sign-up:** kitchens see which health authority covers their city and what
+   we ask them to upload, taken from official sources and marked "confirm with your health authority"
+   until confirmed.
+4. **Dispatch details:** when a kitchen marks an order "Out for delivery", the customer sees and is emailed
+   the delivery window, the expected arrival time and who is delivering (a name and the kitchen's phone
+   number; no live GPS). "Delivered" can include a photo of the drop-off.
+5. **Defaults until you say otherwise:**
+   - Changes and skips close 12 hours before the delivery window.
+   - Cancelling refunds every undelivered meal.
+   - Each kitchen sets its own delivery fee.
+   - Catering is paid in full when a quote is accepted.
+   - Catering comes last.
+
+   All of these are settings, so they can change later.
 
 ## Needs outside advice before launch (not before building)
 
