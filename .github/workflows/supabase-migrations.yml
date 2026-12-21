@@ -1,8 +1,9 @@
 name: Supabase migrations
 
 # Applies supabase/migrations to the hosted project (Canada Central) when they change on main.
-# Runs in the "production" GitHub environment: add yourself as a required reviewer there so
-# every schema change waits for your approval before it touches the live database.
+# Runs in the "production" GitHub environment, which holds the Supabase secrets. Before merging a pull
+# request that adds a migration, run this workflow on that branch (Actions > Supabase migrations > Run
+# workflow), so the database is ready before the new code deploys.
 # Seed data (supabase/seed.sql) is never pushed by `db push`.
 
 on:
@@ -40,7 +41,7 @@ jobs:
         run: pnpm exec supabase link --project-ref "$SUPABASE_PROJECT_ID"
 
       - name: Show pending migrations
-        run: pnpm exec supabase db push --dry-run
+        run: pnpm exec supabase db push --remote --dry-run
 
       - name: Apply migrations
-        run: pnpm exec supabase db push
+        run: pnpm exec supabase db push --remote
