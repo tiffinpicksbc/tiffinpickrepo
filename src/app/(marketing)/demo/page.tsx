@@ -3,17 +3,20 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { CompareTray } from "@/components/demo/compare";
 import { DemoNotice, DemoSwitcher } from "@/components/demo/demo-chrome";
-import { DietChips } from "@/components/demo/diet-chips";
+import { FilterChips } from "@/components/demo/filter-chips";
 import { LocationButton } from "@/components/demo/location-button";
 import { KitchenCard } from "@/components/demo/kitchen-card";
 import { KitchenRow } from "@/components/demo/kitchen-row";
 import { CityOptions } from "@/components/forms/form-parts";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Select } from "@/components/ui/field";
+import { ALLERGENS, allergenLabel } from "@/lib/constants/allergens";
 import { CITIES, shortCityLabel } from "@/lib/constants/cities";
 import { DIETS, labelFor } from "@/lib/constants/options";
 import {
   DEMO_KITCHEN_NAMES,
+  DEMO_KITCHENS,
+  listsAllergen,
   DEMO_SORTS,
   demoKitchensFor,
   formatCad,
@@ -33,6 +36,10 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 const cityValues = new Set<string>(CITIES.map((c) => c.value));
 const dietChoices = DIETS.filter((d) => d.value !== "no_preference");
+// Only allergens some sample kitchen lists, so every chip changes the results.
+const avoidChoices = ALLERGENS.filter((a) => DEMO_KITCHENS.some((k) => listsAllergen(k, a.value))).map(
+  (a) => ({ value: a.value, label: a.label.replace(" (gluten)", "") }),
+);
 const pick = (value: unknown, allowed: (v: string) => boolean) =>
   typeof value === "string" && allowed(value) ? value : "";
 
@@ -62,8 +69,9 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
   const city = pick(params.city, (v) => cityValues.has(v));
   const diets = dietChoices.map((d) => d.value).filter((v) => [params.diet].flat().includes(v));
   const sort = pick(params.sort, (v) => DEMO_SORTS.some((s) => s.value === v)) || "trial";
-  const kitchens = sortDemoKitchens(demoKitchensFor(city || undefined, diets), sort);
-  const filterKey = [city, sort, ...diets].join("|");
+  const avoid = avoidChoices.map((a) => a.value).filter((v) => [params.avoid].flat().includes(v));
+  const kitchens = sortDemoKitchens(demoKitchensFor(city || undefined, diets, avoid), sort);
+  const filterKey = [city, sort, ...diets, "/", ...avoid].join("|");
   const one = kitchens.length === 1;
   const heading = [
     `${kitchens.length} sample ${one ? "kitchen" : "kitchens"}`,
@@ -71,20 +79,22 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
     city
       ? `${one ? "delivers" : "deliver"} to ${shortCityLabel(city)}`
       : "across Metro Vancouver and the Fraser Valley",
+    avoid.length > 0 && `without ${andList(avoid.map((a) => allergenLabel(a).toLowerCase()))}`,
   ]
     .filter(Boolean)
     .join(" ");
-  const href = (next: { diets?: readonly string[]; sort?: string }) => {
+  const href = (next: { diets?: readonly string[]; avoid?: readonly string[]; sort?: string }) => {
     const q = new URLSearchParams();
     if (city) q.set("city", city);
     for (const d of next.diets ?? diets) q.append("diet", d);
+    for (const a of next.avoid ?? avoid) q.append("avoid", a);
     const s = next.sort ?? sort;
     if (s !== "trial") q.set("sort", s);
     const query = q.toString();
     return query ? `/demo?${query}` : "/demo";
   };
   // Rows of highlights, like a food app's home screen, when nothing narrower than a city is chosen.
-  const showRows = diets.length === 0 && kitchens.length > 3;
+  const showRows = diets.length === 0 && avoid.length === 0 && kitchens.length > 3;
   const cheapest = sortDemoKitchens(kitchens, "per_meal").slice(0, 6);
   const vegFirst = kitchens.filter((k) => k.diets.includes("jain") || !k.diets.includes("non_veg"));
   const lowestTrial = Math.min(...kitchens.map((k) => k.trialPriceCents));
@@ -127,13 +137,34 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
         </Button>
       </form>
 
-      <DietChips
-        key={filterKey}
+      <FilterChips
+        key={`diet-${filterKey}`}
+        kind="diet"
         formId="demo-filters"
+        name="diet"
+        legend="Diet"
         choices={dietChoices}
         selected={diets}
         clearHref={href({ diets: [] })}
+        clearLabel="Any diet"
       />
+      <FilterChips
+        key={`avoid-${filterKey}`}
+        kind="avoid"
+        formId="demo-filters"
+        name="avoid"
+        legend="Hide kitchens using"
+        choices={avoidChoices}
+        selected={avoid}
+        clearHref={href({ avoid: [] })}
+        clearLabel="Show all"
+      />
+      {avoid.length > 0 && (
+        <p className="mt-3 text-sm text-muted">
+          Hides kitchens whose food contains or may contain what you picked. Home kitchens can&apos;t rule out
+          traces, so if you have a severe allergy, ask the kitchen before you order.
+        </p>
+      )}
 
       {showRows && (
         <>

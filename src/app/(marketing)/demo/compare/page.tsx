@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { AllergenList, AllergenNotice } from "@/components/demo/allergens";
 import { DemoNotice, DietTags } from "@/components/demo/demo-chrome";
 import { ThaliArt } from "@/components/demo/thali-art";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -49,6 +50,7 @@ const rows: Row[] = [
     ),
   },
   { label: "Diets", cell: (k) => <DietTags diets={k.diets.map((d) => labelFor(DIETS, d))} /> },
+  { label: "Allergens", cell: (k) => <AllergenList kitchen={k} /> },
   { label: "Delivery days", cell: (k) => k.days },
   { label: "Order by", cell: (k) => k.orderBy },
   { label: "Delivers to", cell: (k) => k.deliversTo.map(shortCityLabel).join(", ") },
@@ -141,6 +143,8 @@ export default async function ComparePage({ searchParams }: { searchParams: Sear
             : "Pick two or three kitchens below to compare them."}
         </p>
       )}
+
+      {picked.length >= 2 && <AllergenNotice className="mt-3" />}
 
       <form action="/demo/compare" className="mt-10">
         <fieldset>

@@ -28,8 +28,28 @@ test("customers can pick more than one diet", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: /sample kitchens? with Vegetarian and Non-vegetarian meals deliver/ }),
   ).toBeVisible();
-  await page.getByRole("link", { name: "Clear diets" }).click();
+  await page.getByRole("link", { name: "Any diet" }).click();
   await expect(page.getByRole("checkbox", { name: "Vegetarian", exact: true })).not.toBeChecked();
+});
+
+test("customers can hide kitchens that use an allergen, and see allergens on each kitchen", async ({
+  page,
+}) => {
+  await page.goto("/demo?city=surrey&diet=veg");
+  await expect(page.getByRole("link", { name: "See menu and plans for Fleetwood Veg Tiffin" })).toBeVisible();
+  await page.getByRole("checkbox", { name: "Peanuts" }).check();
+  await expect(page).toHaveURL(/avoid=peanuts/);
+  await expect(page.getByRole("heading", { name: /without peanuts$/ })).toBeVisible();
+  // Fleetwood's food contains peanuts.
+  await expect(page.getByRole("link", { name: "See menu and plans for Fleetwood Veg Tiffin" })).toHaveCount(
+    0,
+  );
+  await expect(page.getByText(/ask the kitchen before you order/)).toBeVisible();
+
+  await page.getByRole("link", { name: "See menu and plans for Newton Family Rasoi" }).click();
+  await expect(page.getByRole("heading", { name: "Allergens" })).toBeVisible();
+  await expect(page.getByText("Milk, Wheat (gluten)")).toBeVisible();
+  await expect(page.getByText("Tree nuts")).toBeVisible();
 });
 
 test("a city with no sample kitchens points people to the waitlist", async ({ page }) => {
@@ -89,6 +109,7 @@ test("the compare page has its own picker", async ({ page }) => {
   await page.getByRole("button", { name: "Compare selected" }).click();
   await expect(page.getByRole("region", { name: "Comparison" })).toContainText("Point Grey Thali");
   await expect(page.getByRole("region", { name: "Comparison" })).toContainText("Ladner Lunchbox");
+  await expect(page.getByRole("rowheader", { name: "Allergens" })).toBeVisible();
 });
 
 test("use my location picks the nearest city", async ({ page, context }) => {
