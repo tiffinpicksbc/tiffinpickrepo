@@ -67,6 +67,11 @@ pnpm exec supabase migration new <name>
 - `src/app/(marketing)/demo/`: what customers and kitchen owners will see, built from made-up kitchens in
   `src/lib/demo/` (no database). Demo pages are `noindex`, every page shows a "made up" notice, and sample
   kitchens are never labelled "permit checked".
+  `/demo/compare` puts 2–3 kitchens side by side; the Compare buttons and bottom tray keep picks in
+  `localStorage` only, and the page has its own checkbox picker so it works without JavaScript. Sample kitchens
+  are drawn with `ThaliArt` (an SVG built from the menu); real kitchens will upload photos.
+- "Use my location" (`components/demo/location-button.tsx`) runs only when tapped and matches the position to a
+  city in the browser (`lib/constants/city-centres.ts`). The position is never sent to us.
 - `src/lib/`: pure, unit-tested code (validation, option lists, cities, campuses, CSV, demand matching).
 - `src/server/`: server-only code. `supabase/service.ts` (service role: validated public writes only),
   `supabase/session.ts` (user session, RLS applies), `rate-limit.ts`, `actions/`, `admin/`.
@@ -83,6 +88,9 @@ pnpm exec supabase migration new <name>
   email, city, permit status. Cities come from `src/lib/constants/cities.ts`, mirrored by
   `public.is_service_city()` in the database.
 - Mobile-first: design and test at 360px wide first. WCAG 2.1 AA basics on every page.
+- Look and feel: white pages, one brand green (`brand`), turmeric only in the logo and notices, Inter, plain
+  marketplace patterns (city bar, diet chips, card rows, compare). Avoid cream backgrounds, numbered circles and
+  decorative pills.
 - Small, typed components. No dead code, no unused dependencies.
 - Server-only code lives in `src/server/` and imports `server-only`. The Supabase **service-role key is
   never imported into client code** and never prefixed `NEXT_PUBLIC_`.

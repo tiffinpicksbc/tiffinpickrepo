@@ -28,7 +28,7 @@ export function PrivacyNotice({ children }: { children: React.ReactNode }) {
   return (
     <p className="text-sm text-muted">
       {children}{" "}
-      <Link href="/privacy" className="font-semibold text-saffron underline">
+      <Link href="/privacy" className="font-semibold text-brand underline">
         Read our privacy policy
       </Link>
       .

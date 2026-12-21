@@ -47,7 +47,7 @@ export default function PrivacyPage() {
       <h2>Your choices</h2>
       <p>
         You can ask to see, correct or delete your information, or withdraw email consent, by writing to{" "}
-        <a className="font-semibold text-saffron underline" href={`mailto:${site.contactEmail}`}>
+        <a className="font-semibold text-brand underline" href={`mailto:${site.contactEmail}`}>
           {site.contactEmail}
         </a>
         .

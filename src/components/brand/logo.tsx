@@ -23,10 +23,10 @@ export function TiffinMark({ className }: { className?: string }) {
 
 export function Wordmark({ className }: { className?: string }) {
   return (
-    <span className={cn("inline-flex items-center gap-2 text-xl font-extrabold tracking-tight", className)}>
+    <span className={cn("inline-flex items-center gap-2 text-lg font-bold tracking-tight", className)}>
       <TiffinMark />
       <span>
-        Tiffin <span className="text-saffron">Picks</span>
+        Tiffin <span className="text-brand">Picks</span>
       </span>
     </span>
   );

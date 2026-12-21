@@ -26,29 +26,50 @@ const benefits = [
 
 export default function VendorsPage() {
   return (
-    <>
-      <section className="mx-auto max-w-5xl px-4 pt-10 pb-8 sm:pt-16">
-        <h1 className="max-w-3xl text-4xl leading-tight font-extrabold tracking-tight sm:text-5xl">
+    <div className="mx-auto grid max-w-6xl gap-12 px-4 pt-10 pb-6 sm:pt-16 lg:grid-cols-[1fr_1.05fr]">
+      <section aria-labelledby="vendors-intro">
+        <p className="text-sm font-semibold text-brand">For tiffin kitchens and caterers</p>
+        <h1 id="vendors-intro" className="mt-3 text-4xl leading-[1.08] font-bold tracking-tight sm:text-5xl">
           Get discovered by people near you.
         </h1>
-        <p className="mt-4 max-w-2xl text-lg text-muted">
+        <p className="mt-5 text-lg text-muted">
           Tiffin Picks is building a marketplace for tiffin and catering kitchens across Metro Vancouver and
           the Fraser Valley. Tell us about your kitchen in under a minute and we&apos;ll be in touch before we
-          launch.{" "}
-          <Link href="/demo/kitchen-dashboard" className="font-semibold text-saffron underline">
-            See what your dashboard will look like
-          </Link>
-          .
+          launch.
         </p>
-        <ul className="mt-8 grid gap-6 sm:grid-cols-3">
+        <ul className="mt-8 space-y-6">
           {benefits.map((b) => (
-            <li key={b.title} className="border-l-4 border-turmeric pl-4">
-              <h2 className="text-lg font-bold">{b.title}</h2>
-              <p className="mt-1 text-muted">{b.body}</p>
+            <li key={b.title} className="flex gap-4">
+              <svg viewBox="0 0 20 20" aria-hidden="true" className="mt-1 size-5 shrink-0 text-brand">
+                <circle cx="10" cy="10" r="9" fill="currentColor" />
+                <path
+                  d="M6 10.2l2.6 2.6L14 7.4"
+                  fill="none"
+                  stroke="#fff"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                />
+              </svg>
+              <span>
+                <span className="block font-semibold">{b.title}</span>
+                <span className="mt-0.5 block text-muted">{b.body}</span>
+              </span>
             </li>
           ))}
         </ul>
-        <p className="mt-8 max-w-2xl rounded-xl border border-line bg-surface p-4 text-sm text-muted">
+        <Link
+          href="/demo/kitchen-dashboard"
+          className="mt-8 flex items-center justify-between gap-4 rounded-2xl border border-line p-5 hover:border-ink"
+        >
+          <span>
+            <span className="block font-semibold">See what your dashboard will look like</span>
+            <span className="block text-sm text-muted">Orders, daily delivery list, menu and prices.</span>
+          </span>
+          <span aria-hidden="true" className="text-xl">
+            →
+          </span>
+        </Link>
+        <p className="mt-6 rounded-2xl bg-cream p-5 text-sm text-muted">
           Before any kitchen goes live, our team checks its food permit documents. Don&apos;t have a permit
           yet? You can still register your interest.
           {/* TODO(compliance): confirm permit requirements with Fraser Health and Vancouver Coastal Health. */}
@@ -58,15 +79,13 @@ export default function VendorsPage() {
       <section
         id="register"
         aria-labelledby="vendor-form-heading"
-        className="scroll-mt-4 bg-turmeric-soft py-12"
+        className="scroll-mt-20 self-start rounded-3xl border border-line p-5 shadow-xl shadow-black/5 sm:p-8 lg:sticky lg:top-24"
       >
-        <div className="mx-auto max-w-2xl px-4">
-          <h2 id="vendor-form-heading" className="mb-8 text-3xl font-extrabold">
-            Register your interest
-          </h2>
-          <KitchenInterestForm />
-        </div>
+        <h2 id="vendor-form-heading" className="mb-6 text-2xl font-bold tracking-tight">
+          Register your interest
+        </h2>
+        <KitchenInterestForm />
       </section>
-    </>
+    </div>
   );
 }

@@ -258,3 +258,40 @@ export const formatCad = (cents: number) => cad.format(cents / 100);
 
 /** Price per meal for a plan, rounded to the cent. */
 export const perMealCents = (plan: DemoPlan) => Math.round(plan.priceCents / plan.meals);
+
+/** The lowest price per meal across a kitchen's plans. */
+export const lowestPerMealCents = (kitchen: DemoKitchen) => Math.min(...kitchen.plans.map(perMealCents));
+
+/** Sort orders for the demo browse page. */
+export const DEMO_SORTS = [
+  { value: "trial", label: "Trial price" },
+  { value: "per_meal", label: "Price per meal" },
+  { value: "name", label: "Name" },
+] as const;
+
+export function sortDemoKitchens(kitchens: DemoKitchen[], sort: string): DemoKitchen[] {
+  if (sort === "per_meal") return [...kitchens].sort((a, b) => lowestPerMealCents(a) - lowestPerMealCents(b));
+  if (sort === "name") return [...kitchens].sort((a, b) => a.name.localeCompare(b.name));
+  return kitchens;
+}
+
+/** Up to three known kitchens from a compare link (`k=a,b,c` or repeated `k`), in order, without repeats. */
+export function compareSelection(param: string | string[] | undefined): DemoKitchen[] {
+  const slugs = (Array.isArray(param) ? param : [param ?? ""]).flatMap((p) => p.split(","));
+  const picked: DemoKitchen[] = [];
+  for (const slug of slugs) {
+    const kitchen = findDemoKitchen(slug.trim());
+    if (kitchen && !picked.includes(kitchen)) picked.push(kitchen);
+    if (picked.length === 3) break;
+  }
+  return picked;
+}
+
+/** Slug to name, for the compare tray. */
+export const DEMO_KITCHEN_NAMES: Record<string, string> = Object.fromEntries(
+  DEMO_KITCHENS.map((k) => [k.slug, k.name]),
+);
+
+/** Link to the compare page for some kitchens. */
+export const compareHref = (slugs: readonly string[]) =>
+  slugs.length ? `/demo/compare?k=${slugs.join(",")}` : "/demo/compare";

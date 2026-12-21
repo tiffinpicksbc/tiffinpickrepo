@@ -10,6 +10,8 @@ for (const path of [
   "/demo",
   "/demo/kitchen-dashboard",
   "/demo/kitchens/newton-family-rasoi",
+  "/demo/compare",
+  "/demo/compare?k=newton-family-rasoi,fleetwood-veg-tiffin,willoughby-rasoi",
 ]) {
   test(`${path} renders and has no detectable accessibility violations`, async ({ page }) => {
     await page.goto(path);

@@ -3,14 +3,15 @@ import type { ComponentProps } from "react";
 import { cn } from "@/lib/cn";
 
 const variants = {
-  primary: "bg-turmeric text-ink hover:bg-[#d99512] shadow-sm",
-  secondary: "border-2 border-ink bg-transparent text-ink hover:bg-ink hover:text-cream",
+  primary: "bg-brand text-white hover:bg-brand-dark",
+  secondary: "border border-line bg-surface text-ink hover:border-ink",
+  dark: "bg-ink text-white hover:bg-black",
 } as const;
 
 type Variant = keyof typeof variants;
 
 const base =
-  "inline-flex min-h-12 items-center justify-center rounded-full px-6 text-base font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60";
+  "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 text-base font-semibold whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-60";
 
 export function Button({
   variant = "primary",
