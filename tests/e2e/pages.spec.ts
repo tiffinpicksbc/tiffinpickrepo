@@ -17,6 +17,12 @@ for (const path of [
     await page.goto(path);
     await expect(page.locator("h1")).toBeVisible();
     await expectAccessible(page);
+    // Nothing may push the page wider than the screen (phones would zoom out).
+    const [scrollWidth, clientWidth] = await page.evaluate(() => [
+      document.documentElement.scrollWidth,
+      document.documentElement.clientWidth,
+    ]);
+    expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
   });
 }
 

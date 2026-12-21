@@ -28,7 +28,7 @@ function consent(given: boolean, text: string) {
 }
 
 export async function joinCustomerWaitlist(_prev: FormState, form: FormData): Promise<FormState> {
-  const raw = formDataToObject(form) as Record<string, string>;
+  const raw = formDataToObject(form, ["diets"]) as Record<string, string | string[]>;
   // Bots fill every field. Pretend it worked and store nothing.
   if (raw[HONEYPOT_FIELD]) return { status: "success" };
 
@@ -48,7 +48,7 @@ export async function joinCustomerWaitlist(_prev: FormState, form: FormData): Pr
       email: d.email,
       city: d.city,
       campus: d.campus ?? null,
-      diet: d.diet,
+      diets: d.diets,
       ...consent(d.consentEmail, CUSTOMER_CONSENT_TEXT),
     });
 

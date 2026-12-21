@@ -2,14 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { CompareTray } from "@/components/demo/compare";
-import { DemoNotice, DemoSwitcher, DietMark } from "@/components/demo/demo-chrome";
+import { DemoNotice, DemoSwitcher } from "@/components/demo/demo-chrome";
+import { DietChips } from "@/components/demo/diet-chips";
 import { LocationButton } from "@/components/demo/location-button";
 import { KitchenCard } from "@/components/demo/kitchen-card";
 import { KitchenRow } from "@/components/demo/kitchen-row";
 import { CityOptions } from "@/components/forms/form-parts";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Select } from "@/components/ui/field";
-import { cn } from "@/lib/cn";
 import { CITIES, shortCityLabel } from "@/lib/constants/cities";
 import { DIETS, labelFor } from "@/lib/constants/options";
 import {
@@ -60,42 +60,45 @@ export default function DemoPage({ searchParams }: { searchParams: SearchParams 
 async function Results({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
   const city = pick(params.city, (v) => cityValues.has(v));
-  const diet = pick(params.diet, (v) => dietChoices.some((d) => d.value === v));
+  const diets = dietChoices.map((d) => d.value).filter((v) => [params.diet].flat().includes(v));
   const sort = pick(params.sort, (v) => DEMO_SORTS.some((s) => s.value === v)) || "trial";
-  const kitchens = sortDemoKitchens(demoKitchensFor(city || undefined, diet || undefined), sort);
+  const kitchens = sortDemoKitchens(demoKitchensFor(city || undefined, diets), sort);
+  const filterKey = [city, sort, ...diets].join("|");
   const one = kitchens.length === 1;
   const heading = [
     `${kitchens.length} sample ${one ? "kitchen" : "kitchens"}`,
-    diet && `with ${labelFor(DIETS, diet)} meals`,
+    diets.length > 0 && `with ${andList(diets.map((d) => labelFor(DIETS, d)))} meals`,
     city
       ? `${one ? "delivers" : "deliver"} to ${shortCityLabel(city)}`
       : "across Metro Vancouver and the Fraser Valley",
   ]
     .filter(Boolean)
     .join(" ");
-  const href = (next: { diet?: string; sort?: string }) => {
+  const href = (next: { diets?: readonly string[]; sort?: string }) => {
     const q = new URLSearchParams();
     if (city) q.set("city", city);
-    const d = next.diet ?? diet;
-    if (d) q.set("diet", d);
+    for (const d of next.diets ?? diets) q.append("diet", d);
     const s = next.sort ?? sort;
     if (s !== "trial") q.set("sort", s);
     const query = q.toString();
     return query ? `/demo?${query}` : "/demo";
   };
   // Rows of highlights, like a food app's home screen, when nothing narrower than a city is chosen.
-  const showRows = !diet && kitchens.length > 3;
+  const showRows = diets.length === 0 && kitchens.length > 3;
   const cheapest = sortDemoKitchens(kitchens, "per_meal").slice(0, 6);
   const vegFirst = kitchens.filter((k) => k.diets.includes("jain") || !k.diets.includes("non_veg"));
   const lowestTrial = Math.min(...kitchens.map((k) => k.trialPriceCents));
 
   return (
     <>
+      {/* Keyed on the filters so the fields show the new choice after each in-app navigation. */}
       <form
+        key={filterKey}
+        id="demo-filters"
         action="/demo"
-        className="mt-4 grid gap-3 rounded-2xl border border-line p-3 shadow-sm sm:grid-cols-2 lg:grid-cols-[1.3fr_1fr_auto]"
+        className="mt-4 grid grid-cols-[1fr_auto] gap-3 rounded-2xl border border-line p-3 shadow-sm lg:grid-cols-[1.4fr_1fr_auto]"
       >
-        <div className="grid grid-cols-[1fr_auto] items-end gap-2 sm:col-span-2 lg:col-span-1">
+        <div className="col-span-2 grid grid-cols-[1fr_auto] items-end gap-2 lg:col-span-1">
           <FilterSelect id="demo-city" label="Your city">
             <Select
               id="demo-city"
@@ -108,17 +111,7 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
           </FilterSelect>
           <LocationButton selectId="demo-city" compact />
         </div>
-        <div className="grid grid-cols-2 gap-3 sm:col-span-2 lg:col-span-1">
-          <FilterSelect id="demo-diet" label="Diet">
-            <Select id="demo-diet" name="diet" defaultValue={diet} className="border-0 bg-cream">
-              <option value="">Any diet</option>
-              {dietChoices.map((d) => (
-                <option key={d.value} value={d.value}>
-                  {d.label}
-                </option>
-              ))}
-            </Select>
-          </FilterSelect>
+        <div>
           <FilterSelect id="demo-sort" label="Sort by">
             <Select id="demo-sort" name="sort" defaultValue={sort} className="border-0 bg-cream">
               {DEMO_SORTS.map((s) => (
@@ -129,30 +122,18 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
             </Select>
           </FilterSelect>
         </div>
-        <Button type="submit" className="self-end sm:col-span-2 lg:col-span-1">
+        <Button type="submit" className="self-end">
           Show kitchens
         </Button>
       </form>
 
-      <nav aria-label="Quick diet filters" className="scroll-row -mx-4 mt-4 overflow-x-auto px-4">
-        <ul className="flex gap-2">
-          {[{ value: "", label: "All diets" }, ...dietChoices].map((d) => (
-            <li key={d.value}>
-              <Link
-                href={href({ diet: d.value })}
-                aria-current={diet === d.value ? "true" : undefined}
-                className={cn(
-                  "inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold whitespace-nowrap",
-                  diet === d.value ? "bg-ink text-white" : "bg-cream hover:bg-line",
-                )}
-              >
-                {d.value && <DietMark veg={d.value === "veg" || d.value === "jain"} />}
-                {d.label}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      <DietChips
+        key={filterKey}
+        formId="demo-filters"
+        choices={dietChoices}
+        selected={diets}
+        clearHref={href({ diets: [] })}
+      />
 
       {showRows && (
         <>
@@ -178,7 +159,7 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
           </Link>
           <KitchenRow title="Best value per meal" kitchens={cheapest} moreHref={href({ sort: "per_meal" })} />
           {vegFirst.length > 1 && (
-            <KitchenRow title="Pure veg and Jain" kitchens={vegFirst} moreHref={href({ diet: "veg" })} />
+            <KitchenRow title="Pure veg and Jain" kitchens={vegFirst} moreHref={href({ diets: ["veg"] })} />
           )}
         </>
       )}
@@ -213,6 +194,11 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
       </section>
     </>
   );
+}
+
+/** "A", "A and B", "A, B and C". */
+function andList(items: readonly string[]) {
+  return items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
 }
 
 function FilterSelect({ id, label, children }: { id: string; label: string; children: React.ReactNode }) {

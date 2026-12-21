@@ -123,6 +123,16 @@ describe("admin", () => {
     expect(byCampus).toEqual([{ campus: "sfu_surrey", students: 1 }]);
   });
 
+  it("counts someone who picked two diets under each", async () => {
+    const byDiet = (await db.query("select diet, students from public.student_demand_by_diet order by diet"))
+      .rows;
+    expect(byDiet).toEqual([
+      { diet: "halal", students: 1 },
+      { diet: "non_veg", students: 1 },
+      { diet: "veg", students: 1 },
+    ]);
+  });
+
   it("reads all profiles but still cannot change roles from the app", async () => {
     expect(await count("select count(*) from public.profiles")).toBeGreaterThanOrEqual(3);
     expect(await errorCode(db, "update public.profiles set role = 'admin' where id = $1", [customerId])).toBe(
@@ -131,7 +141,7 @@ describe("admin", () => {
   });
 
   it("cannot edit or delete waitlist rows", async () => {
-    expect(await errorCode(db, "update public.waitlist_students set diet = 'veg'")).toBe(
+    expect(await errorCode(db, "update public.waitlist_students set diets = '{veg}'")).toBe(
       INSUFFICIENT_PRIVILEGE,
     );
     expect(await errorCode(db, "delete from public.waitlist_vendors")).toBe(INSUFFICIENT_PRIVILEGE);
@@ -176,7 +186,7 @@ describe("service role (server)", () => {
          values ('x', 'svc@test.invalid', '+16045550100', 'delta', 'no')`,
       ),
     ).toBeNull();
-    expect(await errorCode(db, "update public.waitlist_students set diet = 'veg'")).toBe(
+    expect(await errorCode(db, "update public.waitlist_students set diets = '{veg}'")).toBe(
       INSUFFICIENT_PRIVILEGE,
     );
     expect(await errorCode(db, "delete from public.waitlist_vendors")).toBe(INSUFFICIENT_PRIVILEGE);
@@ -209,6 +219,18 @@ describe("privileges on new tables", () => {
 });
 
 describe("table constraints", () => {
+  it("accepts known diets, none, or several, and rejects anything else", async () => {
+    const insert = (diets: string) =>
+      errorCode(db, "insert into public.waitlist_students (email, city, diets) values ($1, 'surrey', $2)", [
+        `diet-${diets}@test.invalid`,
+        diets,
+      ]);
+    expect(await insert("{}")).toBeNull();
+    expect(await insert("{veg,non_veg,jain,halal}")).toBeNull();
+    expect(await insert("{keto}")).toBe("23514");
+    expect(await insert("{no_preference}")).toBe("23514");
+  });
+
   it("rejects a customer without a city, postal prefix or campus", async () => {
     expect(
       await errorCode(db, "insert into public.waitlist_students (email) values ('z@test.invalid')"),

@@ -17,6 +17,12 @@ export const PERMIT_STATUSES = [
 
 type Values<T extends readonly { value: string }[]> = T[number]["value"];
 export type Diet = Values<typeof DIETS>;
+export type PickableDiet = Exclude<Diet, "no_preference">;
+
+/** Diets a customer or kitchen can pick; picking none means no preference. */
+export const PICKABLE_DIETS = DIETS.filter(
+  (d): d is Extract<(typeof DIETS)[number], { value: PickableDiet }> => d.value !== "no_preference",
+);
 
 export const valuesOf = <T extends readonly { value: string }[]>(list: T) =>
   list.map((o) => o.value) as unknown as [Values<T>, ...Values<T>[]];

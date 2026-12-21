@@ -6,7 +6,7 @@ export function GET() {
     "email",
     "city",
     "campus",
-    "diet",
+    "diets",
     "consent_email",
     "consent_version",
     "consent_at",

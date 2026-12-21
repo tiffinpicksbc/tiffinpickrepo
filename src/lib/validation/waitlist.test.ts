@@ -15,7 +15,7 @@ describe("customerWaitlistSchema", () => {
       email: "priya@example.com",
       city: "surrey",
       campus: undefined,
-      diet: "no_preference",
+      diets: [],
       consentEmail: false,
     });
   });
@@ -26,16 +26,20 @@ describe("customerWaitlistSchema", () => {
     if (!r.success) expect(fieldErrors(r.error).city).toBe("Please choose your city.");
   });
 
-  it("accepts an optional campus and diet", () => {
-    const r = customerWaitlistSchema.parse({ ...valid, campus: "sfu_surrey", diet: "jain" });
-    expect(r).toMatchObject({ campus: "sfu_surrey", diet: "jain" });
+  it("accepts an optional campus and any number of diets, without repeats", () => {
+    const r = customerWaitlistSchema.parse({
+      ...valid,
+      campus: "sfu_surrey",
+      diets: ["veg", "non_veg", "veg"],
+    });
+    expect(r).toMatchObject({ campus: "sfu_surrey", diets: ["veg", "non_veg"] });
     expect(customerWaitlistSchema.parse({ ...valid, campus: "" }).campus).toBeUndefined();
   });
 
   it("rejects unknown cities, campuses and diets, and invalid emails", () => {
     expect(customerWaitlistSchema.safeParse({ ...valid, city: "seattle" }).success).toBe(false);
     expect(customerWaitlistSchema.safeParse({ ...valid, campus: "hogwarts" }).success).toBe(false);
-    expect(customerWaitlistSchema.safeParse({ ...valid, diet: "keto" }).success).toBe(false);
+    expect(customerWaitlistSchema.safeParse({ ...valid, diets: ["keto"] }).success).toBe(false);
     expect(customerWaitlistSchema.safeParse({ ...valid, email: "not-an-email" }).success).toBe(false);
   });
 
