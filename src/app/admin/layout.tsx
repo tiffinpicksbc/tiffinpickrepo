@@ -17,6 +17,23 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </Link>
           <span className="rounded-full bg-ink px-3 py-1 text-xs font-bold text-cream">Admin</span>
         </div>
+        <nav aria-label="Admin" className="mx-auto max-w-6xl px-4">
+          <ul className="scroll-row -mb-px flex gap-5 overflow-x-auto text-sm font-semibold">
+            <li>
+              <Link href="/admin" className="block border-b-2 border-transparent py-3 hover:border-ink">
+                Demand
+              </Link>
+            </li>
+            <li>
+              <Link
+                href="/admin/terms"
+                className="block border-b-2 border-transparent py-3 whitespace-nowrap hover:border-ink"
+              >
+                Commission and payouts
+              </Link>
+            </li>
+          </ul>
+        </nav>
       </header>
       <main id="main" className="mx-auto max-w-6xl px-4 py-8">
         {children}

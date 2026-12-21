@@ -37,6 +37,20 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"platform_settings": {
+                  Row: {
+                    "default_commission_bps": number,"default_payout_frequency": Database["public"]['Enums']["payout_frequency"],"default_payout_weekday": number,"id": boolean,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "default_commission_bps"?: number,"default_payout_frequency"?: Database["public"]['Enums']["payout_frequency"],"default_payout_weekday"?: number,"id"?: boolean,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "default_commission_bps"?: number,"default_payout_frequency"?: Database["public"]['Enums']["payout_frequency"],"default_payout_weekday"?: number,"id"?: boolean,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"profiles": {
                   Row: {
                     "created_at": string,"id": string,"role": Database["public"]['Enums']["app_role"],"updated_at": string
@@ -61,6 +75,20 @@ export type Database = {
                   }
                   Update: {
                     "hits"?: number,"key"?: string,"window_start"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"vendors": {
+                  Row: {
+                    "base_city": string,"business_name": string,"commission_bps": number | null,"created_at": string,"deleted_at": string | null,"id": string,"owner_id": string,"payout_frequency": Database["public"]['Enums']["payout_frequency"] | null,"payout_weekday": number | null,"phone": string,"status": Database["public"]['Enums']["vendor_status"],"terms_note": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "base_city": string,"business_name": string,"commission_bps"?: number | null,"created_at"?: string,"deleted_at"?: string | null,"id"?: string,"owner_id": string,"payout_frequency"?: Database["public"]['Enums']["payout_frequency"] | null,"payout_weekday"?: number | null,"phone": string,"status"?: Database["public"]['Enums']["vendor_status"],"terms_note"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "base_city"?: string,"business_name"?: string,"commission_bps"?: number | null,"created_at"?: string,"deleted_at"?: string | null,"id"?: string,"owner_id"?: string,"payout_frequency"?: Database["public"]['Enums']["payout_frequency"] | null,"payout_weekday"?: number | null,"phone"?: string,"status"?: Database["public"]['Enums']["vendor_status"],"terms_note"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -131,10 +159,15 @@ export type Database = {
                            },
 "is_service_city":
 { Args: { "p_city": string }; Returns: boolean
+                           },
+"vendor_terms":
+{ Args: { "p_vendor": string }; Returns: {
+              "commission_bps": number,"commission_is_default": boolean,"payout_frequency": Database["public"]['Enums']["payout_frequency"],"payout_weekday": number
+            }[]
                            }
           }
           Enums: {
-            "app_role": "customer"|"vendor"|"admin"
+            "app_role": "customer"|"vendor"|"admin","payout_frequency": "weekly"|"biweekly"|"monthly","vendor_status": "draft"|"submitted"|"approved"|"rejected"|"suspended"|"removed"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -254,7 +287,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "app_role": ["customer", "vendor", "admin"]
+            "app_role": ["customer", "vendor", "admin"],"payout_frequency": ["weekly", "biweekly", "monthly"],"vendor_status": ["draft", "submitted", "approved", "rejected", "suspended", "removed"]
           }
         }
 } as const

@@ -1,0 +1,153 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+import { PlatformTermsForm } from "@/components/admin/terms-forms";
+import { shortCityLabel } from "@/lib/constants/cities";
+import { describePayouts, formatBps, type PayoutFrequency } from "@/lib/marketplace/terms";
+import { vendorStatusLabel } from "@/lib/marketplace/vendor-status";
+import { requireAdmin } from "@/server/admin/auth";
+
+export const metadata: Metadata = { title: "Commission and payouts" };
+
+export default function TermsPage() {
+  return (
+    <Suspense fallback={<p>Loading…</p>}>
+      <Terms />
+    </Suspense>
+  );
+}
+
+async function Terms() {
+  const { supabase } = await requireAdmin();
+  const [{ data: settings }, { data: kitchens }] = await Promise.all([
+    supabase.from("platform_settings").select("*").single(),
+    supabase
+      .from("vendors")
+      .select(
+        "id, business_name, base_city, status, commission_bps, payout_frequency, payout_weekday, terms_note",
+      )
+      .is("deleted_at", null)
+      .order("business_name"),
+  ]);
+  if (!settings) throw new Error("platform_settings row is missing");
+
+  const defaultBps = settings.default_commission_bps;
+  const custom = (kitchens ?? []).filter(
+    (k) => k.commission_bps !== null || k.payout_frequency !== null || k.payout_weekday !== null,
+  ).length;
+
+  return (
+    <div className="space-y-10">
+      <div>
+        <h1 className="text-3xl font-bold tracking-tight">Commission and payouts</h1>
+        <p className="mt-1 text-muted">
+          Defaults apply to every kitchen unless you set its own terms. Each order keeps the rate it was
+          placed at, so changes apply to new orders only. Every change is logged.
+        </p>
+      </div>
+
+      <section
+        aria-labelledby="defaults-heading"
+        className="rounded-2xl border border-line bg-surface p-5 sm:p-6"
+      >
+        <h2 id="defaults-heading" className="text-xl font-bold">
+          Defaults
+        </h2>
+        <p className="mt-1 mb-5 text-sm text-muted">
+          Now: {formatBps(defaultBps)} commission, paid out{" "}
+          {describePayouts(settings.default_payout_frequency, settings.default_payout_weekday).toLowerCase()}.
+        </p>
+        <PlatformTermsForm
+          current={{
+            commissionPercent: formatBps(defaultBps).replace("%", ""),
+            payoutFrequency: settings.default_payout_frequency,
+            payoutWeekday: settings.default_payout_weekday,
+          }}
+        />
+      </section>
+
+      <section aria-labelledby="kitchens-heading" className="space-y-3">
+        <h2 id="kitchens-heading" className="text-xl font-bold">
+          Kitchens
+        </h2>
+        <p className="text-sm text-muted">
+          {kitchens?.length ?? 0} {kitchens?.length === 1 ? "kitchen" : "kitchens"}, {custom} with their own
+          terms.
+        </p>
+        <div
+          role="region"
+          aria-labelledby="kitchens-heading"
+          tabIndex={0}
+          className="overflow-x-auto rounded-2xl border border-line bg-surface"
+        >
+          <table className="w-full text-left text-sm">
+            <thead className="bg-cream">
+              <tr>
+                <th scope="col" className="p-3">
+                  Kitchen
+                </th>
+                <th scope="col" className="p-3">
+                  Status
+                </th>
+                <th scope="col" className="p-3">
+                  Commission
+                </th>
+                <th scope="col" className="p-3">
+                  Payouts
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {(kitchens ?? []).map((k) => {
+                const frequency = (k.payout_frequency ??
+                  settings.default_payout_frequency) as PayoutFrequency;
+                const weekday = k.payout_weekday ?? settings.default_payout_weekday;
+                const customPayouts = k.payout_frequency !== null || k.payout_weekday !== null;
+                return (
+                  <tr key={k.id} className="border-t border-line align-top">
+                    <td className="p-3">
+                      <Link
+                        href={`/admin/terms/${k.id}`}
+                        className="font-semibold text-brand underline"
+                        aria-label={`Edit terms for ${k.business_name}`}
+                      >
+                        {k.business_name}
+                      </Link>
+                      <span className="block text-muted">{shortCityLabel(k.base_city)}</span>
+                      {k.terms_note && <span className="mt-1 block text-xs text-muted">{k.terms_note}</span>}
+                    </td>
+                    <td className="p-3">{vendorStatusLabel(k.status)}</td>
+                    <td className="p-3 whitespace-nowrap">
+                      <span className="font-semibold tabular-nums">
+                        {formatBps(k.commission_bps ?? defaultBps)}
+                      </span>{" "}
+                      <Tag custom={k.commission_bps !== null} />
+                    </td>
+                    <td className="p-3">
+                      {describePayouts(frequency, weekday)} <Tag custom={customPayouts} />
+                    </td>
+                  </tr>
+                );
+              })}
+              {!kitchens?.length && (
+                <tr>
+                  <td colSpan={4} className="p-3 text-muted">
+                    No kitchens yet. They appear here once kitchen sign-up opens.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function Tag({ custom }: { custom: boolean }) {
+  return custom ? (
+    <span className="rounded-full bg-turmeric-soft px-2 py-0.5 text-xs font-semibold">Custom</span>
+  ) : (
+    <span className="text-xs text-muted">Default</span>
+  );
+}

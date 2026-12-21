@@ -86,6 +86,10 @@ pnpm exec supabase migration new <name>
   `supabase/session.ts` (user session, RLS applies), `rate-limit.ts`, `actions/`, `admin/`.
 - Public form flow: Zod validation, then honeypot, then rate limit (`hit_rate_limit` RPC), then service-role
   insert. `anon` has no table privileges at all.
+- Commission and payouts (`/admin/terms`): defaults in `platform_settings` (one row; 15% weekly on Monday to
+  start), per-kitchen overrides on `vendors` (null = default). `vendor_terms(id)` returns the terms in force.
+  Rates are basis points (`src/lib/marketplace/terms.ts`). A trigger keeps status and terms admin-only even
+  if kitchens later get update rights on their own row. Orders must copy the rate at checkout.
 - Admin flow: `requireAdmin()` decides what to render. Reads go through RLS (`is_admin()`). Exports are
   logged in `audit_log`.
 

@@ -20,3 +20,21 @@ values
    'surrey', '{surrey,delta,langley_city}', 'yes'),
   ('SAMPLE Vancouver Tiffins', 'Sample Contact', 'sample-vendor-2@example.invalid', '+16045550102',
    'vancouver', '{vancouver,ubc_uel,burnaby}', 'in_progress');
+
+-- SAMPLE kitchens (Phase 2). Owner accounts use the reserved .invalid domain and cannot sign in.
+insert into auth.users (id, aud, role, email, instance_id)
+values
+  ('00000000-0000-4000-8000-00000000a001', 'authenticated', 'authenticated', 'sample-kitchen-1@example.invalid',
+   '00000000-0000-0000-0000-000000000000'),
+  ('00000000-0000-4000-8000-00000000a002', 'authenticated', 'authenticated', 'sample-kitchen-2@example.invalid',
+   '00000000-0000-0000-0000-000000000000');
+
+update public.profiles set role = 'vendor'
+where id in ('00000000-0000-4000-8000-00000000a001', '00000000-0000-4000-8000-00000000a002');
+
+insert into public.vendors (owner_id, business_name, base_city, phone, status, commission_bps, terms_note)
+values
+  ('00000000-0000-4000-8000-00000000a001', 'SAMPLE Surrey Home Kitchen', 'surrey', '+16045550101', 'approved',
+   null, null),
+  ('00000000-0000-4000-8000-00000000a002', 'SAMPLE Vancouver Tiffins', 'vancouver', '+16045550102', 'submitted',
+   1000, 'SAMPLE: launch offer, 10% for the first three months');
