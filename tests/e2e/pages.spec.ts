@@ -79,3 +79,23 @@ test("unknown pages get a helpful 404", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Find your city" })).toHaveAttribute("href", "/tiffin");
   await expectAccessible(page);
 });
+
+test("kitchens see which health authority covers their city and what a permit needs", async ({ page }) => {
+  await page.goto("/vendors");
+  const hint = page.locator("#k-city-authority");
+  await page.getByLabel("Where is your kitchen?").selectOption("richmond");
+  await expect(hint).toContainText("Food permits for Richmond come from Vancouver Coastal Health.");
+  await page.getByLabel("Where is your kitchen?").selectOption("surrey");
+  await expect(hint).toContainText("come from Fraser Health");
+  await expect(hint.getByRole("link", { name: "How to get one" })).toHaveAttribute(
+    "href",
+    /^https:\/\/www\.fraserhealth\.ca\//,
+  );
+
+  await page.getByRole("link", { name: "What you need for a permit" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Food permits: what you need before you go live" }),
+  ).toBeInViewport();
+  await expect(page.getByText("FOODSAFE Level 1", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "What we check before you go live" })).toBeVisible();
+});

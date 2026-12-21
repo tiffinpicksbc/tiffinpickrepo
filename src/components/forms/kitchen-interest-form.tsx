@@ -1,9 +1,10 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ChoiceGroup, Field, Input, Select } from "@/components/ui/field";
 import { CITIES, shortCityLabel } from "@/lib/constants/cities";
+import { healthAuthorityFor } from "@/lib/constants/health-authorities";
 import { PERMIT_STATUSES } from "@/lib/constants/options";
 import { KITCHEN_CONSENT_TEXT } from "@/lib/validation/consent";
 import { initialFormState } from "@/server/actions/form-state";
@@ -17,6 +18,8 @@ export function KitchenInterestForm() {
   const done = useRef<HTMLDivElement>(null);
   const e = state.errors ?? {};
   const areas = values(state, "deliveryAreas");
+  const [city, setCity] = useState(value(state, "city") ?? "");
+  const authority = healthAuthorityFor(city);
 
   useEffect(() => {
     if (state.status === "success") {
@@ -109,13 +112,24 @@ export function KitchenInterestForm() {
             name="city"
             required
             defaultValue={value(state, "city") ?? ""}
+            onChange={(event) => setCity(event.target.value)}
             aria-invalid={!!e.city}
-            aria-describedby={d}
+            aria-describedby={[d, "k-city-authority"].filter(Boolean).join(" ")}
           >
             <CityOptions placeholder="Choose a city" />
           </Select>
         )}
       </Field>
+      <p id="k-city-authority" aria-live="polite" className="-mt-3 text-sm text-muted empty:hidden">
+        {authority && (
+          <>
+            Food permits for {shortCityLabel(city)} come from {authority.name}.{" "}
+            <a href={authority.permitsUrl} rel="noopener" className="font-semibold text-brand underline">
+              How to get one
+            </a>
+          </>
+        )}
+      </p>
 
       <details open={areas.length > 0} className="rounded-xl border border-line bg-surface p-4">
         <summary className="cursor-pointer font-semibold">

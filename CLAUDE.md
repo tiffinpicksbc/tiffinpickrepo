@@ -116,7 +116,9 @@ pnpm exec supabase migration new <name>
 - Admin actions write to `audit_log`.
 - Email consent (CASL): checkbox unchecked by default; store consent text, version and timestamp.
 - Legal pages and vendor agreement are placeholders marked **DRAFT — must be reviewed by a BC lawyer**.
-  Health-authority permit rules carry a TODO to confirm with Fraser Health and Vancouver Coastal Health.
+  Health-authority guidance for kitchens lives in `src/lib/constants/health-authorities.ts`, summarised from
+  the authorities' own websites with the date checked. Re-check it before launch and every few months, link to
+  the official pages, and keep its TODO(compliance) until Fraser Health and VCH confirm the home-kitchen rules.
   Never write legal text and present it as final.
 - Seed data is for local development only, clearly labelled SAMPLE, never loaded in production.
 - Secrets: `.env.local` only (git-ignored). Commit `.env.example` with names, no values.
