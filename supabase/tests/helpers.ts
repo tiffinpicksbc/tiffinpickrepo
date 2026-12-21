@@ -40,13 +40,13 @@ export async function seedWaitlist(db: pg.Client) {
   await db.query("delete from public.waitlist_students");
   await db.query("delete from public.waitlist_vendors");
   await db.query(
-    `insert into public.waitlist_students (email, postal_prefix, campus, diet, cuisines)
-     values ('s1@test.invalid', 'V3W', 'sfu_surrey', 'veg', '{punjabi,jain}'),
-            ('s2@test.invalid', 'V3W', null, 'halal', '{south_indian}')`,
+    `insert into public.waitlist_students (email, city, campus, diet)
+     values ('s1@test.invalid', 'surrey', 'sfu_surrey', 'veg'),
+            ('s2@test.invalid', 'surrey', null, 'halal')`,
   );
   await db.query(
-    `insert into public.waitlist_vendors (business_name, contact_name, email, phone, permit_status, already_delivers)
-     values ('Sample Kitchen', 'Test', 'v1@test.invalid', '+16045550100', 'yes', true)`,
+    `insert into public.waitlist_vendors (contact_name, email, phone, city, delivery_areas, permit_status)
+     values ('Test', 'v1@test.invalid', '+16045550100', 'surrey', '{surrey,delta}', 'yes')`,
   );
 }
 

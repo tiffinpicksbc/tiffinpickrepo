@@ -3,20 +3,20 @@
 -- pushed to the hosted project (`supabase db push` does not run seed files).
 -- All emails use the reserved .invalid domain; every vendor name starts with "SAMPLE".
 
-insert into public.waitlist_students (email, first_name, postal_prefix, campus, diet, cuisines, budget_range)
+insert into public.waitlist_students (email, city, campus, diet)
 values
-  ('sample-student-1@example.invalid', 'Sample', 'V3W', 'kpu_surrey', 'veg', '{punjabi,north_indian}', '200_300'),
-  ('sample-student-2@example.invalid', 'Sample', 'V3W', 'sfu_surrey', 'non_veg', '{punjabi}', '300_400'),
-  ('sample-student-3@example.invalid', 'Sample', 'V3S', null, 'jain', '{jain,gujarati}', 'under_200'),
-  ('sample-student-4@example.invalid', 'Sample', 'V6T', 'ubc_vancouver', 'halal', '{north_indian}', '300_400'),
-  ('sample-student-5@example.invalid', 'Sample', null, 'langara', 'no_preference', '{south_indian}', '200_300'),
-  ('sample-student-6@example.invalid', 'Sample', 'V5G', 'bcit_burnaby', 'veg', '{gujarati,south_indian}', '200_300'),
-  ('sample-student-7@example.invalid', 'Sample', 'V2S', 'ufv_abbotsford', 'veg', '{punjabi}', 'under_200');
+  ('sample-student-1@example.invalid', 'surrey', 'kpu_surrey', 'veg'),
+  ('sample-student-2@example.invalid', 'surrey', 'sfu_surrey', 'non_veg'),
+  ('sample-student-3@example.invalid', 'surrey', null, 'jain'),
+  ('sample-student-4@example.invalid', 'ubc_uel', 'ubc_vancouver', 'halal'),
+  ('sample-student-5@example.invalid', 'vancouver', 'langara', 'no_preference'),
+  ('sample-student-6@example.invalid', 'burnaby', 'bcit_burnaby', 'veg'),
+  ('sample-student-7@example.invalid', 'abbotsford', null, 'veg');
 
 insert into public.waitlist_vendors
-  (business_name, contact_name, email, phone, cuisines, delivery_areas, permit_status, permit_authority, already_delivers, daily_capacity)
+  (business_name, contact_name, email, phone, city, delivery_areas, permit_status)
 values
   ('SAMPLE Surrey Home Kitchen', 'Sample Contact', 'sample-vendor-1@example.invalid', '+16045550101',
-   '{punjabi,north_indian}', '{Surrey,V3W,V3S}', 'yes', 'fraser_health', true, 60),
+   'surrey', '{surrey,delta,langley_city}', 'yes'),
   ('SAMPLE Vancouver Tiffins', 'Sample Contact', 'sample-vendor-2@example.invalid', '+16045550102',
-   '{gujarati,jain}', '{Vancouver,V6T}', 'in_progress', 'vancouver_coastal_health', false, 25);
+   'vancouver', '{vancouver,ubc_uel,burnaby}', 'in_progress');
