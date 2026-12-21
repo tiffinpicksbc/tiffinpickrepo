@@ -9,7 +9,10 @@ export default defineConfig({
     compatibilityFlags: ["nodejs_compat"],
     // Workers Logs. Query strings are redacted because sign-in links carry one-time tokens.
     observability: { enabled: true, redactQueryString: true },
-    // Public URL until tiffinpicks.ca is attached: https://tiffinpickrepo.arpit-chavhan.workers.dev
+    // Custom domains: Cloudflare creates the DNS records and certificates on deploy (the zones are on this
+    // account). The app redirects www and tiffinpicks.com to https://tiffinpicks.ca (next.config.ts).
+    domains: ["tiffinpicks.ca", "www.tiffinpicks.ca", "tiffinpicks.com", "www.tiffinpicks.com"],
+    // Kept on as a fallback while the custom domains settle in: https://tiffinpickrepo.arpit-chavhan.workers.dev
     workersDev: true,
     previewUrls: false,
     assets: {
