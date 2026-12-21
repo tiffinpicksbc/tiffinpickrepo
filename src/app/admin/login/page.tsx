@@ -5,8 +5,8 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 export default function AdminLoginPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <div className="mx-auto max-w-md space-y-6">
-      <h1 className="text-3xl font-extrabold">Admin sign-in</h1>
+    <div className="mx-auto mt-6 max-w-md space-y-6 rounded-2xl border border-line bg-surface p-6 shadow-sm sm:p-8">
+      <h1 className="text-3xl font-bold tracking-tight">Admin sign-in</h1>
       <Suspense>
         <LoginError searchParams={searchParams} />
       </Suspense>

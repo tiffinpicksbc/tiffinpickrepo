@@ -16,17 +16,18 @@ export default function OpengraphImage() {
         alignItems: "center",
         gap: 60,
         padding: 80,
-        background: "#fff8ec",
-        color: "#1f1b16",
+        background: "#ffffff",
+        color: "#18181b",
+        borderBottom: "24px solid #0e6b4f",
       }}
     >
       <div style={{ width: 260, height: 260, display: "flex" }}>
         <Tiers scale={9} />
       </div>
       <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
-        <div style={{ fontSize: 88, fontWeight: 800 }}>{site.name}</div>
-        <div style={{ fontSize: 40, marginTop: 16, color: "#5c5248" }}>{site.tagline}</div>
-        <div style={{ fontSize: 30, marginTop: 28, color: "#8a4b08" }}>
+        <div style={{ fontSize: 88, fontWeight: 700, letterSpacing: -2 }}>{site.name}</div>
+        <div style={{ fontSize: 40, marginTop: 16, color: "#52525b" }}>{site.tagline}</div>
+        <div style={{ fontSize: 30, marginTop: 28, color: "#0e6b4f", fontWeight: 600 }}>
           Vancouver · Surrey · Burnaby · Fraser Valley
         </div>
       </div>

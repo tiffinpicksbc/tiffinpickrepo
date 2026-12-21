@@ -17,7 +17,7 @@ export function Tiers({ scale }: { scale: number }) {
         flexDirection: "column",
         alignItems: "center",
         justifyContent: "center",
-        background: "#fff8ec",
+        background: "#ffffff",
       }}
     >
       <div
