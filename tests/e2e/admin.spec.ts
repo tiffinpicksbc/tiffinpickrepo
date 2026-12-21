@@ -60,3 +60,72 @@ test("admin sees demand, exports CSV and the export is audited", async ({ page }
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/admin\/login$/);
 });
+
+test.describe("commission and payouts", () => {
+  /** A kitchen of its own per test, so parallel runs never edit the same row. */
+  async function createKitchen(name: string) {
+    const { data, error } = await service().auth.admin.createUser({ email: uniqueEmail("kitchen") });
+    if (error) throw error;
+    const rows = await sql(
+      `insert into public.vendors (owner_id, business_name, base_city, phone, status)
+       values ($1, $2, 'surrey', '+16045550123', 'approved') returning id`,
+      [data.user.id, name],
+    );
+    return rows[0].id as string;
+  }
+
+  test("admins see the 15% default and set a kitchen's own rate and payout day", async ({ page }) => {
+    const name = `Test Kitchen ${Date.now()}${Math.floor(Math.random() * 1000)}`;
+    const kitchenId = await createKitchen(name);
+    const adminId = await signInAs(page, "admin");
+
+    await page.getByRole("link", { name: "Commission and payouts" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Commission and payouts" })).toBeVisible();
+    await expect(page.getByLabel("Default commission (%)")).toHaveValue("15");
+    await expectAccessible(page);
+
+    // Out-of-range defaults are refused and nothing is saved.
+    await page.getByLabel("Default commission (%)").fill("60");
+    await page.getByRole("button", { name: "Save defaults" }).click();
+    await expect(page.getByText("Enter a percentage from 0 to 50")).toBeVisible();
+
+    await page.getByRole("link", { name: `Edit terms for ${name}` }).click();
+    await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+    await page.getByLabel("Commission (%)").fill("12.5");
+    await page.getByLabel("Payout day").selectOption({ label: "Friday" });
+    await page.getByLabel("Why these terms?").fill("Launch offer");
+    await page.getByRole("button", { name: "Save kitchen terms" }).click();
+    await expect(page.getByRole("status")).toHaveText("Kitchen terms saved.");
+    await expectAccessible(page);
+
+    await page.getByRole("link", { name: "← Commission and payouts" }).click();
+    const row = page.getByRole("row").filter({ hasText: name });
+    await expect(row).toContainText("12.5%");
+    await expect(row).toContainText("Weekly on Friday");
+    await expect(row).toContainText("Launch offer");
+
+    const audit = await sql(
+      "select metadata from public.audit_log where actor_id = $1 and action = 'update_kitchen_terms' and target_id = $2",
+      [adminId, kitchenId],
+    );
+    expect(audit).toHaveLength(1);
+    expect(audit[0].metadata.after).toMatchObject({ commission_bps: 1250, payout_weekday: 5 });
+
+    // Clearing the field puts the kitchen back on the default.
+    await page.getByRole("link", { name: `Edit terms for ${name}` }).click();
+    await expect(page.getByLabel("Commission (%)")).toHaveValue("12.5");
+    await page.getByLabel("Commission (%)").fill("");
+    await page.getByRole("button", { name: "Save kitchen terms" }).click();
+    await expect
+      .poll(
+        async () => (await sql("select commission_bps from public.vendors where id = $1", [kitchenId]))[0],
+      )
+      .toEqual({ commission_bps: null });
+  });
+
+  test("non-admins cannot open the terms pages", async ({ page }) => {
+    await signInAs(page, "customer");
+    await page.goto("/admin/terms");
+    await expect(page).toHaveURL(/error=not-admin/);
+  });
+});

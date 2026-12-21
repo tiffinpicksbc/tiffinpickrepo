@@ -1,0 +1,180 @@
+"use client";
+
+import { useActionState } from "react";
+import { FormMessage, value } from "@/components/forms/form-parts";
+import { Button } from "@/components/ui/button";
+import { Field, Input, Select, Textarea } from "@/components/ui/field";
+import { PAYOUT_FREQUENCIES, WEEKDAYS } from "@/lib/marketplace/terms";
+import { updateKitchenTerms, updatePlatformTerms } from "@/server/actions/admin-terms";
+import { initialFormState, type FormState } from "@/server/actions/form-state";
+
+function Saved({ state }: { state: FormState }) {
+  return (
+    <p role="status" className="min-h-6 text-sm font-semibold text-brand">
+      {state.status === "success" ? state.message : ""}
+    </p>
+  );
+}
+
+type PlatformDefaults = { commissionPercent: string; payoutFrequency: string; payoutWeekday: number };
+
+export function PlatformTermsForm({ current }: { current: PlatformDefaults }) {
+  const [state, action, pending] = useActionState(updatePlatformTerms, initialFormState);
+  const e = state.errors ?? {};
+  return (
+    <form action={action} noValidate className="space-y-5">
+      <FormMessage state={state} />
+      <div className="grid gap-5 sm:grid-cols-3">
+        <Field id="p-commission" label="Default commission (%)" error={e.commission}>
+          {(d) => (
+            <Input
+              id="p-commission"
+              name="commission"
+              inputMode="decimal"
+              required
+              defaultValue={value(state, "commission") ?? current.commissionPercent}
+              aria-invalid={!!e.commission}
+              aria-describedby={d}
+            />
+          )}
+        </Field>
+        <Field id="p-frequency" label="Default payouts" error={e.payoutFrequency}>
+          {(d) => (
+            <Select
+              id="p-frequency"
+              name="payoutFrequency"
+              defaultValue={value(state, "payoutFrequency") ?? current.payoutFrequency}
+              aria-describedby={d}
+            >
+              {PAYOUT_FREQUENCIES.map((f) => (
+                <option key={f.value} value={f.value}>
+                  {f.label}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
+        <Field id="p-weekday" label="Payout day" error={e.payoutWeekday}>
+          {(d) => (
+            <Select
+              id="p-weekday"
+              name="payoutWeekday"
+              defaultValue={value(state, "payoutWeekday") ?? String(current.payoutWeekday)}
+              aria-describedby={d}
+            >
+              {WEEKDAYS.map((w, i) => (
+                <option key={w} value={i + 1}>
+                  {w}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
+      </div>
+      <div className="flex flex-wrap items-center gap-4">
+        <Button type="submit" disabled={pending}>
+          {pending ? "Saving…" : "Save defaults"}
+        </Button>
+        <Saved state={state} />
+      </div>
+    </form>
+  );
+}
+
+type KitchenTerms = {
+  vendorId: string;
+  commissionPercent: string; // "" = default
+  payoutFrequency: string; // "default" or a frequency
+  payoutWeekday: string; // "default" or 1-7
+  note: string;
+};
+
+export function KitchenTermsForm({ current, defaults }: { current: KitchenTerms; defaults: string[] }) {
+  const [state, action, pending] = useActionState(updateKitchenTerms, initialFormState);
+  const e = state.errors ?? {};
+  const [defaultCommission, defaultFrequency, defaultWeekday] = defaults;
+  return (
+    <form action={action} noValidate className="space-y-5">
+      <FormMessage state={state} />
+      <input type="hidden" name="vendorId" value={current.vendorId} />
+      <Field
+        id="k-commission"
+        label="Commission (%)"
+        hint={`Leave blank to use the default (${defaultCommission}).`}
+        error={e.commission}
+      >
+        {(d) => (
+          <Input
+            id="k-commission"
+            name="commission"
+            inputMode="decimal"
+            placeholder={defaultCommission?.replace("%", "")}
+            defaultValue={value(state, "commission") ?? current.commissionPercent}
+            aria-invalid={!!e.commission}
+            aria-describedby={d}
+            className="sm:max-w-48"
+          />
+        )}
+      </Field>
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Field id="k-frequency" label="Payouts" error={e.payoutFrequency}>
+          {(d) => (
+            <Select
+              id="k-frequency"
+              name="payoutFrequency"
+              defaultValue={value(state, "payoutFrequency") ?? current.payoutFrequency}
+              aria-describedby={d}
+            >
+              <option value="default">Default ({defaultFrequency})</option>
+              {PAYOUT_FREQUENCIES.map((f) => (
+                <option key={f.value} value={f.value}>
+                  {f.label}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
+        <Field id="k-weekday" label="Payout day" error={e.payoutWeekday}>
+          {(d) => (
+            <Select
+              id="k-weekday"
+              name="payoutWeekday"
+              defaultValue={value(state, "payoutWeekday") ?? current.payoutWeekday}
+              aria-describedby={d}
+            >
+              <option value="default">Default ({defaultWeekday})</option>
+              {WEEKDAYS.map((w, i) => (
+                <option key={w} value={i + 1}>
+                  {w}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
+      </div>
+      <Field
+        id="k-note"
+        label="Why these terms?"
+        optional
+        hint="For other admins, for example “Launch offer until March”."
+        error={e.note}
+      >
+        {(d) => (
+          <Textarea
+            id="k-note"
+            name="note"
+            maxLength={300}
+            defaultValue={value(state, "note") ?? current.note}
+            aria-describedby={d}
+          />
+        )}
+      </Field>
+      <div className="flex flex-wrap items-center gap-4">
+        <Button type="submit" disabled={pending}>
+          {pending ? "Saving…" : "Save kitchen terms"}
+        </Button>
+        <Saved state={state} />
+      </div>
+    </form>
+  );
+}
