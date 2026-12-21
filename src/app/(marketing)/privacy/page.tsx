@@ -18,12 +18,12 @@ export default function PrivacyPage() {
       <h2>What we collect on the waitlist</h2>
       <ul>
         <li>
-          Students: email, optional first name, the first 3 characters of your postal code or your nearest
-          campus, diet, cuisine preferences, budget range, preferred start date and optional phone number.
+          Customers: email, city, and optionally your campus and diet. Earlier sign-ups may also include a
+          first name, the first 3 characters of a postal code, cuisines, budget, start date and phone number.
         </li>
         <li>
-          Kitchens: business and contact name, email, phone, cuisines, delivery areas, self-reported permit
-          status, delivery and capacity details.
+          Kitchens: your name, kitchen name, email, phone, city, the cities you deliver to and self-reported
+          permit status.
         </li>
         <li>Email consent: whether you agreed to emails, the exact wording you agreed to and when.</li>
       </ul>
@@ -31,7 +31,7 @@ export default function PrivacyPage() {
       <h2>Why we collect it</h2>
       <p>
         To measure demand for tiffin in each area, to decide where to launch first, to match kitchens with
-        student demand and, only if you agree, to email you.
+        customer demand and, only if you agree, to email you.
       </p>
 
       <h2>Where it is stored</h2>

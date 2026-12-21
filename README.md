@@ -3,8 +3,9 @@
 Compare and order tiffin and catering from local kitchens in Metro Vancouver and the Fraser Valley.
 Primary domain: **tiffinpicks.ca** (tiffinpicks.com redirects to it).
 
-**Status: Phase 1.** Landing page, student waitlist, vendor interest form and a private admin
-dashboard that shows demand per area. The marketplace (Phase 2) is not built yet.
+**Status: Phase 1.** Landing page, customer waitlist, kitchen interest form, a demo with sample
+kitchens (`/demo`) and a private admin dashboard that shows demand per city. The marketplace (Phase 2) is
+not built yet.
 
 ## Stack
 
@@ -21,8 +22,8 @@ GitHub Actions.
   those checks by calling Supabase directly.
 - **Admins read through RLS.** The dashboard uses the admin's own session. Policies allow reads only when
   `profiles.role = 'admin'`. Admin CSV exports are written to the append-only `audit_log`.
-- **Data minimisation.** Only the first 3 characters of a postal code are stored. Email consent (CASL) is
-  opt-in. Each opt-in stores the exact wording, its version and a timestamp.
+- **Data minimisation.** Customers give only an email and a city (campus and diet are optional); no
+  address or postal code is collected. Email consent (CASL) is opt-in. Each opt-in stores the exact wording, its version and a timestamp.
 - **The browser never talks to Supabase.** The service-role key is only read in `src/server/`, which imports
   `server-only`. The Content-Security-Policy allows connections only to this site and Plausible.
 

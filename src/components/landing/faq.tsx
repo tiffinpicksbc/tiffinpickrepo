@@ -1,9 +1,13 @@
 export type FaqItem = { q: string; a: string };
 
-export const STUDENT_FAQ: FaqItem[] = [
+export const FAQ: FaqItem[] = [
   {
     q: "What is a tiffin service?",
     a: "A tiffin service is a local kitchen that cooks home-style meals and delivers them on a regular plan, such as daily lunches or dinners for a week or a month.",
+  },
+  {
+    q: "Is Tiffin Picks only for students?",
+    a: "No. We started with students because many miss home-style food, but anyone can join the waitlist and order: professionals, families and anyone who wants a regular home-cooked meal.",
   },
   {
     q: "Does Tiffin Picks cook or deliver the food?",
@@ -15,7 +19,7 @@ export const STUDENT_FAQ: FaqItem[] = [
   },
   {
     q: "Which areas will you cover?",
-    a: "We are starting in Metro Vancouver and the Fraser Valley, including Vancouver, Surrey, Burnaby, Richmond, Coquitlam, New Westminster, Langley, Abbotsford and Chilliwack. Your sign-up tells us where to start first.",
+    a: "Every city in Metro Vancouver, from Vancouver, Surrey, Burnaby and Richmond to the Tri-Cities, the North Shore, Delta, Langley, Maple Ridge and White Rock, plus the Fraser Valley: Abbotsford, Chilliwack, Mission and beyond. Your sign-up tells us where to start first.",
   },
   {
     q: "Do I have to pay to join the waitlist?",

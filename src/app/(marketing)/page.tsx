@@ -1,7 +1,9 @@
-import { StudentWaitlistForm } from "@/components/forms/student-waitlist-form";
+import Link from "next/link";
+import { CustomerWaitlistForm } from "@/components/forms/customer-waitlist-form";
 import { JsonLd } from "@/components/json-ld";
-import { Faq, faqJsonLd, STUDENT_FAQ } from "@/components/landing/faq";
+import { Faq, FAQ, faqJsonLd } from "@/components/landing/faq";
 import { ButtonLink } from "@/components/ui/button";
+import { CITIES, shortCityLabel } from "@/lib/constants/cities";
 import { site } from "@/lib/site";
 
 const steps = [
@@ -15,14 +17,32 @@ const steps = [
   },
   {
     title: "The kitchen delivers to you",
-    body: "Local kitchens cook fresh and deliver to your door or near campus. Tiffin Picks handles ordering and payment.",
+    body: "Local kitchens cook fresh and deliver to your door, at home, at work or near campus. Tiffin Picks handles ordering and payment.",
+  },
+];
+
+const demos = [
+  {
+    href: "/demo",
+    title: "I want tiffin",
+    body: "Pick your city and diet, then compare sample kitchens by price, menu and delivery days.",
+    cta: "Browse sample kitchens",
+  },
+  {
+    href: "/demo/kitchen-dashboard",
+    title: "I run a kitchen",
+    body: "See how you would get orders, manage your menu and get a daily delivery list.",
+    cta: "See the kitchen dashboard",
   },
 ];
 
 const reasons = [
   { title: "Permit checked", body: "We list a kitchen only after checking its food permit documents." },
   { title: "Fair comparisons", body: "Clear prices, plan rules and delivery fees, before you pay." },
-  { title: "Made for students", body: "Budget-friendly plans, trials and delivery near campus." },
+  {
+    title: "Made for students, open to all",
+    body: "Budget-friendly plans and trials for students, professionals, families and anyone who misses home food.",
+  },
 ];
 
 const organizationJsonLd = {
@@ -32,17 +52,7 @@ const organizationJsonLd = {
   url: site.url,
   logo: `${site.url}/icon.svg`,
   description: site.description,
-  areaServed: [
-    "Vancouver",
-    "Surrey",
-    "Burnaby",
-    "Richmond",
-    "Coquitlam",
-    "New Westminster",
-    "Langley",
-    "Abbotsford",
-    "Chilliwack",
-  ].map((name) => ({ "@type": "City", name })),
+  areaServed: CITIES.map((c) => ({ "@type": "City", name: shortCityLabel(c.value) })),
 };
 
 const websiteJsonLd = {
@@ -58,23 +68,23 @@ export default function HomePage() {
     <>
       <JsonLd data={organizationJsonLd} />
       <JsonLd data={websiteJsonLd} />
-      <JsonLd data={faqJsonLd(STUDENT_FAQ)} />
+      <JsonLd data={faqJsonLd(FAQ)} />
 
       <section className="mx-auto max-w-5xl px-4 pt-10 pb-12 sm:pt-16">
         <p className="mb-3 inline-block rounded-full bg-turmeric-soft px-3 py-1 text-sm font-semibold">
           Coming soon to Metro Vancouver and the Fraser Valley
         </p>
         <h1 className="max-w-3xl text-4xl leading-tight font-extrabold tracking-tight sm:text-5xl">
-          Home-style Indian tiffin, compared and ordered in one place.
+          Home-style Indian tiffin from local kitchens, compared in one place.
         </h1>
         <p className="mt-4 max-w-2xl text-lg text-muted">
-          Tiffin Picks helps students find local tiffin services in Vancouver, Surrey, Burnaby and beyond.
-          Compare prices, menus and delivery, then order from kitchens whose food permits we have checked.
+          Made for students, open to everyone. Compare prices, menus and delivery from tiffin kitchens across
+          Metro Vancouver and the Fraser Valley, then order from kitchens whose food permits we have checked.
         </p>
         <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-          <ButtonLink href="#join">Join the student waitlist</ButtonLink>
-          <ButtonLink href="/vendors" variant="secondary">
-            I run a kitchen
+          <ButtonLink href="#join">Join the waitlist</ButtonLink>
+          <ButtonLink href="/demo" variant="secondary">
+            See how it works
           </ButtonLink>
         </div>
       </section>
@@ -101,6 +111,27 @@ export default function HomePage() {
         </div>
       </section>
 
+      <section aria-labelledby="demo-heading" className="mx-auto max-w-5xl px-4 pt-12">
+        <h2 id="demo-heading" className="text-3xl font-extrabold">
+          See it before it launches
+        </h2>
+        <p className="mt-2 text-muted">A quick demo with sample kitchens. Pick the side you are on.</p>
+        <ul className="mt-6 grid gap-4 sm:grid-cols-2">
+          {demos.map((d) => (
+            <li key={d.href}>
+              <Link
+                href={d.href}
+                className="block h-full rounded-2xl border-2 border-ink bg-surface p-6 hover:bg-turmeric-soft"
+              >
+                <span className="text-xl font-bold">{d.title}</span>
+                <span className="mt-2 block text-muted">{d.body}</span>
+                <span className="mt-4 block font-semibold text-saffron underline">{d.cta}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
       <section aria-labelledby="why-heading" className="mx-auto max-w-5xl px-4 py-12">
         <h2 id="why-heading" className="text-3xl font-extrabold">
           Why Tiffin Picks
@@ -118,13 +149,13 @@ export default function HomePage() {
       <section id="join" aria-labelledby="join-heading" className="scroll-mt-4 bg-turmeric-soft py-12">
         <div className="mx-auto max-w-2xl px-4">
           <h2 id="join-heading" className="text-3xl font-extrabold">
-            Join the student waitlist
+            Join the waitlist
           </h2>
           <p className="mt-2 mb-8 text-muted">
-            Tell us where you are and what you like to eat. We&apos;ll bring kitchens to the areas with the
-            most interest first.
+            Takes 20 seconds. Tell us your city and we&apos;ll bring kitchens to the cities with the most
+            interest first.
           </p>
-          <StudentWaitlistForm />
+          <CustomerWaitlistForm />
         </div>
       </section>
 
@@ -134,7 +165,7 @@ export default function HomePage() {
             Run a tiffin kitchen or catering business?
           </h2>
           <p className="mt-3 max-w-2xl text-cream/85">
-            Get discovered by students near you. See how many students in your delivery area want tiffin
+            Get discovered by students and families near you. See how many people in your cities want tiffin
             before you join, and keep delivering your own way.
           </p>
           <ButtonLink href="/vendors" className="mt-6">
@@ -147,7 +178,7 @@ export default function HomePage() {
         <h2 id="faq-heading" className="mb-6 text-3xl font-extrabold">
           Frequently asked questions
         </h2>
-        <Faq items={STUDENT_FAQ} />
+        <Faq items={FAQ} />
       </section>
     </>
   );
