@@ -861,6 +861,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "customer_email": string,"kitchen_name": string,"kitchen_slug": string,"plan_id": string,"plan_name": string,"waitlist_id": string
             }[]
+                           },
+"waitlist_place_ordered":
+{ Args: { "p_place": string }; Returns: boolean
                            }
           }
           Enums: {
