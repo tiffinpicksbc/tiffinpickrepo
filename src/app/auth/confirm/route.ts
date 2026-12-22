@@ -25,7 +25,14 @@ export async function GET(request: NextRequest) {
   return new Response(null, {
     status: 303,
     headers: {
-      Location: error ? `${target.startsWith("/kitchen") ? "/kitchen" : "/admin"}/login?error=link` : target,
+      Location: error ? `${loginFor(target)}?error=link` : target,
     },
   });
+}
+
+/** The sign-in page for the area a link was meant for. */
+function loginFor(target: string) {
+  if (target.startsWith("/kitchen/") || target === "/kitchen") return "/kitchen/login";
+  if (target.startsWith("/account") || target.startsWith("/kitchens")) return "/account/login";
+  return "/admin/login";
 }

@@ -50,8 +50,8 @@ export const telHref = (phone: string) => `tel:${phone.replace(/[^+\d]/g, "")}`;
 /** +16045550199 → "604-555-0199". */
 export const phoneLabel = (phone: string) => phone.replace(/^\+1(\d{3})(\d{3})(\d{4})$/, "$1-$2-$3");
 
-/** Deliveries that still count towards a day's meals (not cancelled or skipped). */
-export const COUNTED_DELIVERY = ["scheduled", "out_for_delivery", "delivered", "failed"] as const;
+/** Deliveries that count towards a day's meals, as in checkout's meals_booked(). */
+export const COUNTED_DELIVERY = ["scheduled", "out_for_delivery", "delivered"] as const;
 
 export type DayLoad = {
   date: string;

@@ -157,14 +157,14 @@ isOneToOne: false
                   ]
                 },"platform_settings": {
                   Row: {
-                    "change_cutoff_hours": number,"default_commission_bps": number,"default_first_payout_delay_days": number,"default_new_kitchen_daily_order_limit": number | null,"default_new_kitchen_days": number,"default_payout_frequency": Database["public"]['Enums']["payout_frequency"],"default_payout_weekday": number,"default_reserve_bps": number,"id": boolean,"updated_at": string,"updated_by": string | null
+                    "change_cutoff_hours": number,"checkout_hold_minutes": number,"default_commission_bps": number,"default_first_payout_delay_days": number,"default_new_kitchen_daily_order_limit": number | null,"default_new_kitchen_days": number,"default_payout_frequency": Database["public"]['Enums']["payout_frequency"],"default_payout_weekday": number,"default_reserve_bps": number,"id": boolean,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "change_cutoff_hours"?: number,"default_commission_bps"?: number,"default_first_payout_delay_days"?: number,"default_new_kitchen_daily_order_limit"?: number | null,"default_new_kitchen_days"?: number,"default_payout_frequency"?: Database["public"]['Enums']["payout_frequency"],"default_payout_weekday"?: number,"default_reserve_bps"?: number,"id"?: boolean,"updated_at"?: string,"updated_by"?: string | null
+                    "change_cutoff_hours"?: number,"checkout_hold_minutes"?: number,"default_commission_bps"?: number,"default_first_payout_delay_days"?: number,"default_new_kitchen_daily_order_limit"?: number | null,"default_new_kitchen_days"?: number,"default_payout_frequency"?: Database["public"]['Enums']["payout_frequency"],"default_payout_weekday"?: number,"default_reserve_bps"?: number,"id"?: boolean,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "change_cutoff_hours"?: number,"default_commission_bps"?: number,"default_first_payout_delay_days"?: number,"default_new_kitchen_daily_order_limit"?: number | null,"default_new_kitchen_days"?: number,"default_payout_frequency"?: Database["public"]['Enums']["payout_frequency"],"default_payout_weekday"?: number,"default_reserve_bps"?: number,"id"?: boolean,"updated_at"?: string,"updated_by"?: string | null
+                    "change_cutoff_hours"?: number,"checkout_hold_minutes"?: number,"default_commission_bps"?: number,"default_first_payout_delay_days"?: number,"default_new_kitchen_daily_order_limit"?: number | null,"default_new_kitchen_days"?: number,"default_payout_frequency"?: Database["public"]['Enums']["payout_frequency"],"default_payout_weekday"?: number,"default_reserve_bps"?: number,"id"?: boolean,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     
@@ -401,6 +401,17 @@ isOneToOne: false
 "all_dish_diets":
 { Args: { "p_values": (string)[] }; Returns: boolean
                            },
+"cancel_unpaid_order":
+{ Args: { "p_order": string }; Returns: boolean
+                           },
+"checkout_details":
+{ Args: { "p_order": string }; Returns: {
+              "code": string,"commission_cents": number,"created_at": string,"delivery_fee_cents": number,"kitchen_name": string,"kitchen_slug": string,"meals": number,"order_id": string,"plan_name": string,"stripe_account_id": string,"subtotal_cents": number,"total_cents": number
+            }[]
+                           },
+"checkout_preview":
+{ Args: { "p_plan": string,"p_starts_on": string }; Returns: Json
+                           },
 "complete_order_if_done":
 { Args: { "p_order": string }; Returns: undefined
                            },
@@ -467,14 +478,44 @@ isOneToOne: false
 "mark_delivery_failed":
 { Args: { "p_delivery": string,"p_reason": string }; Returns: undefined
                            },
+"mark_order_paid":
+{ Args: { "p_amount": number,"p_charge": string,"p_order": string,"p_payment_intent": string,"p_session": string }; Returns: boolean
+                           },
+"meals_booked":
+{ Args: { "p_day": string,"p_vendor": string }; Returns: {
+              "meals": number,"orders": number
+            }[]
+                           },
+"my_order":
+{ Args: { "p_order": string }; Returns: Json
+                           },
+"my_orders":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "code": string,"created_at": string,"id": string,"kitchen_name": string,"kitchen_slug": string,"meals": number,"meals_left": number,"next_delivery": string,"plan_name": string,"refunded_cents": number,"starts_on": string,"status": Database["public"]['Enums']["order_status"],"total_cents": number
+            }[]
+                           },
 "owns_vendor":
 { Args: { "p_vendor": string }; Returns: boolean
+                           },
+"place_order":
+{ Args: { "p_address": string,"p_city": string,"p_customer_name": string,"p_notes": string,"p_phone": string,"p_plan": string,"p_starts_on": string }; Returns: string
                            },
 "record_decline_refund":
 { Args: { "p_order": string,"p_refund_id": string }; Returns: undefined
                            },
+"record_dispute":
+{ Args: { "p_amount": number,"p_dispute": string,"p_payment_intent": string }; Returns: boolean
+                           },
+"record_refund":
+{ Args: { "p_amount": number,"p_fee_amount": number,"p_fee_refund": string,"p_payment_intent": string,"p_refund": string,"p_refunded_total": number }; Returns: boolean
+                           },
 "review_kitchen":
 { Args: { "p_decision": Database["public"]['Enums']["vendor_status"],"p_note": string,"p_vendor": string }; Returns: undefined
+                           },
+"schedule_meals":
+{ Args: { "p_from": string,"p_meals": number,"p_vendor": string }; Returns: {
+              "deliver_on": string,"window_end": string,"window_start": string
+            }[]
                            },
 "slugify":
 { Args: { "p_text": string }; Returns: string
