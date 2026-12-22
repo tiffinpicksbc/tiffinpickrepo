@@ -59,6 +59,43 @@ async function permitReminders(db: Db): Promise<JobResult> {
   });
 }
 
+/**
+ * Emails customers whose plan's last meal is at most 3 days away, once per order, inviting them to order again
+ * (the same plan when it can still be ordered). Without RESEND_API_KEY nothing is sent or marked.
+ */
+async function renewalReminders(db: Db): Promise<JobResult> {
+  return onceToday(db, "renewal-reminders", async () => {
+    const { data, error } = await db.rpc("renewal_reminders_due");
+    if (error) throw new Error(`renewal_reminders_due failed: ${error.code}`);
+    let emailed = 0;
+    for (const r of data) {
+      const link = r.can_reorder
+        ? `${site.url}/kitchens/${r.kitchen_slug}/order?plan=${r.plan_id}`
+        : `${site.url}/kitchens`;
+      const sent = await sendEmail({
+        to: r.customer_email,
+        subject: `Your ${r.kitchen_name} plan is ending`,
+        idempotencyKey: `renewal-reminder/${r.order_id}`,
+        text: [
+          `Your last meal from ${r.kitchen_name} (${r.plan_name ?? "your plan"}) is on ${r.last_meal}.`,
+          r.can_reorder
+            ? `Want more? Order the same plan again: ${link}`
+            : `That plan isn't available any more. Find another kitchen: ${link}`,
+          "You get this email because your plan is about to end. We send it once per order.",
+        ].join("\n\n"),
+      });
+      if (sent.sent) {
+        await db
+          .from("orders")
+          .update({ renewal_reminded_at: new Date().toISOString() })
+          .eq("id", r.order_id);
+        emailed++;
+      }
+    }
+    return { due: data.length, emailed };
+  });
+}
+
 /** The database answers, with counts only. Always answers; today's first answer is recorded. */
 async function health(db: Db): Promise<JobResult> {
   const { data: counts, error } = await db.rpc("job_health_counts");
@@ -72,6 +109,7 @@ async function health(db: Db): Promise<JobResult> {
 
 const JOBS: Record<string, (db: Db) => Promise<JobResult>> = {
   "permit-reminders": permitReminders,
+  "renewal-reminders": renewalReminders,
   health,
 };
 

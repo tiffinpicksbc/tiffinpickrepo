@@ -36,6 +36,10 @@ const orderSchema = z.object({
   total_cents: z.number(),
   refunded_cents: z.number(),
   refund_if_cancelled: z.number().nullable(),
+  is_gift: z.boolean(),
+  gift_from: z.string().nullable(),
+  gift_email: z.string().nullable(),
+  gift_message: z.string().nullable(),
   refund_pending: z.boolean(),
   cancel_refund_cents: z.number().nullable(),
   deliveries: z.array(
@@ -209,6 +213,15 @@ export default async function OrderPage({
           </p>
           <p className="text-sm text-muted">{phoneLabel(order.delivery_phone)}</p>
           {order.delivery_notes && <p className="mt-2 text-sm text-muted">Note: {order.delivery_notes}</p>}
+          {order.is_gift && (
+            <p className="mt-2 text-sm">
+              Gift from {order.gift_from}
+              {order.gift_email && <> · for {order.gift_email}</>}
+              {order.gift_message && (
+                <span className="block text-muted">&ldquo;{order.gift_message}&rdquo;</span>
+              )}
+            </p>
+          )}
           <p className="mt-3 text-sm">
             Kitchen:{" "}
             <a className="font-semibold text-brand underline" href={`tel:${order.kitchen_phone}`}>

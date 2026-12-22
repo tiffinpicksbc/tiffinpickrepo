@@ -11,7 +11,19 @@ import { createServiceClient } from "@/server/supabase/service";
 import { createSessionClient } from "@/server/supabase/session";
 import { logError } from "@/lib/log";
 
-const FIELDS = ["planId", "name", "phone", "city", "address", "notes", "startsOn"] as const;
+const FIELDS = [
+  "planId",
+  "name",
+  "phone",
+  "city",
+  "address",
+  "notes",
+  "startsOn",
+  "gift",
+  "giftFrom",
+  "giftEmail",
+  "giftMessage",
+] as const;
 
 /**
  * Places the order (priced and scheduled by the database, slots held) and sends the customer to Stripe
@@ -52,6 +64,11 @@ export async function placeOrder(_prev: FormState, form: FormData): Promise<Form
     p_address: f.address,
     p_notes: f.notes ?? "",
     p_starts_on: f.startsOn,
+    ...(f.gift && {
+      p_gift_from: f.giftFrom,
+      p_gift_email: f.giftEmail,
+      p_gift_message: f.giftMessage,
+    }),
   });
   if (error || !orderId) {
     // P0001 messages are written for customers; anything else is ours.
