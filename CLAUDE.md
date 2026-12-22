@@ -162,6 +162,13 @@ pnpm exec supabase migration new <name>
   marks it paid (`mark_order_paid()`: awaiting the kitchen, charge and commission in the ledger, confirmation
   email once), cancels expired checkouts (`cancel_unpaid_order()`), and records refunds, commission refunds and
   chargebacks (`record_refund()`, `record_dispute()`), each Stripe object once.
+- Order changes (milestone 4, on `/account/orders/<id>`): skip a meal (`skip_my_meal()`, moved to the end of
+  the plan), pause (`pause_my_order()`, every changeable meal skipped) and resume from a date
+  (`resume_my_order()`, owed meals rescheduled by `top_up_meals()`), and cancel (`cancel_my_order()`). A meal is
+  changeable until `change_cutoff_hours` before its window (`meal_changeable()`). Cancelling refunds every meal not
+  yet on its way, at the order's price per meal (`cancel_refund_cents()`, founder decision); the server action
+  then refunds on Stripe with `reverse_transfer` and `refund_application_fee` (idempotency key
+  `cancel-<order id>`), stores `cancel_refund_id`, and offers "Retry refund" if Stripe failed.
 - Scheduled jobs (`20270104000000_scheduled_jobs`): `.github/workflows/scheduled-jobs.yml` calls
   `POST https://tiffinpicks.ca/api/jobs/<name>` with `Authorization: Bearer <JOBS_SECRET>` (daily
   `permit-reminders`, `health` every 6 hours, or by hand). The route answers 503 while `JOBS_SECRET` is unset, 401

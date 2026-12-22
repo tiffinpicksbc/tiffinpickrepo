@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
+import { OrderActions, SkipMealButton } from "@/components/account/order-actions";
 import { cn } from "@/lib/cn";
 import { shortCityLabel } from "@/lib/constants/cities";
 import { clockLabel } from "@/lib/marketplace/listing";
@@ -12,6 +13,7 @@ import { requireCustomer } from "@/server/account/auth";
 export const metadata: Metadata = { title: "Your order", robots: { index: false, follow: false } };
 
 type Params = Promise<{ id: string }>;
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 const orderSchema = z.object({
   id: z.string(),
@@ -33,6 +35,9 @@ const orderSchema = z.object({
   tax_cents: z.number(),
   total_cents: z.number(),
   refunded_cents: z.number(),
+  refund_if_cancelled: z.number().nullable(),
+  refund_pending: z.boolean(),
+  cancel_refund_cents: z.number().nullable(),
   deliveries: z.array(
     z.object({
       id: z.string(),
@@ -44,9 +49,14 @@ const orderSchema = z.object({
       eta_from: z.string().nullable(),
       eta_to: z.string().nullable(),
       courier_name: z.string().nullable(),
+      changeable: z.boolean(),
     }),
   ),
 });
+
+/** Today's date in Vancouver plus `days`, as YYYY-MM-DD. */
+const vancouverDate = (days = 0) =>
+  new Date(Date.now() + days * 86_400_000).toLocaleDateString("en-CA", { timeZone: "America/Vancouver" });
 
 const dayLabel = (iso: string) =>
   new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-CA", {
@@ -56,8 +66,15 @@ const dayLabel = (iso: string) =>
     timeZone: "UTC",
   });
 
-export default async function OrderPage({ params }: { params: Params }) {
+export default async function OrderPage({
+  params,
+  searchParams,
+}: {
+  params: Params;
+  searchParams: SearchParams;
+}) {
   const { id } = await params;
+  const { done } = await searchParams;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const { supabase } = await requireCustomer(`/account/orders/${id}`);
   const { data } = await supabase.rpc("my_order", { p_order: id });
@@ -75,6 +92,19 @@ export default async function OrderPage({ params }: { params: Params }) {
         <span className="text-muted">Order {order.code}</span>
       </div>
       <p className="mt-1 font-semibold">{orderStatusLabel(order.status)}</p>
+      {done === "skipped" && (
+        <p role="status" className="mt-3 rounded-xl bg-brand-soft p-3 text-sm">
+          Skipped. That meal now comes at the end of your plan.
+        </p>
+      )}
+      {done === "cancelled" && order.status === "cancelled" && !order.refund_pending && (
+        <p role="status" className="mt-3 rounded-xl bg-brand-soft p-3 text-sm">
+          Cancelled.
+          {order.cancel_refund_cents
+            ? ` ${formatCents(order.cancel_refund_cents)} is on its way back to your card. It usually arrives in 5 to 10 business days.`
+            : ""}
+        </p>
+      )}
       {order.status === "awaiting_kitchen" && (
         <p className="mt-1 text-muted">
           You&apos;ve paid. The kitchen confirms new orders, usually within a day. If it can&apos;t take
@@ -110,6 +140,9 @@ export default async function OrderPage({ params }: { params: Params }) {
                   {d.status === "failed" && d.failure_reason && (
                     <p className="mt-1 text-sm text-muted">Kitchen&apos;s note: {d.failure_reason}</p>
                   )}
+                  {d.changeable && (
+                    <SkipMealButton orderId={order.id} deliveryId={d.id} label={dayLabel(d.deliver_on)} />
+                  )}
                 </div>
                 <span
                   className={cn(
@@ -125,6 +158,29 @@ export default async function OrderPage({ params }: { params: Params }) {
           })}
         </ul>
       </section>
+
+      {(order.refund_if_cancelled !== null || order.refund_pending) && (
+        <section aria-labelledby="changes-heading" className="mt-8 rounded-2xl border border-line p-4 sm:p-5">
+          <h2 id="changes-heading" className="text-xl font-bold">
+            Change your plan
+          </h2>
+          <p className="mt-1 text-sm text-muted">
+            Skip a meal above, pause or cancel. Changes close 12 hours before a delivery.
+          </p>
+          <div className="mt-4">
+            <OrderActions
+              orderId={order.id}
+              status={order.status}
+              refundIfCancelled={
+                order.refund_if_cancelled === null ? null : formatCents(order.refund_if_cancelled)
+              }
+              refundPending={order.refund_pending}
+              today={vancouverDate()}
+              maxDate={vancouverDate(60)}
+            />
+          </div>
+        </section>
+      )}
 
       <div className="mt-8 grid gap-6 sm:grid-cols-2">
         <section aria-labelledby="plan-heading" className="rounded-2xl border border-line p-4">
