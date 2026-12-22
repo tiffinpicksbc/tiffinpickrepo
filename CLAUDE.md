@@ -220,7 +220,7 @@ pnpm exec supabase migration new <name>
   back for refunds it caused, problems, rating) and demand against coverage (`city_coverage()`: waitlist customers,
   listed kitchens delivering there, ordering open, orders in 30 days). Admins only; counts and totals, no personal
   data. "On time" = the kitchen marked it delivered before the window ended (Vancouver time).
-- Scheduled jobs (`20270104000000_scheduled_jobs`): `.github/workflows/scheduled-jobs.yml` calls
+- Scheduled jobs (`20270104000000_scheduled_jobs`): `.github/workflows/jobs.yml` calls
   `POST https://tiffinpicks.ca/api/jobs/<name>` with `Authorization: Bearer <JOBS_SECRET>` (daily
   `permit-reminders`, `health` every 6 hours, or by hand). The route answers 503 while `JOBS_SECRET` is unset, 401
   for a wrong token (compared in constant time, `lib/jobs/auth.ts`), 404 for an unknown job. `JOBS_SECRET` is a

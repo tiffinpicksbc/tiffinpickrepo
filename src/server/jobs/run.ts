@@ -4,7 +4,7 @@ import { site } from "@/lib/site";
 import { sendEmail } from "@/server/email";
 import { createServiceClient } from "@/server/supabase/service";
 
-// Scheduled jobs, called by .github/workflows/scheduled-jobs.yml through /api/jobs/<name>. Each job records its
+// Scheduled jobs, called by .github/workflows/jobs.yml through /api/jobs/<name>. Each job records its
 // run in job_runs (one per Vancouver day), so a retried call does nothing twice. Results hold counts only.
 
 type Db = ReturnType<typeof createServiceClient>;
