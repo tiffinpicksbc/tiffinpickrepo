@@ -1,0 +1,270 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+import {
+  AgreementForm,
+  DocumentUploadForm,
+  KitchenDetailsForm,
+  SubmitForReviewForm,
+} from "@/components/kitchen/forms";
+import { Button } from "@/components/ui/button";
+import { healthAuthorityFor } from "@/lib/constants/health-authorities";
+import { VENDOR_AGREEMENT_POINTS, VENDOR_AGREEMENT_VERSION } from "@/lib/legal/vendor-agreement";
+import { documentKindLabel } from "@/lib/validation/kitchen";
+import { removeKitchenDocument } from "@/server/actions/kitchen";
+import { signOutKitchen } from "@/server/actions/kitchen-auth";
+import { myKitchen, requireKitchenUser } from "@/server/kitchen/auth";
+
+export const metadata: Metadata = { title: "Your kitchen" };
+
+export default function KitchenHome() {
+  return (
+    <Suspense fallback={<p>Loading…</p>}>
+      <Portal />
+    </Suspense>
+  );
+}
+
+const dateLabel = (iso: string) =>
+  new Date(iso.length === 10 ? `${iso}T12:00:00Z` : iso).toLocaleDateString("en-CA", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "America/Vancouver",
+  });
+
+async function Portal() {
+  const { supabase, user } = await requireKitchenUser();
+  const kitchen = await myKitchen(supabase, user.id);
+
+  const header = (
+    <div className="flex flex-wrap items-start justify-between gap-4">
+      <div>
+        <h1 className="text-3xl font-bold tracking-tight">
+          {kitchen?.business_name ?? "Set up your kitchen"}
+        </h1>
+        <p className="mt-1 text-sm text-muted">Signed in as {user.email}</p>
+      </div>
+      <form action={signOutKitchen}>
+        <Button variant="secondary" type="submit" className="min-h-11">
+          Sign out
+        </Button>
+      </form>
+    </div>
+  );
+
+  if (!kitchen) {
+    return (
+      <div className="space-y-8">
+        {header}
+        <Step n={1} title="Your kitchen" done={false}>
+          <p className="mb-5 text-muted">Start with the basics. You can change these later.</p>
+          <KitchenDetailsForm isNew />
+        </Step>
+      </div>
+    );
+  }
+
+  const { data: docs } = await supabase
+    .from("vendor_documents")
+    .select("id, kind, file_name, expires_on, status, review_note, storage_path, created_at")
+    .eq("vendor_id", kitchen.id)
+    .order("created_at", { ascending: false });
+  const documents = docs ?? [];
+  const links = new Map<string, string>();
+  for (const d of documents) {
+    const { data } = await supabase.storage.from("vendor-documents").createSignedUrl(d.storage_path, 300);
+    if (data) links.set(d.id, data.signedUrl);
+  }
+
+  const has = (kind: string) => documents.some((d) => d.kind === kind && d.status !== "rejected");
+  const docsDone = has("health_permit") && has("foodsafe");
+  const agreed = kitchen.agreement_version === VENDOR_AGREEMENT_VERSION;
+  const canSubmit = kitchen.status === "draft" || kitchen.status === "rejected";
+  const authority = healthAuthorityFor(kitchen.base_city);
+
+  return (
+    <div className="space-y-8">
+      {header}
+      <StatusBanner kitchen={kitchen} />
+
+      <Step n={1} title="Your kitchen" done>
+        <KitchenDetailsForm
+          isNew={false}
+          current={{
+            businessName: kitchen.business_name,
+            city: kitchen.base_city,
+            phone: kitchen.phone.replace(/^\+1(\d{3})(\d{3})(\d{4})$/, "$1-$2-$3"),
+            about: kitchen.about ?? "",
+          }}
+        />
+      </Step>
+
+      <Step n={2} title="Permit and FOODSAFE" done={docsDone}>
+        <p className="text-muted">
+          Upload your health operating permit (with its expiry date) and the FOODSAFE Level 1 certificate of
+          the owner or cook.
+          {authority && <> Permits in your city come from {authority.name}.</>}{" "}
+          <Link href="/vendors#permits" className="font-semibold text-brand underline">
+            What you need
+          </Link>
+        </p>
+        {documents.length > 0 && (
+          <ul className="mt-5 divide-y divide-line rounded-xl border border-line bg-surface">
+            {documents.map((d) => (
+              <li key={d.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
+                <div className="min-w-0">
+                  <p className="font-semibold">{documentKindLabel(d.kind)}</p>
+                  <p className="truncate text-sm text-muted">
+                    {d.file_name}
+                    {d.expires_on && <> · expires {dateLabel(d.expires_on)}</>}
+                  </p>
+                  {d.status === "rejected" && d.review_note && (
+                    <p className="mt-1 text-sm text-danger">To fix: {d.review_note}</p>
+                  )}
+                </div>
+                <div className="flex items-center gap-3">
+                  <DocStatus status={d.status} />
+                  {links.get(d.id) && (
+                    <a
+                      href={links.get(d.id)}
+                      target="_blank"
+                      rel="noopener"
+                      className="text-sm font-semibold underline"
+                    >
+                      View<span className="sr-only"> {d.file_name}</span>
+                    </a>
+                  )}
+                  {d.status !== "accepted" && (
+                    <form action={removeKitchenDocument}>
+                      <input type="hidden" name="documentId" value={d.id} />
+                      <button type="submit" className="min-h-11 text-sm font-semibold text-danger underline">
+                        Remove<span className="sr-only"> {d.file_name}</span>
+                      </button>
+                    </form>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="mt-6 border-t border-line pt-6">
+          <h3 className="mb-4 font-semibold">Upload a document</h3>
+          <DocumentUploadForm />
+        </div>
+      </Step>
+
+      <Step n={3} title="Kitchen agreement" done={agreed}>
+        <p className="rounded-xl bg-turmeric-soft p-3 text-sm">
+          <span className="font-semibold">DRAFT.</span> A lawyer is writing the full agreement. These are the
+          main points; we will ask you to accept the final version before you take orders.
+        </p>
+        <ul className="mt-4 list-disc space-y-2 pl-5 text-muted">
+          {VENDOR_AGREEMENT_POINTS.map((p) => (
+            <li key={p}>{p}</li>
+          ))}
+        </ul>
+        <div className="mt-5">
+          {agreed && kitchen.agreement_accepted_at ? (
+            <p className="font-semibold text-brand">
+              Accepted on {dateLabel(kitchen.agreement_accepted_at)}.
+            </p>
+          ) : (
+            <AgreementForm />
+          )}
+        </div>
+      </Step>
+
+      {canSubmit && (
+        <Step n={4} title="Send for review" done={false}>
+          <p className="mb-4 text-muted">
+            We check your documents, usually within two working days, and email you either way.
+          </p>
+          <SubmitForReviewForm ready={docsDone && agreed} />
+        </Step>
+      )}
+    </div>
+  );
+}
+
+type Kitchen = NonNullable<Awaited<ReturnType<typeof myKitchen>>>;
+
+function StatusBanner({ kitchen }: { kitchen: Kitchen }) {
+  const box = "rounded-2xl p-5";
+  switch (kitchen.status) {
+    case "submitted":
+      return (
+        <div role="status" className={`${box} bg-brand-soft`}>
+          <p className="font-semibold">We&apos;re checking your documents.</p>
+          <p className="mt-1 text-sm">We&apos;ll email you when we&apos;re done.</p>
+        </div>
+      );
+    case "approved":
+      return (
+        <div role="status" className={`${box} bg-brand-soft`}>
+          <p className="font-semibold">
+            Approved. Permit checked on {dateLabel(kitchen.permit_checked_at!)}.
+          </p>
+          <p className="mt-1 text-sm">
+            Your permit expires on {dateLabel(kitchen.permit_expires_on!)}. Upload the renewed one before
+            then.
+          </p>
+        </div>
+      );
+    case "rejected":
+      return (
+        <div role="alert" className={`${box} border border-danger bg-surface`}>
+          <p className="font-semibold text-danger">Please fix a few things and send it again.</p>
+          {kitchen.review_note && <p className="mt-1">{kitchen.review_note}</p>}
+        </div>
+      );
+    case "suspended":
+      return (
+        <div role="alert" className={`${box} border border-danger bg-surface`}>
+          <p className="font-semibold text-danger">Your kitchen is suspended.</p>
+          {kitchen.review_note && <p className="mt-1">{kitchen.review_note}</p>}
+          <p className="mt-1 text-sm">Questions? Email hello@tiffinpicks.ca.</p>
+        </div>
+      );
+    default:
+      return (
+        <div className={`${box} bg-surface`}>
+          <p className="font-semibold">Finish these steps, then send your kitchen for review.</p>
+        </div>
+      );
+  }
+}
+
+function DocStatus({ status }: { status: string }) {
+  const styles: Record<string, [string, string]> = {
+    pending: ["Waiting for review", "bg-cream text-ink"],
+    accepted: ["Accepted", "bg-brand-soft text-brand"],
+    rejected: ["Needs replacing", "bg-danger/10 text-danger"],
+  };
+  const [label, cls] = styles[status] ?? [status, ""];
+  return <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${cls}`}>{label}</span>;
+}
+
+function Step({
+  n,
+  title,
+  done,
+  children,
+}: {
+  n: number;
+  title: string;
+  done: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <section aria-labelledby={`step-${n}`} className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <h2 id={`step-${n}`} className="text-xl font-bold">
+          <span className="text-muted">Step {n}.</span> {title}
+        </h2>
+        {done && <span className="text-sm font-semibold text-brand">Done</span>}
+      </div>
+      {children}
+    </section>
+  );
+}

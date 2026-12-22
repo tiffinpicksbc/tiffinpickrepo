@@ -38,3 +38,18 @@ export async function expectAccessible(page: Page) {
 
 /** Our alert messages (Next.js also renders an empty role="alert" route announcer). */
 export const formAlert = (page: Page) => page.getByRole("alert").filter({ hasText: /\S/ });
+
+/** Creates a user (optionally an admin) and signs the browser in with a magic-link token, landing on `next`. */
+export async function signInWithLink(page: Page, opts: { admin?: boolean; next: string; email?: string }) {
+  const email = opts.email ?? uniqueEmail(opts.admin ? "admin" : "user");
+  const auth = service().auth.admin;
+  const { data: created, error } = await auth.createUser({ email, email_confirm: true });
+  if (error) throw error;
+  if (opts.admin) await sql("update public.profiles set role = 'admin' where id = $1", [created.user.id]);
+  const { data: link, error: linkError } = await auth.generateLink({ type: "magiclink", email });
+  if (linkError) throw linkError;
+  await page.goto(
+    `/auth/confirm?token_hash=${link.properties.hashed_token}&type=magiclink&next=${opts.next}`,
+  );
+  return { id: created.user.id, email };
+}

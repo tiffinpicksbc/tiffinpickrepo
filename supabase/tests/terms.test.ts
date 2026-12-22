@@ -142,8 +142,9 @@ describe("kitchen terms", () => {
 
   it("cannot be changed by the kitchen's owner", async () => {
     await actAs(db, { userId: ownerId });
-    const updated = await db.query("update public.vendors set commission_bps = 0 where id = $1", [kitchenId]);
-    expect(updated.rowCount).toBe(0);
+    expect(
+      await errorCode(db, "update public.vendors set commission_bps = 0 where id = $1", [kitchenId]),
+    ).toBe(INSUFFICIENT_PRIVILEGE);
     expect(
       await errorCode(db, "update public.vendors set status = 'approved' where id = $1", [kitchenId]),
     ).toBe(INSUFFICIENT_PRIVILEGE);
