@@ -7,7 +7,7 @@ import { JsonLd } from "@/components/json-ld";
 import { CAMPUSES } from "@/lib/constants/campuses";
 import { CITIES, cityAreas, cityFromSlug, citySlug, REGIONS, shortCityLabel } from "@/lib/constants/cities";
 import { site } from "@/lib/site";
-import { liveKitchens } from "@/server/kitchens";
+import { liveKitchens, openCities } from "@/server/kitchens";
 
 // One page per service city, for people searching "tiffin service in <city>". These pages make no claim that
 // kitchens are already there: they explain the launch and collect waitlist sign-ups for that city.
@@ -190,7 +190,8 @@ export default async function CityPage({ params }: { params: Params }) {
 
 /** Live kitchens delivering to the city, once there are any; until then, the demo. */
 async function KitchensHere({ city, name }: { city: string; name: string }) {
-  const count = (await liveKitchens()).filter((k) => k.cities.includes(city)).length;
+  const [kitchens, open] = await Promise.all([liveKitchens(), openCities()]);
+  const count = kitchens.filter((k) => k.cities.includes(city)).length;
   if (count === 0) return <DemoLink city={city} />;
   return (
     <Link
@@ -201,7 +202,10 @@ async function KitchensHere({ city, name }: { city: string; name: string }) {
         <span className="block font-semibold">
           {count} {count === 1 ? "kitchen delivers" : "kitchens deliver"} to {name}
         </span>
-        <span className="block text-sm text-muted">See their plans, prices and menus.</span>
+        <span className="block text-sm text-muted">
+          See their plans, prices and menus.
+          {!open.includes(city) && ` Ordering opens soon in ${name}.`}
+        </span>
       </span>
       <span aria-hidden="true" className="text-xl">
         →
