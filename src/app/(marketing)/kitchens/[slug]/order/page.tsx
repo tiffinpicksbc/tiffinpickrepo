@@ -5,7 +5,7 @@ import { z } from "zod";
 import { OrderForm } from "@/components/account/order-form";
 import { formatCents } from "@/lib/validation/menu";
 import { requireCustomer } from "@/server/account/auth";
-import { liveKitchen } from "@/server/kitchens";
+import { liveKitchen, openCities } from "@/server/kitchens";
 
 export const metadata: Metadata = { title: "Order", robots: { index: false, follow: false } };
 
@@ -41,8 +41,10 @@ export default async function OrderPage({
 }) {
   const { slug } = await params;
   const { plan: planParam } = await searchParams;
-  const kitchen = await liveKitchen(slug);
+  const [kitchen, open] = await Promise.all([liveKitchen(slug), openCities()]);
   if (!kitchen) notFound();
+  // Only cities where ordering has opened (city switches).
+  const cities = kitchen.cities.filter((c) => open.includes(c));
   const plan = kitchen.plans.find((p) => p.id === planParam);
   if (!plan) notFound();
   const { supabase, user } = await requireCustomer(`/kitchens/${slug}/order?plan=${plan.id}`);
@@ -64,13 +66,18 @@ export default async function OrderPage({
           <h2 id="details-heading" className="sr-only">
             Delivery details
           </h2>
-          {p.can_schedule ? (
+          {cities.length === 0 ? (
+            <p role="status" className="rounded-xl border border-line p-4">
+              Ordering hasn&apos;t opened yet in the cities {kitchen.business_name} delivers to. We&apos;re
+              opening one city at a time.
+            </p>
+          ) : p.can_schedule ? (
             <OrderForm
               planId={plan.id}
-              cities={kitchen.cities}
+              cities={cities}
               defaults={{
                 name: (user.user_metadata?.full_name as string | undefined) ?? "",
-                city: kitchen.cities.length === 1 ? kitchen.cities[0] : "",
+                city: cities.length === 1 ? cities[0] : "",
                 startsOn: p.days[0],
               }}
               minDate={vancouverDate()}

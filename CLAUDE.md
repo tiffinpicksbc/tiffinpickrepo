@@ -169,6 +169,14 @@ pnpm exec supabase migration new <name>
   yet on its way, at the order's price per meal (`cancel_refund_cents()`, founder decision); the server action
   then refunds on Stripe with `reverse_transfer` and `refund_application_fee` (idempotency key
   `cancel-<order id>`), stores `cancel_refund_id`, and offers "Retry refund" if Stripe failed.
+- Gifts and renewals (milestone 4, `20270106000000_gifts_and_renewals`): at checkout a customer can mark the
+  order a gift (`is_gift`, `gift_from`, optional `gift_email` and `gift_message`); the delivery details are the
+  recipient's and the order stays the buyer's. Once paid, the recipient gets one email (`sendGiftNotice`,
+  `gift_notified_at`). The `renewal-reminders` job emails customers once per order when an active plan's last
+  meal is at most 3 days away (`renewal_reminders_due()`, `renewal_reminded_at`), linking to the same plan when
+  it can still be ordered. `place_order()` also refuses cities where ordering is not open (`city_orders_open()`);
+  the order form offers open cities only, and kitchen pages show Order buttons only when one of their cities is
+  open.
 - Scheduled jobs (`20270104000000_scheduled_jobs`): `.github/workflows/scheduled-jobs.yml` calls
   `POST https://tiffinpicks.ca/api/jobs/<name>` with `Authorization: Bearer <JOBS_SECRET>` (daily
   `permit-reminders`, `health` every 6 hours, or by hand). The route answers 503 while `JOBS_SECRET` is unset, 401
@@ -187,7 +195,11 @@ pnpm exec supabase migration new <name>
   before taking an order. Browse still shows kitchens everywhere and says "Ordering opens soon" where a city is
   not open (`openCities()` in `src/server/kitchens.ts`, helpers in `lib/marketplace/listing.ts`; a failed lookup
   counts as closed). The local seed opens Surrey only (SAMPLE).
-- Kitchen orders (milestone 5, `20270106000000_kitchen_orders`, `/kitchen/orders`): new paid orders
+- Reliability: CI's "Secret scan" job runs a pinned, checksum-verified gitleaks over every commit and fails on a
+  leaked key (add a `.gitleaks.toml` allowlist entry, with a comment saying why, only for sample values that are
+  not secrets). Dependabot (`.github/dependabot.yml`) opens npm updates weekly and GitHub Actions updates monthly,
+  minor and patch grouped.
+- Kitchen orders (milestone 5, `20270107000000_kitchen_orders`, `/kitchen/orders`): new paid orders
   (`awaiting_kitchen`) with what the kitchen earns (total less `commission_cents`), then active, paused and past
   orders, and how full the next 14 days are (meals against `vendors.daily_capacity`, orders against the new-kitchen
   daily limit from `vendor_terms()`; checkout's `schedule_meals()` enforces both). `accept_order()` → `active` (approved

@@ -56,6 +56,9 @@ beforeEach(async () => {
   ).id;
   await db.query("insert into public.vendor_zones values ($1, 'surrey')", [kitchenId]);
   await db.query(
+    "update public.service_cities set orders_open = true, opened_at = now() where city = 'surrey'",
+  );
+  await db.query(
     "insert into public.vendor_delivery_days select $1, d, '11:30', '13:30' from generate_series(1, 7) d",
     [kitchenId],
   );
@@ -189,6 +192,36 @@ describe("cancel", () => {
     await db.query("update public.orders set status = 'declined' where id = $1", [orderId]);
     expect(await as(customerId, () => errorCode(db, "select public.cancel_my_order($1)", [orderId]))).toBe(
       FAILED,
+    );
+  });
+});
+
+describe("renewal reminders", () => {
+  const due = () => rows("select order_id, can_reorder from public.renewal_reminders_due()");
+
+  it("lists active plans whose last meal is at most 3 days away, until reminded", async () => {
+    expect(await due()).toEqual([]);
+    // Bring the meals forward so the last one is 2 days away.
+    await db.query(
+      `update public.deliveries d set deliver_on = ${TODAY} - 2 + n.rn::int
+       from (select id, row_number() over (order by deliver_on) as rn from public.deliveries where order_id = $1) n
+       where d.id = n.id`,
+      [orderId],
+    );
+    await db.query(
+      `update public.deliveries set status = 'delivered' where order_id = $1 and deliver_on < ${TODAY}`,
+      [orderId],
+    );
+    expect(await due()).toEqual([{ order_id: orderId, can_reorder: true }]);
+    await db.query("update public.plans set active = false where vendor_id = $1", [kitchenId]);
+    expect(await due()).toEqual([{ order_id: orderId, can_reorder: false }]);
+    await db.query("update public.orders set renewal_reminded_at = now() where id = $1", [orderId]);
+    expect(await due()).toEqual([]);
+  });
+
+  it("is for the scheduled job only", async () => {
+    expect(await as(customerId, () => errorCode(db, "select * from public.renewal_reminders_due()"))).toBe(
+      INSUFFICIENT_PRIVILEGE,
     );
   });
 });

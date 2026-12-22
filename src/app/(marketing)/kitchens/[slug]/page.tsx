@@ -69,7 +69,8 @@ export default async function LiveKitchenPage({ params }: { params: Params }) {
   const soon = citiesOpeningSoon(kitchen.cities, open);
   const lowest = Math.min(...kitchen.plans.map((p) => Math.round(p.price_cents / p.meals)));
   // Ordering opens on a deployment once Stripe (sandbox) is set up there; until then the waitlist stays.
-  const ordering = stripeReady();
+  // and only in cities where ordering has opened.
+  const ordering = stripeReady() && soon.length < kitchen.cities.length;
   const dishById = new Map(kitchen.dishes.map((d) => [d.id, d]));
   const upcoming = kitchen.menu.slice(0, 7);
   const facts = [

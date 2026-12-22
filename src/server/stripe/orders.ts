@@ -40,6 +40,39 @@ export async function handleCheckoutPaid(session: Stripe.Checkout.Session) {
   const email = session.customer_details?.email ?? session.customer_email;
   // Sent on the first delivery of the event only; Resend's idempotency key covers a crash in between.
   if (first && email) await sendOrderConfirmation(orderId, email);
+  if (first) await sendGiftNotice(orderId);
+}
+
+/** Tells a gift's recipient that meals are on the way, when the buyer gave their email. Once per order. */
+export async function sendGiftNotice(orderId: string) {
+  const db = createServiceClient();
+  const { data: order } = await db
+    .from("orders")
+    .select(
+      "is_gift, gift_from, gift_email, gift_message, gift_notified_at, plan_name, meals, vendors(business_name), deliveries(deliver_on)",
+    )
+    .eq("id", orderId)
+    .single();
+  if (!order?.is_gift || !order.gift_email || order.gift_notified_at) return;
+  const kitchen = order.vendors?.business_name ?? "a local kitchen";
+  const first = (order.deliveries ?? []).map((d) => d.deliver_on).sort()[0];
+  const sent = await sendEmail({
+    to: order.gift_email,
+    subject: `${order.gift_from} sent you home-style meals`,
+    idempotencyKey: `gift-notice/${orderId}`,
+    text: [
+      `${order.gift_from} sent you ${order.meals} ${order.meals === 1 ? "meal" : "meals"} (${order.plan_name ?? "a tiffin plan"}) from ${kitchen}, through Tiffin Picks.`,
+      order.gift_message ? `Their message: "${order.gift_message}"` : null,
+      first
+        ? `The kitchen plans to bring the first one on ${new Date(`${first}T12:00:00Z`).toLocaleDateString("en-CA", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" })}, once it confirms the order. ${order.gift_from} can tell you more.`
+        : null,
+    ]
+      .filter(Boolean)
+      .join("\n\n"),
+  });
+  if (sent.sent) {
+    await db.from("orders").update({ gift_notified_at: new Date().toISOString() }).eq("id", orderId);
+  }
 }
 
 /** checkout.session.expired: never paid, so the held meal slots go back. */

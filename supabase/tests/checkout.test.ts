@@ -63,6 +63,9 @@ beforeEach(async () => {
   ).id;
   await db.query("insert into public.vendor_zones (vendor_id, city) values ($1, 'surrey')", [kitchenId]);
   await db.query(
+    "update public.service_cities set orders_open = true, opened_at = now() where city = 'surrey'",
+  );
+  await db.query(
     "insert into public.vendor_delivery_days select $1, d, '11:30', '13:30' from generate_series(1, 7) d",
     [kitchenId],
   );
@@ -163,6 +166,36 @@ describe("place_order", () => {
     expect(await placeError(customerId)).toBe(FAILED);
     await db.query("update public.vendors set payouts_enabled = false where id = $1", [kitchenId]);
     expect(await placeError(await createUser(db))).toBe(FAILED);
+  });
+
+  it("waits for ordering to open in the delivery city", async () => {
+    await db.query("insert into public.vendor_zones (vendor_id, city) values ($1, 'delta')", [kitchenId]);
+    expect(await placeError(customerId, "delta")).toBe(FAILED);
+    await db.query(
+      "update public.service_cities set orders_open = true, opened_at = now() where city = 'delta'",
+    );
+    expect(await place(customerId, "delta")).toBeTruthy();
+  });
+
+  it("records a gift with who it is from", async () => {
+    const id = await as(
+      customerId,
+      async () =>
+        (
+          await one(
+            `select public.place_order($1, 'Mom', '+16045550123', 'surrey', '12 Test Ave', null, ${START},
+             'Ravi', 'Mom@Example.com', 'Eat well!') as id`,
+            [planId],
+          )
+        ).id,
+    );
+    expect(
+      await one("select is_gift, gift_from, gift_email, gift_message from public.orders where id = $1", [id]),
+    ).toEqual({ is_gift: true, gift_from: "Ravi", gift_email: "mom@example.com", gift_message: "Eat well!" });
+    expect(
+      (await one("select is_gift from public.orders where id = $1", [await place(await createUser(db))]))
+        .is_gift,
+    ).toBe(false);
   });
 
   it("is only for signed-in customers", async () => {
