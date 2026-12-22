@@ -78,6 +78,7 @@ const day = z.object({ weekday: z.number().int().min(1).max(7), start: z.string(
 export const kitchenPageSchema = z.object({
   slug: z.string(),
   business_name: z.string(),
+  is_test: z.boolean().optional().default(false),
   base_city: z.string(),
   about: z.string().nullable(),
   permit_checked_on: z.string(),

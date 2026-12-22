@@ -11,7 +11,7 @@ import { vendorStatusLabel } from "@/lib/marketplace/vendor-status";
 import { documentKindLabel } from "@/lib/validation/kitchen";
 import { Button } from "@/components/ui/button";
 import { requireAdmin } from "@/server/admin/auth";
-import { cancelKitchenLeaving } from "@/server/actions/admin-kitchens";
+import { cancelKitchenLeaving, setKitchenTest } from "@/server/actions/admin-kitchens";
 
 export const metadata: Metadata = { title: "Review kitchen" };
 
@@ -57,6 +57,7 @@ async function Review({ params }: { params: Params }) {
         <h1 className="text-3xl font-bold tracking-tight">{k.business_name}</h1>
         <p className="mt-1 text-muted">
           {shortCityLabel(k.base_city)} · {k.phone} · {vendorStatusLabel(k.status)}
+          {k.is_test && " · Test kitchen"}
         </p>
         {k.leaving_on && (
           <p role="note" className="mt-2 rounded-xl border border-line p-3 text-sm">
@@ -77,6 +78,19 @@ async function Review({ params }: { params: Params }) {
           </form>
         )}
       </div>
+
+      <form action={setKitchenTest} className="rounded-2xl border border-line bg-surface p-5 text-sm">
+        <input type="hidden" name="vendorId" value={k.id} />
+        <input type="hidden" name="test" value={k.is_test ? "false" : "true"} />
+        <p>
+          {k.is_test
+            ? "Test kitchen: hidden from browse, compare, city pages and search engines. Its page works by its link."
+            : "A real kitchen. Mark it as a test kitchen to try orders and catering without the public seeing it."}
+        </p>
+        <Button type="submit" variant="secondary" className="mt-3">
+          {k.is_test ? "Make it a real kitchen" : "Mark as test kitchen"}
+        </Button>
+      </form>
 
       <dl className="grid gap-3 rounded-2xl border border-line bg-surface p-5 text-sm sm:grid-cols-2">
         <div>

@@ -32,6 +32,9 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const { slug } = await params;
   const kitchen = await load(slug);
   if (!kitchen) return { title: "Kitchen not found", robots: { index: false } };
+  if (kitchen.is_test) {
+    return { title: `Test kitchen: ${kitchen.business_name}`, robots: { index: false, follow: false } };
+  }
   return {
     title: `${kitchen.business_name}: tiffin in ${shortCityLabel(kitchen.base_city)}`,
     description:
@@ -94,10 +97,22 @@ export default async function LiveKitchenPage({ params }: { params: Params }) {
       <Link href="/kitchens" className="text-sm font-semibold text-brand hover:underline">
         ← All kitchens
       </Link>
+      {kitchen.is_test && (
+        <p role="note" className="mt-4 rounded-xl border border-line bg-surface p-3 text-sm">
+          This is a test kitchen for trying Tiffin Picks. It isn&apos;t a real kitchen, isn&apos;t shown in
+          browse, and payments use Stripe&apos;s test mode.
+        </p>
+      )}
 
       <div className="relative mt-4 aspect-[16/9] overflow-hidden rounded-2xl sm:aspect-[3/1]">
         <ThaliArt id={`hero-${kitchen.slug}`} menu={kitchen.dishes.map((d) => d.name)} />
-        <PermitBadge className="absolute top-4 left-4" />
+        {kitchen.is_test ? (
+          <span className="absolute top-4 left-4 rounded-full bg-surface px-3 py-1 text-sm font-semibold">
+            Test kitchen
+          </span>
+        ) : (
+          <PermitBadge className="absolute top-4 left-4" />
+        )}
       </div>
 
       <div className="mt-8 grid gap-10 lg:grid-cols-[1fr_340px]">
@@ -110,10 +125,13 @@ export default async function LiveKitchenPage({ params }: { params: Params }) {
             </p>
             <DietTags diets={dietLabels([...new Set(kitchen.dishes.flatMap((d) => d.diets))])} />
             {kitchen.about && <p className="max-w-2xl text-lg">{kitchen.about}</p>}
-            <p className="max-w-2xl text-sm text-muted">
-              Our team checked this kitchen&apos;s food permit on {shortDate(kitchen.permit_checked_on)}. We
-              don&apos;t inspect kitchens. The kitchen cooks and delivers your food and is responsible for it.
-            </p>
+            {!kitchen.is_test && (
+              <p className="max-w-2xl text-sm text-muted">
+                Our team checked this kitchen&apos;s food permit on {shortDate(kitchen.permit_checked_on)}. We
+                don&apos;t inspect kitchens. The kitchen cooks and delivers your food and is responsible for
+                it.
+              </p>
+            )}
           </header>
 
           <dl className="grid gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-3">

@@ -91,6 +91,7 @@ it("signed-in users can call only these privileged functions, each of which chec
     "review_my_order",
     "send_catering_quote",
     "set_city_orders_open",
+    "set_kitchen_test",
     "set_review_hidden",
     "skip_my_meal",
     "skip_payout",
