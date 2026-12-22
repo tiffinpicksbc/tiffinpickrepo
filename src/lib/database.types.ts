@@ -424,6 +424,14 @@ isOneToOne: false
               "about": string,"allergens_contains": (string)[],"allergens_may_contain": (string)[],"base_city": string,"business_name": string,"cities": (string)[],"delivery_fee_cents": number,"diets": (string)[],"dish_names": (string)[],"lowest_per_meal_cents": number,"min_order_cents": number,"slug": string,"trial_price_cents": number,"weekdays": (number)[]
             }[]
                            },
+"my_order":
+{ Args: { "p_order": string }; Returns: Json
+                           },
+"my_orders":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "code": string,"created_at": string,"id": string,"kitchen_name": string,"kitchen_slug": string,"meals": number,"meals_left": number,"next_delivery": string,"plan_name": string,"refunded_cents": number,"starts_on": string,"status": Database["public"]['Enums']["order_status"],"total_cents": number
+            }[]
+                           },
 "owns_vendor":
 { Args: { "p_vendor": string }; Returns: boolean
                            },

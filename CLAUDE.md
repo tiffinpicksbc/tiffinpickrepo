@@ -144,6 +144,12 @@ pnpm exec supabase migration new <name>
   milestone adds security-definer functions or validated server code for its changes.
   `platform_settings.change_cutoff_hours` (12) closes changes and skips before a window. Local seed has SAMPLE
   orders TP-SAMPLE1 (active) and TP-SAMPLE2 (awaiting the kitchen) for `sample-customer-1@example.invalid`.
+- Customer accounts (milestone 4): magic-link sign-in at `/account/login` (accounts created on first use; `next`
+  limited to `/account` and `/kitchens` pages by `safeAccountNext`), My orders at `/account` and
+  `/account/orders/<id>`, read through `my_orders()` / `my_order(id)` (own paid orders only, with the kitchen's
+  name, address and phone). Emails the site sends itself go through `src/server/email.ts` (`sendEmail`, Resend,
+  from hello@tiffinpicks.ca, an idempotency key per email); without `RESEND_API_KEY` they are skipped and logged
+  without addresses.
 - Admin flow: `requireAdmin()` decides what to render. Reads go through RLS (`is_admin()`). Exports are
   logged in `audit_log`.
 

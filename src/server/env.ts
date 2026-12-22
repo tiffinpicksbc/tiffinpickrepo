@@ -16,6 +16,8 @@ export const serverEnv = {
     required("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY),
   supabaseServiceRoleKey: () => required("SUPABASE_SERVICE_ROLE_KEY", process.env.SUPABASE_SERVICE_ROLE_KEY),
   rateLimitSalt: () => required("RATE_LIMIT_SALT", process.env.RATE_LIMIT_SALT),
+  /** Resend API key for the site's own emails (order confirmations and so on), or null to only log them. */
+  resendApiKey: () => process.env.RESEND_API_KEY || null,
   /** Stripe secret key, or null when payments are not set up on this deployment yet. */
   stripeSecretKey: () => process.env.STRIPE_SECRET_KEY || null,
   /** Publishable (pk_test_) key: public by design, sent to the browser for Connect.js. */
