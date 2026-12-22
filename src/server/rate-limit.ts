@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { clientIp, rateLimitKey } from "@/lib/request-ip";
 import { serverEnv } from "@/server/env";
 import { createServiceClient } from "@/server/supabase/service";
+import { logError } from "@/lib/log";
 
 /** Returns true if the request may proceed. Fails closed if the check errors. */
 export async function allowRequest(scope: string, max = 5, windowSeconds = 600): Promise<boolean> {
@@ -13,7 +14,7 @@ export async function allowRequest(scope: string, max = 5, windowSeconds = 600):
     p_window_seconds: windowSeconds,
   });
   if (error) {
-    console.error("rate limit check failed", error.message);
+    logError("rate limit check failed", { scope, code: error.code });
     return false;
   }
   return data === true;
