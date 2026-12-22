@@ -1,10 +1,14 @@
 import { cn } from "@/lib/cn";
 import { allergenLabel } from "@/lib/constants/allergens";
-import type { DemoKitchen } from "@/lib/demo/kitchens";
 
 /** What a kitchen's food contains and may contain, as two short lines. */
-export function AllergenList({ kitchen, className }: { kitchen: DemoKitchen; className?: string }) {
-  const { contains, mayContain } = kitchen.allergens;
+export function AllergenList({
+  allergens: { contains, mayContain },
+  className,
+}: {
+  allergens: { contains: readonly string[]; mayContain: readonly string[] };
+  className?: string;
+}) {
   return (
     <dl className={cn("space-y-1", className)}>
       <div>

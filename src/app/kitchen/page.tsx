@@ -17,6 +17,7 @@ import { removeKitchenDocument } from "@/server/actions/kitchen";
 import { signOutKitchen } from "@/server/actions/kitchen-auth";
 import { myKitchen, requireKitchenUser } from "@/server/kitchen/auth";
 import { serverEnv } from "@/server/env";
+import { liveKitchen } from "@/server/kitchens";
 import { stripeReady } from "@/server/stripe/client";
 
 export const metadata: Metadata = { title: "Your kitchen" };
@@ -97,6 +98,16 @@ async function Portal({ searchParams }: { searchParams: SearchParams }) {
     }),
   );
 
+  const listed = await liveKitchen(kitchen.slug);
+  const missing = [
+    kitchen.status !== "approved" && "approval from our team",
+    !kitchen.payouts_enabled && "payouts set up with Stripe",
+    dishes === 0 && "a dish",
+    plans === 0 && "an active plan",
+    zones === 0 && "a delivery city",
+    deliveryDays === 0 && "a delivery day",
+  ].filter((x): x is string => !!x);
+
   const has = (kind: string) => documents.some((d) => d.kind === kind && d.status !== "rejected");
   const docsDone = has("health_permit") && has("foodsafe");
   const agreed = kitchen.agreement_version === VENDOR_AGREEMENT_VERSION;
@@ -117,7 +128,24 @@ async function Portal({ searchParams }: { searchParams: SearchParams }) {
         <h2 id="listing-heading" className="text-xl font-bold">
           Menu, plans and delivery
         </h2>
-        <p className="mt-1 text-muted">What customers will see and order once your kitchen is live.</p>
+        {listed ? (
+          <p className="mt-1 text-muted">
+            Customers can see your kitchen at{" "}
+            <Link
+              href={`/kitchens/${kitchen.slug}`}
+              className="font-semibold text-brand underline-offset-4 hover:underline"
+            >
+              tiffinpicks.ca/kitchens/{kitchen.slug}
+            </Link>
+            .
+          </p>
+        ) : (
+          <p className="mt-1 text-muted">
+            {missing.length > 0
+              ? `Customers will see your kitchen once it has ${andList(missing)}.`
+              : "Customers can't see your kitchen right now. Check that your permit is still current, or reply to any of our emails and we'll help."}
+          </p>
+        )}
         <ul className="mt-4 divide-y divide-line">
           {[
             { href: "/kitchen/menu", label: "Menu", detail: count(dishes, "dish", "dishes") },
@@ -285,6 +313,10 @@ async function Portal({ searchParams }: { searchParams: SearchParams }) {
     </div>
   );
 }
+
+/** "a", "a and b", "a, b and c". */
+const andList = (items: readonly string[]) =>
+  items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
 
 const count = (n: number, one: string, many: string) =>
   n === 0 ? `No ${many} yet` : `${n} ${n === 1 ? one : many}`;

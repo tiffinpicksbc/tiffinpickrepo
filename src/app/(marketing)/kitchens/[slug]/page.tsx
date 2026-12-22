@@ -1,0 +1,230 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { cache } from "react";
+import { AllergenList, AllergenNotice } from "@/components/demo/allergens";
+import { CompareToggle, CompareTray } from "@/components/demo/compare";
+import { DietTags } from "@/components/demo/demo-chrome";
+import { ThaliArt } from "@/components/demo/thali-art";
+import { dietLabels, PermitBadge } from "@/components/kitchens/kitchen-card";
+import { ButtonLink } from "@/components/ui/button";
+import { allergenLabel } from "@/lib/constants/allergens";
+import { shortCityLabel } from "@/lib/constants/cities";
+import { labelFor } from "@/lib/constants/options";
+import { clockLabel, weekdaysLabel, windowLabel, type KitchenPage } from "@/lib/marketplace/listing";
+import { formatCents, ISO_WEEKDAYS, PLAN_KINDS } from "@/lib/validation/menu";
+import { liveKitchen } from "@/server/kitchens";
+
+type Params = Promise<{ slug: string }>;
+
+const load = cache(liveKitchen);
+
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const { slug } = await params;
+  const kitchen = await load(slug);
+  if (!kitchen) return { title: "Kitchen not found", robots: { index: false } };
+  return {
+    title: `${kitchen.business_name}: tiffin in ${shortCityLabel(kitchen.base_city)}`,
+    description:
+      kitchen.about ??
+      `Tiffin plans from ${kitchen.business_name}, delivering to ${kitchen.cities.map(shortCityLabel).join(", ")}.`,
+    alternates: { canonical: `/kitchens/${kitchen.slug}` },
+  };
+}
+
+const dateLabel = (iso: string) =>
+  new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-CA", {
+    weekday: "long",
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+const shortDate = (iso: string) =>
+  new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-CA", {
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+
+function kitchenAllergens(k: KitchenPage) {
+  const contains = [...new Set(k.dishes.flatMap((d) => d.contains))];
+  const mayContain = [...new Set(k.dishes.flatMap((d) => d.may_contain))].filter(
+    (a) => !contains.includes(a),
+  );
+  return { contains, mayContain };
+}
+
+export default async function LiveKitchenPage({ params }: { params: Params }) {
+  const kitchen = await load((await params).slug);
+  if (!kitchen) notFound();
+  const lowest = Math.min(...kitchen.plans.map((p) => Math.round(p.price_cents / p.meals)));
+  const dishById = new Map(kitchen.dishes.map((d) => [d.id, d]));
+  const upcoming = kitchen.menu.slice(0, 7);
+  const facts = [
+    { label: "Delivery days", value: weekdaysLabel(kitchen.days.map((d) => d.weekday)) },
+    { label: "Delivery window", value: windowLabel(kitchen.days) },
+    { label: "Delivers to", value: kitchen.cities.map(shortCityLabel).join(", ") },
+    {
+      label: "Delivery fee",
+      value: kitchen.delivery_fee_cents === 0 ? "Free" : formatCents(kitchen.delivery_fee_cents),
+    },
+    {
+      label: "Minimum order",
+      value: kitchen.min_order_cents === 0 ? "None" : formatCents(kitchen.min_order_cents),
+    },
+  ];
+
+  return (
+    <div className="mx-auto max-w-6xl px-4 pt-6 pb-28">
+      <Link href="/kitchens" className="text-sm font-semibold text-brand hover:underline">
+        ← All kitchens
+      </Link>
+
+      <div className="relative mt-4 aspect-[16/9] overflow-hidden rounded-2xl sm:aspect-[3/1]">
+        <ThaliArt id={`hero-${kitchen.slug}`} menu={kitchen.dishes.map((d) => d.name)} />
+        <PermitBadge className="absolute top-4 left-4" />
+      </div>
+
+      <div className="mt-8 grid gap-10 lg:grid-cols-[1fr_340px]">
+        <div className="min-w-0 space-y-10">
+          <header className="space-y-3">
+            <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{kitchen.business_name}</h1>
+            <p className="text-muted">
+              {shortCityLabel(kitchen.base_city)} · from{" "}
+              <span className="font-semibold text-ink">{formatCents(lowest)}</span> per meal
+            </p>
+            <DietTags diets={dietLabels([...new Set(kitchen.dishes.flatMap((d) => d.diets))])} />
+            {kitchen.about && <p className="max-w-2xl text-lg">{kitchen.about}</p>}
+            <p className="max-w-2xl text-sm text-muted">
+              Our team checked this kitchen&apos;s food permit on {shortDate(kitchen.permit_checked_on)}. We
+              don&apos;t inspect kitchens. The kitchen cooks and delivers your food and is responsible for it.
+            </p>
+          </header>
+
+          <dl className="grid gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-3">
+            {facts.map((f) => (
+              <div key={f.label} className="bg-surface p-4">
+                <dt className="text-sm text-muted">{f.label}</dt>
+                <dd className="mt-0.5 font-semibold">{f.value}</dd>
+              </div>
+            ))}
+          </dl>
+          {new Set(kitchen.days.map((d) => `${d.start}-${d.end}`)).size > 1 && (
+            <ul className="-mt-6 text-sm text-muted">
+              {kitchen.days.map((d) => (
+                <li key={d.weekday}>
+                  {ISO_WEEKDAYS[d.weekday - 1].label}: {clockLabel(d.start)}–{clockLabel(d.end)}
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <section aria-labelledby="plans-heading" id="plans" className="scroll-mt-24">
+            <h2 id="plans-heading" className="text-xl font-bold">
+              Plans and prices
+            </h2>
+            <ul className="mt-4 grid gap-3 sm:grid-cols-3">
+              {kitchen.plans.map((p) => (
+                <li key={p.id} className="rounded-2xl border border-line p-4">
+                  <p className="text-sm font-semibold text-muted">
+                    {labelFor(PLAN_KINDS, p.kind)} · {p.meals} {p.meals === 1 ? "meal" : "meals"}
+                  </p>
+                  <h3 className="mt-1 font-semibold">{p.name}</h3>
+                  <p className="mt-1 text-2xl font-bold">{formatCents(p.price_cents)}</p>
+                  <p className="text-sm text-muted">
+                    {formatCents(Math.round(p.price_cents / p.meals))} per meal
+                  </p>
+                  <p className="mt-2 text-sm">{p.what_is_in_a_meal}</p>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3 text-sm text-muted">
+              Plus{" "}
+              {kitchen.delivery_fee_cents === 0
+                ? "free delivery"
+                : `${formatCents(kitchen.delivery_fee_cents)} delivery`}
+              . You&apos;ll see every fee before you pay.
+            </p>
+          </section>
+
+          <section aria-labelledby="menu-heading">
+            <h2 id="menu-heading" className="text-xl font-bold">
+              Coming up
+            </h2>
+            {upcoming.length === 0 ? (
+              <p className="mt-3 text-muted">
+                The kitchen hasn&apos;t posted its menu for the coming days yet.
+              </p>
+            ) : (
+              <ul className="mt-4 divide-y divide-line rounded-2xl border border-line">
+                {upcoming.map((day) => (
+                  <li key={day.date} className="px-4 py-3">
+                    <p className="font-semibold">{dateLabel(day.date)}</p>
+                    <p className="text-muted">
+                      {day.dishes
+                        .map((id) => dishById.get(id)?.name)
+                        .filter(Boolean)
+                        .join(", ")}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {kitchen.closed.length > 0 && (
+              <p className="mt-3 text-sm text-muted">
+                Closed{" "}
+                {kitchen.closed
+                  .map((c) => `${dateLabel(c.date)}${c.reason ? ` (${c.reason})` : ""}`)
+                  .join(", ")}
+                .
+              </p>
+            )}
+          </section>
+
+          <section aria-labelledby="dishes-heading">
+            <h2 id="dishes-heading" className="text-xl font-bold">
+              Dishes and allergens
+            </h2>
+            <div className="mt-4 rounded-2xl border border-line p-4">
+              <AllergenList allergens={kitchenAllergens(kitchen)} />
+              <AllergenNotice className="mt-3 border-t border-line pt-3" />
+            </div>
+            <ul className="mt-4 divide-y divide-line rounded-2xl border border-line">
+              {kitchen.dishes.map((d) => (
+                <li key={d.id} className="px-4 py-3">
+                  <p className="font-semibold">{d.name}</p>
+                  {d.description && <p className="text-sm text-muted">{d.description}</p>}
+                  <p className="mt-1 text-sm">
+                    {dietLabels(d.diets).join(", ")}
+                    {d.contains.length > 0 &&
+                      ` · Contains ${d.contains.map(allergenLabel).join(", ").toLowerCase()}`}
+                    {d.may_contain.length > 0 &&
+                      ` · May contain ${d.may_contain.map(allergenLabel).join(", ").toLowerCase()}`}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
+
+        <aside className="lg:sticky lg:top-24 lg:self-start">
+          <div className="rounded-2xl border border-line p-5 shadow-sm">
+            <h2 className="text-lg font-bold">Online ordering opens soon</h2>
+            <p className="mt-1 text-sm text-muted">
+              Join the waitlist and we&apos;ll email you when you can order from {kitchen.business_name}.
+            </p>
+            <ButtonLink href="/#join" className="mt-4 w-full">
+              Join the waitlist
+            </ButtonLink>
+            <div className="mt-4 flex items-center justify-between gap-3 border-t border-line pt-4">
+              <span className="text-sm text-muted">Weigh it up against others</span>
+              <CompareToggle scope="live" slug={kitchen.slug} name={kitchen.business_name} />
+            </div>
+          </div>
+        </aside>
+      </div>
+      <CompareTray scope="live" names={{ [kitchen.slug]: kitchen.business_name }} />
+    </div>
+  );
+}

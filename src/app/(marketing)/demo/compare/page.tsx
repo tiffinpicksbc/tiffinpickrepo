@@ -50,7 +50,7 @@ const rows: Row[] = [
     ),
   },
   { label: "Diets", cell: (k) => <DietTags diets={k.diets.map((d) => labelFor(DIETS, d))} /> },
-  { label: "Allergens", cell: (k) => <AllergenList kitchen={k} /> },
+  { label: "Allergens", cell: (k) => <AllergenList allergens={k.allergens} /> },
   { label: "Delivery days", cell: (k) => k.days },
   { label: "Order by", cell: (k) => k.orderBy },
   { label: "Delivers to", cell: (k) => k.deliversTo.map(shortCityLabel).join(", ") },

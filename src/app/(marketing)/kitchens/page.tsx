@@ -1,0 +1,279 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { CompareTray } from "@/components/demo/compare";
+import { FilterChips } from "@/components/demo/filter-chips";
+import { LocationButton } from "@/components/demo/location-button";
+import { CityOptions } from "@/components/forms/form-parts";
+import { LiveKitchenCard } from "@/components/kitchens/kitchen-card";
+import { Button, ButtonLink } from "@/components/ui/button";
+import { Select } from "@/components/ui/field";
+import { ALLERGENS, allergenLabel } from "@/lib/constants/allergens";
+import { CITIES, shortCityLabel } from "@/lib/constants/cities";
+import { labelFor, PICKABLE_DIETS } from "@/lib/constants/options";
+import {
+  filterKitchens,
+  LIVE_SORTS,
+  MAX_PER_MEAL_CHOICES,
+  sortKitchens,
+  type LiveKitchen,
+} from "@/lib/marketplace/listing";
+import { ISO_WEEKDAYS } from "@/lib/validation/menu";
+import { liveKitchens } from "@/server/kitchens";
+
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+export async function generateMetadata(): Promise<Metadata> {
+  const any = (await liveKitchens()).length > 0;
+  return {
+    title: "Tiffin kitchens that deliver to you",
+    description:
+      "Compare home tiffin kitchens in Metro Vancouver and the Fraser Valley: plans, prices per meal, diets, allergens and delivery days.",
+    alternates: { canonical: "/kitchens" },
+    // Indexed once there is something to find.
+    robots: { index: any, follow: true },
+  };
+}
+
+const cityValues = new Set<string>(CITIES.map((c) => c.value));
+const pick = (value: unknown, allowed: (v: string) => boolean) =>
+  typeof value === "string" && allowed(value) ? value : "";
+const many = (value: unknown) => [value].flat().filter((v): v is string => typeof v === "string");
+
+export default async function KitchensPage({ searchParams }: { searchParams: SearchParams }) {
+  return (
+    <div className="mx-auto max-w-6xl px-4 pt-6 pb-28">
+      <h1 className="text-2xl font-bold tracking-tight sm:text-4xl">Find tiffin that delivers to you</h1>
+      <p className="mt-1 text-muted">
+        Every kitchen here has had its food permit checked by our team. Kitchens cook and deliver their own
+        food.
+      </p>
+      <Results searchParams={searchParams} />
+    </div>
+  );
+}
+
+async function Results({ searchParams }: { searchParams: SearchParams }) {
+  const [params, all] = await Promise.all([searchParams, liveKitchens()]);
+  if (all.length === 0) return <NoKitchensYet />;
+
+  const city = pick(params.city, (v) => cityValues.has(v));
+  const diets = PICKABLE_DIETS.map((d) => d.value).filter((v) => many(params.diet).includes(v));
+  // Only allergens some kitchen lists, so every chip changes the results.
+  const avoidChoices = ALLERGENS.filter((a) =>
+    all.some((k) => k.allergens_contains.includes(a.value) || k.allergens_may_contain.includes(a.value)),
+  ).map((a) => ({ value: a.value, label: a.label.replace(" (gluten)", "") }));
+  const avoid = avoidChoices.map((a) => a.value).filter((v) => many(params.avoid).includes(v));
+  const sort = pick(params.sort, (v) => LIVE_SORTS.some((s) => s.value === v)) || "per_meal";
+  const max = pick(params.max, (v) => MAX_PER_MEAL_CHOICES.some((m) => m.value === v));
+  const day = pick(params.day, (v) => /^[1-7]$/.test(v));
+  const trial = params.trial === "1";
+
+  const kitchens = sortKitchens(
+    filterKitchens(all, {
+      city: city || undefined,
+      diets,
+      avoid,
+      maxPerMealCents: max ? Number(max) : undefined,
+      weekday: day ? Number(day) : undefined,
+      trialOnly: trial,
+    }),
+    sort,
+  );
+  const filterKey = [city, sort, max, day, trial, ...diets, "/", ...avoid].join("|");
+  const href = (next: { diets?: readonly string[]; avoid?: readonly string[] }) => {
+    const q = new URLSearchParams();
+    if (city) q.set("city", city);
+    for (const d of next.diets ?? diets) q.append("diet", d);
+    for (const a of next.avoid ?? avoid) q.append("avoid", a);
+    if (sort !== "per_meal") q.set("sort", sort);
+    if (max) q.set("max", max);
+    if (day) q.set("day", day);
+    if (trial) q.set("trial", "1");
+    const query = q.toString();
+    return query ? `/kitchens?${query}` : "/kitchens";
+  };
+  const one = kitchens.length === 1;
+  const heading = [
+    `${kitchens.length} ${one ? "kitchen" : "kitchens"}`,
+    diets.length > 0 && `with ${andList(diets.map((d) => labelFor(PICKABLE_DIETS, d)))} meals`,
+    city
+      ? `${one ? "delivers" : "deliver"} to ${shortCityLabel(city)}`
+      : "across Metro Vancouver and the Fraser Valley",
+    day && `on ${ISO_WEEKDAYS[Number(day) - 1].label}s`,
+    avoid.length > 0 && `without ${andList(avoid.map((a) => allergenLabel(a).toLowerCase()))}`,
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  return (
+    <>
+      {/* Keyed on the filters so the fields show the new choice after each in-app navigation. */}
+      <form
+        key={filterKey}
+        id="kitchen-filters"
+        action="/kitchens"
+        className="mt-4 grid grid-cols-2 gap-3 rounded-2xl border border-line p-3 shadow-sm lg:grid-cols-[1.4fr_1fr_1fr_1fr]"
+      >
+        <div className="col-span-2 grid grid-cols-[1fr_auto] items-end gap-2 lg:col-span-1">
+          <FilterSelect id="kitchens-city" label="Your city">
+            <Select
+              id="kitchens-city"
+              name="city"
+              defaultValue={city}
+              className="border-0 bg-cream font-semibold"
+            >
+              <CityOptions placeholder="All cities" />
+            </Select>
+          </FilterSelect>
+          <LocationButton selectId="kitchens-city" compact />
+        </div>
+        <FilterSelect id="kitchens-day" label="Delivery day">
+          <Select id="kitchens-day" name="day" defaultValue={day} className="border-0 bg-cream">
+            <option value="">Any day</option>
+            {ISO_WEEKDAYS.map((d) => (
+              <option key={d.value} value={d.value}>
+                {d.label}
+              </option>
+            ))}
+          </Select>
+        </FilterSelect>
+        <FilterSelect id="kitchens-max" label="Price">
+          <Select id="kitchens-max" name="max" defaultValue={max} className="border-0 bg-cream">
+            <option value="">Any price</option>
+            {MAX_PER_MEAL_CHOICES.map((m) => (
+              <option key={m.value} value={m.value}>
+                {m.label}
+              </option>
+            ))}
+          </Select>
+        </FilterSelect>
+        <FilterSelect id="kitchens-sort" label="Sort by">
+          <Select id="kitchens-sort" name="sort" defaultValue={sort} className="border-0 bg-cream">
+            {LIVE_SORTS.map((s) => (
+              <option key={s.value} value={s.value}>
+                {s.label}
+              </option>
+            ))}
+          </Select>
+        </FilterSelect>
+        <div className="col-span-2 flex items-end justify-between gap-3 lg:col-span-4">
+          <label className="flex min-h-11 items-center gap-2 text-sm font-semibold whitespace-nowrap">
+            <input
+              type="checkbox"
+              name="trial"
+              value="1"
+              defaultChecked={trial}
+              className="size-4 accent-[#0e6b4f]"
+            />
+            Has a trial meal
+          </label>
+          <Button type="submit" className="ml-auto">
+            Show kitchens
+          </Button>
+        </div>
+      </form>
+
+      <FilterChips
+        key={`diet-${filterKey}`}
+        kind="diet"
+        formId="kitchen-filters"
+        name="diet"
+        legend="Diet"
+        choices={PICKABLE_DIETS}
+        selected={diets}
+        clearHref={href({ diets: [] })}
+        clearLabel="Any diet"
+      />
+      {avoidChoices.length > 0 && (
+        <FilterChips
+          key={`avoid-${filterKey}`}
+          kind="avoid"
+          formId="kitchen-filters"
+          name="avoid"
+          legend="Hide kitchens using"
+          choices={avoidChoices}
+          selected={avoid}
+          clearHref={href({ avoid: [] })}
+          clearLabel="Show all"
+        />
+      )}
+      {avoid.length > 0 && (
+        <p className="mt-3 text-sm text-muted">
+          Hides kitchens whose dishes contain or may contain what you picked, as the kitchens list them. Home
+          kitchens can&apos;t rule out traces, so if you have a severe allergy, ask the kitchen before you
+          order.
+        </p>
+      )}
+
+      <section aria-labelledby="results-heading" className="mt-10">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <h2 id="results-heading" className="text-xl font-bold">
+            {heading}
+          </h2>
+          <p className="text-sm text-muted">Tap Compare on up to 3 kitchens to see them side by side.</p>
+        </div>
+        {kitchens.length === 0 ? (
+          <div className="mt-4 rounded-2xl border border-dashed border-line p-8 text-center">
+            <p className="font-semibold">No kitchens match yet</p>
+            <p className="mx-auto mt-1 max-w-md text-muted">
+              Try fewer filters, or join the waitlist so we know to bring kitchens to your area.
+            </p>
+            <div className="mt-4 flex flex-wrap justify-center gap-3">
+              <ButtonLink href="/kitchens" variant="secondary">
+                Clear filters
+              </ButtonLink>
+              <ButtonLink href="/#join">Join the waitlist</ButtonLink>
+            </div>
+          </div>
+        ) : (
+          <ul className="mt-5 grid gap-x-6 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
+            {kitchens.map((k) => (
+              <li key={k.slug} className="flex">
+                <LiveKitchenCard kitchen={k} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      <CompareTray scope="live" names={names(all)} />
+    </>
+  );
+}
+
+const names = (kitchens: readonly LiveKitchen[]) =>
+  Object.fromEntries(kitchens.map((k) => [k.slug, k.business_name]));
+
+function NoKitchensYet() {
+  return (
+    <section className="mt-8 rounded-2xl border border-line p-6 sm:p-8">
+      <h2 className="text-xl font-bold">Our first kitchens are getting ready</h2>
+      <p className="mt-2 max-w-2xl text-muted">
+        We list a kitchen only after our team has checked its food permit. Join the waitlist and we&apos;ll
+        tell you when kitchens open in your city. Until then, you can try the{" "}
+        <Link href="/demo" className="font-semibold text-brand underline-offset-4 hover:underline">
+          demo with sample kitchens
+        </Link>
+        .
+      </p>
+      <ButtonLink href="/#join" className="mt-5">
+        Join the waitlist
+      </ButtonLink>
+    </section>
+  );
+}
+
+/** "A", "A and B", "A, B and C". */
+function andList(items: readonly string[]) {
+  return items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
+}
+
+function FilterSelect({ id, label, children }: { id: string; label: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <label htmlFor={id} className="mb-1 block px-1 text-xs font-semibold text-muted">
+        {label}
+      </label>
+      {children}
+    </div>
+  );
+}

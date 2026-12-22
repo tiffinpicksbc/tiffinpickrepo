@@ -121,9 +121,20 @@ pnpm exec supabase migration new <name>
   cents for the whole plan), delivery cities (`vendor_zones`), days and windows in Vancouver time
   (`vendor_delivery_days`, at least 30 minutes), closed dates, and the kitchen's own delivery fee, minimum and
   daily capacity on `vendors`. Owners write their own rows through RLS (`owns_vendor()`); dishes and plans are
-  soft-deleted. Admins read them (`/admin/kitchens/<id>`). Customers see none of it until milestone 3 adds
-  read policies for live kitchens. Validation in `lib/validation/menu.ts`, mirrored by database checks
+  soft-deleted. Admins read them (`/admin/kitchens/<id>`). Customers see it only through the browse functions
+  below. Validation in `lib/validation/menu.ts`, mirrored by database checks
   (`is_allergen()`, `is_dish_diet()`).
+- Browse (milestone 3, `/kitchens`, `/kitchens/<slug>`, `/kitchens/compare`): customers see **listed** kitchens
+  only: `vendor_is_listed()` = live (`vendor_is_live()`) plus at least one active plan, dish, delivery city and
+  delivery day. They are read through `live_kitchens()` and `live_kitchen(slug)`, security-definer functions
+  that return public fields only (never phone, owner, Stripe or documents) and are the only thing `anon` can
+  call; tables stay closed. `src/server/kitchens.ts` calls them with the publishable key and no session. Each
+  kitchen gets a fixed `slug` from its name at creation ("compare" is reserved). Listed kitchens show "Permit
+  checked" (an admin checked the permit). Filters, sorting and compare live in `lib/marketplace/listing.ts`;
+  real and sample compare picks are kept apart in the browser (`CompareToggle scope`). Public kitchen pages
+  render without streaming so a missing kitchen is a real 404 and compare works without JavaScript. `/kitchens`
+  is indexed only once a kitchen is listed. City pages link to `/kitchens?city=` when kitchens deliver there,
+  otherwise to the demo. Ordering opens in milestone 4; until then the kitchen page offers the waitlist.
 - Admin flow: `requireAdmin()` decides what to render. Reads go through RLS (`is_admin()`). Exports are
   logged in `audit_log`.
 

@@ -4,19 +4,27 @@ import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import { cn } from "@/lib/cn";
 import { compareHref } from "@/lib/demo/kitchens";
+import { liveCompareHref } from "@/lib/marketplace/listing";
 
 // The kitchens a visitor has picked to compare, kept in this browser only (no cookies, nothing sent).
-// Without JavaScript, /demo/compare has its own picker, so comparing still works.
+// Without JavaScript, the compare pages have their own picker, so comparing still works.
+// Sample kitchens (/demo) and real kitchens (/kitchens) keep separate lists.
 
 export const MAX_COMPARE = 3;
-const KEY = "tp-compare";
+export type CompareScope = "demo" | "live";
+const KEYS: Record<CompareScope, string> = { demo: "tp-compare", live: "tp-compare-live" };
+const HREFS: Record<CompareScope, (slugs: readonly string[]) => string> = {
+  demo: compareHref,
+  live: liveCompareHref,
+};
 const EVENT = "tp-compare-change";
 const EMPTY: readonly string[] = [];
 
-let cached: { raw: string | null; value: readonly string[] } = { raw: null, value: EMPTY };
+const caches: Record<string, { raw: string | null; value: readonly string[] }> = {};
 
-function read(): readonly string[] {
-  const raw = window.localStorage.getItem(KEY);
+function read(key: string): readonly string[] {
+  const raw = window.localStorage.getItem(key);
+  const cached = (caches[key] ??= { raw: null, value: EMPTY });
   if (raw !== cached.raw) {
     let value: readonly string[] = EMPTY;
     try {
@@ -25,13 +33,13 @@ function read(): readonly string[] {
     } catch {
       value = EMPTY;
     }
-    cached = { raw, value };
+    caches[key] = { raw, value };
   }
-  return cached.value;
+  return caches[key].value;
 }
 
-function write(slugs: readonly string[]) {
-  window.localStorage.setItem(KEY, JSON.stringify(slugs));
+function write(key: string, slugs: readonly string[]) {
+  window.localStorage.setItem(key, JSON.stringify(slugs));
   window.dispatchEvent(new Event(EVENT));
 }
 
@@ -44,12 +52,26 @@ function subscribe(onChange: () => void) {
   };
 }
 
-function useCompare() {
-  return useSyncExternalStore(subscribe, read, () => EMPTY);
+function useCompare(scope: CompareScope) {
+  return useSyncExternalStore(
+    subscribe,
+    () => read(KEYS[scope]),
+    () => EMPTY,
+  );
 }
 
-export function CompareToggle({ slug, name, className }: { slug: string; name: string; className?: string }) {
-  const selected = useCompare();
+export function CompareToggle({
+  slug,
+  name,
+  className,
+  scope = "demo",
+}: {
+  slug: string;
+  name: string;
+  className?: string;
+  scope?: CompareScope;
+}) {
+  const selected = useCompare(scope);
   const on = selected.includes(slug);
   const full = !on && selected.length >= MAX_COMPARE;
   return (
@@ -59,7 +81,7 @@ export function CompareToggle({ slug, name, className }: { slug: string; name: s
       aria-label={`Compare ${name}`}
       title={full ? `You can compare up to ${MAX_COMPARE} kitchens` : undefined}
       disabled={full}
-      onClick={() => write(on ? selected.filter((s) => s !== slug) : [...selected, slug])}
+      onClick={() => write(KEYS[scope], on ? selected.filter((s) => s !== slug) : [...selected, slug])}
       className={cn(
         "inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold shadow-sm transition-colors disabled:cursor-not-allowed disabled:opacity-50",
         on ? "border-brand bg-brand text-white" : "border-line bg-surface text-ink hover:border-ink",
@@ -79,8 +101,14 @@ export function CompareToggle({ slug, name, className }: { slug: string; name: s
 }
 
 /** Sticky bar along the bottom of the screen once at least one kitchen is picked. */
-export function CompareTray({ names }: { names: Record<string, string> }) {
-  const selected = useCompare().filter((s) => s in names);
+export function CompareTray({
+  names,
+  scope = "demo",
+}: {
+  names: Record<string, string>;
+  scope?: CompareScope;
+}) {
+  const selected = useCompare(scope).filter((s) => s in names);
   if (selected.length === 0) return null;
   const ready = selected.length >= 2;
   return (
@@ -97,14 +125,14 @@ export function CompareTray({ names }: { names: Record<string, string> }) {
         </div>
         <button
           type="button"
-          onClick={() => write([])}
+          onClick={() => write(KEYS[scope], [])}
           className="min-h-11 px-2 text-sm font-semibold text-muted underline-offset-4 hover:underline"
         >
           Clear
         </button>
         {ready ? (
           <Link
-            href={compareHref(selected)}
+            href={HREFS[scope](selected)}
             className="inline-flex min-h-11 items-center rounded-xl bg-brand px-4 font-semibold whitespace-nowrap text-white hover:bg-brand-dark"
           >
             Compare {selected.length}
