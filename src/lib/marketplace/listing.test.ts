@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  andList,
+  cardOpensSoon,
+  citiesOpeningSoon,
   clockLabel,
   filterKitchens,
   type LiveKitchen,
@@ -94,5 +97,28 @@ describe("labels", () => {
         { start: "12:00", end: "13:30" },
       ]),
     ).toBe("Varies by day");
+  });
+});
+
+describe("cities where ordering is open", () => {
+  it("lists a kitchen's cities that are not open yet, in order", () => {
+    expect(citiesOpeningSoon(["surrey", "delta", "langley_city"], ["delta"])).toEqual([
+      "surrey",
+      "langley_city",
+    ]);
+    expect(citiesOpeningSoon(["surrey"], ["surrey", "delta"])).toEqual([]);
+  });
+
+  it("marks a card only when no city is picked and the kitchen reaches no open city", () => {
+    expect(cardOpensSoon(["surrey", "delta"], [])).toBe(true);
+    expect(cardOpensSoon(["surrey", "delta"], ["delta"])).toBe(false);
+    expect(cardOpensSoon(["surrey"], [], "surrey")).toBe(false);
+  });
+
+  it("joins names in plain English", () => {
+    expect(andList([])).toBe("");
+    expect(andList(["Surrey"])).toBe("Surrey");
+    expect(andList(["Surrey", "Delta"])).toBe("Surrey and Delta");
+    expect(andList(["Surrey", "Delta", "Burnaby"])).toBe("Surrey, Delta and Burnaby");
   });
 });

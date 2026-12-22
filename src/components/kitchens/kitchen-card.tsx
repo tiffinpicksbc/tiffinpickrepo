@@ -31,7 +31,16 @@ export function PermitBadge({ className }: { className?: string }) {
 export const dietLabels = (diets: readonly string[]) =>
   PICKABLE_DIETS.filter((d) => diets.includes(d.value)).map((d) => labelFor(PICKABLE_DIETS, d.value));
 
-export function LiveKitchenCard({ kitchen, className }: { kitchen: LiveKitchen; className?: string }) {
+export function LiveKitchenCard({
+  kitchen,
+  opensSoon = false,
+  className,
+}: {
+  kitchen: LiveKitchen;
+  /** Ordering is not open yet in any city this kitchen delivers to. */
+  opensSoon?: boolean;
+  className?: string;
+}) {
   return (
     <article className={cn("group relative flex w-full flex-col", className)}>
       <div className="relative aspect-[16/10] overflow-hidden rounded-2xl bg-cream">
@@ -74,6 +83,7 @@ export function LiveKitchenCard({ kitchen, className }: { kitchen: LiveKitchen; 
           ? "Free delivery"
           : `${formatCents(kitchen.delivery_fee_cents)} delivery`}
       </p>
+      {opensSoon && <p className="mt-0.5 text-sm font-semibold">Ordering opens soon</p>}
       <div className="mt-2">
         <DietTags diets={dietLabels(kitchen.diets)} />
       </div>
