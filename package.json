@@ -61,5 +61,10 @@
   "engines": {
     "node": ">=20"
   },
-  "type": "module"
+  "type": "module",
+  "pnpm": {
+    "overrides": {
+      "fflate": ">=0.7.5"
+    }
+  }
 }
