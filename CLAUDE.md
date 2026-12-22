@@ -135,6 +135,15 @@ pnpm exec supabase migration new <name>
   render without streaming so a missing kitchen is a real 404 and compare works without JavaScript. `/kitchens`
   is indexed only once a kitchen is listed. City pages link to `/kitchens?city=` when kitchens deliver there,
   otherwise to the demo. Ordering opens in milestone 4; until then the kitchen page offers the waitlist.
+- Orders foundation (shared by milestones 4 to 7, `20261231000000_orders_foundation`): `orders` (one paid plan or
+  catering quote; plan, prices, commission and delivery details copied at checkout; short `code` like TP-1A2B3C;
+  commission on the food subtotal only, not the delivery fee; `tax_cents` must be 0 until an accountant confirms
+  the rules), `deliveries` (one row per meal with its window copied), `ledger_entries` (every money movement,
+  each Stripe object once). Statuses: `order_status`, `delivery_status`. Customers read their own orders,
+  kitchens their paid orders and deliveries, admins everything; **no one signed in writes them directly**: each
+  milestone adds security-definer functions or validated server code for its changes.
+  `platform_settings.change_cutoff_hours` (12) closes changes and skips before a window. Local seed has SAMPLE
+  orders TP-SAMPLE1 (active) and TP-SAMPLE2 (awaiting the kitchen) for `sample-customer-1@example.invalid`.
 - Admin flow: `requireAdmin()` decides what to render. Reads go through RLS (`is_admin()`). Exports are
   logged in `audit_log`.
 
@@ -179,6 +188,10 @@ pnpm exec supabase migration new <name>
   change on `main`, gated by the `production` GitHub environment (founder approval).
 - A pull request with a migration must not be merged until the hosted database has that migration:
   merging deploys the Worker at once, and new code against the old schema breaks the forms.
+- Work may run in parallel on several branches. Before applying a branch's migration to the hosted database,
+  make sure its timestamp is later than every migration already on `main` (rename the file if not), because the
+  hosted database refuses a migration older than one it already has. After merging `main` into a branch,
+  regenerate `database.types.ts` rather than hand-merging it.
 - Replace or rename a column in two steps: first add the new column and keep the old one (the live site still
   writes it), then, once the new code is deployed, copy anything written in between and drop the old column.
 - Stop for founder review at the end of each phase.
