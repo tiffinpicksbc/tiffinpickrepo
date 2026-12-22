@@ -95,6 +95,7 @@ test("a kitchen signs up, uploads its permit, is reviewed and approved", async (
 
   await page.reload();
   await expect(page.getByText(/^Approved\. Permit checked on /)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Get paid" })).toBeVisible();
   const [row] = await sql(
     "select status, permit_expires_on::text as expires from public.vendors where id = $1",
     [vendorId],
@@ -106,4 +107,20 @@ test("a kitchen cannot see another kitchen's portal or the admin pages", async (
   await signInWithLink(page, { next: "/kitchen" });
   await page.goto("/admin/kitchens");
   await expect(page).toHaveURL(/error=not-admin/);
+});
+
+test("the Stripe webhook refuses unsigned requests", async ({ request }) => {
+  const response = await request.post("/api/stripe/webhook", {
+    data: { id: "evt_forged", type: "v2.core.account.updated", livemode: false },
+    headers: { "stripe-signature": "t=1,v1=00" },
+  });
+  // 400 with a webhook secret configured, 503 without one; never accepted.
+  expect([400, 503]).toContain(response.status());
+  expect(await sql("select id from public.stripe_events where id = 'evt_forged'")).toHaveLength(0);
+});
+
+test("payout routes send signed-out visitors to sign in", async ({ request }) => {
+  const response = await request.post("/kitchen/payouts/start", { maxRedirects: 0 });
+  expect(response.status()).toBe(303);
+  expect(response.headers().location).toBe("/kitchen/login");
 });

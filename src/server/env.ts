@@ -16,4 +16,7 @@ export const serverEnv = {
     required("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY),
   supabaseServiceRoleKey: () => required("SUPABASE_SERVICE_ROLE_KEY", process.env.SUPABASE_SERVICE_ROLE_KEY),
   rateLimitSalt: () => required("RATE_LIMIT_SALT", process.env.RATE_LIMIT_SALT),
+  /** Stripe secret key, or null when payments are not set up on this deployment yet. */
+  stripeSecretKey: () => process.env.STRIPE_SECRET_KEY || null,
+  stripeWebhookSecret: () => process.env.STRIPE_WEBHOOK_SECRET || null,
 };
