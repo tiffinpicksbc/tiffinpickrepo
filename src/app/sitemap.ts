@@ -1,14 +1,16 @@
 import type { MetadataRoute } from "next";
-import { CITIES, citySlug } from "@/lib/constants/cities";
+import { citySlug } from "@/lib/constants/cities";
+import { cityOptions } from "@/server/cities";
 import { site } from "@/lib/site";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const cities = await cityOptions();
   return [
     { url: site.url, changeFrequency: "weekly", priority: 1 },
     { url: `${site.url}/vendors`, changeFrequency: "monthly", priority: 0.8 },
     { url: `${site.url}/catering`, changeFrequency: "monthly", priority: 0.7 },
     { url: `${site.url}/tiffin`, changeFrequency: "monthly", priority: 0.7 },
-    ...CITIES.map((c) => ({
+    ...cities.map((c) => ({
       url: `${site.url}/tiffin/${citySlug(c.value)}`,
       changeFrequency: "monthly" as const,
       priority: 0.7,

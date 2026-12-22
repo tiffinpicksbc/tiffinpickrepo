@@ -3,23 +3,26 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ChoiceGroup, Field, Input, Select } from "@/components/ui/field";
-import { CITIES, shortCityLabel } from "@/lib/constants/cities";
-import { healthAuthorityFor } from "@/lib/constants/health-authorities";
+import type { CityOption } from "@/lib/constants/cities";
+import { HEALTH_AUTHORITIES, type HealthAuthorityId } from "@/lib/constants/health-authorities";
 import { PERMIT_STATUSES } from "@/lib/constants/options";
 import { KITCHEN_CONSENT_TEXT } from "@/lib/validation/consent";
 import { initialFormState } from "@/server/actions/form-state";
 import { submitKitchenInterest } from "@/server/actions/waitlist";
 import { CityOptions, FormMessage, Honeypot, PrivacyNotice, trackEvent, value, values } from "./form-parts";
 
-const cityChoices = CITIES.map((c) => ({ value: c.value, label: shortCityLabel(c.value) }));
+/** A city with the health authority that issues food permits there. */
+export type PermitCity = CityOption & { healthAuthority: HealthAuthorityId };
 
-export function KitchenInterestForm() {
+export function KitchenInterestForm({ cities }: { cities: readonly PermitCity[] }) {
+  const cityChoices = cities.map((c) => ({ value: c.value, label: c.short }));
   const [state, action, pending] = useActionState(submitKitchenInterest, initialFormState);
   const done = useRef<HTMLDivElement>(null);
   const e = state.errors ?? {};
   const areas = values(state, "deliveryAreas");
   const [city, setCity] = useState(value(state, "city") ?? "");
-  const authority = healthAuthorityFor(city);
+  const permitCity = cities.find((c) => c.value === city);
+  const authority = permitCity ? HEALTH_AUTHORITIES[permitCity.healthAuthority] : undefined;
 
   useEffect(() => {
     if (state.status === "success") {
@@ -116,14 +119,14 @@ export function KitchenInterestForm() {
             aria-invalid={!!e.city}
             aria-describedby={[d, "k-city-authority"].filter(Boolean).join(" ")}
           >
-            <CityOptions placeholder="Choose a city" />
+            <CityOptions placeholder="Choose a city" cities={cities} />
           </Select>
         )}
       </Field>
       <p id="k-city-authority" aria-live="polite" className="-mt-3 text-sm text-muted empty:hidden">
         {authority && (
           <>
-            Food permits for {shortCityLabel(city)} come from {authority.name}.{" "}
+            Food permits for {permitCity?.short} come from {authority.name}.{" "}
             <a href={authority.permitsUrl} rel="noopener" className="font-semibold text-brand underline">
               How to get one
             </a>

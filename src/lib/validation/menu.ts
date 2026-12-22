@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { ALLERGENS } from "@/lib/constants/allergens";
-import { CITIES } from "@/lib/constants/cities";
+import { cityValue } from "@/lib/constants/cities";
 import { PICKABLE_DIETS } from "@/lib/constants/options";
 
 // Menus, plans and delivery settings in the kitchen portal (milestone 2). The database checks mirror these.
@@ -109,9 +109,7 @@ export function parseDeliverySettings(form: Record<string, unknown>) {
   const errors: Record<string, string> = {};
   const base = z
     .object({
-      cities: z
-        .array(z.enum(CITIES.map((c) => c.value) as [string, ...string[]]))
-        .min(1, "Pick at least one city."),
+      cities: z.array(cityValue()).min(1, "Pick at least one city.").max(200),
       fee: money(0, 10000, "Enter a fee from $0 to $100."),
       minimum: money(0, 100000, "Enter a minimum from $0 to $1000."),
       capacity: z.union([

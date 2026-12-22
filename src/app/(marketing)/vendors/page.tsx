@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { KitchenInterestForm } from "@/components/forms/kitchen-interest-form";
 import { HealthAuthorityGuide } from "@/components/landing/health-authority-guide";
+import { serviceCities } from "@/server/cities";
 
 export const metadata: Metadata = {
   title: "For tiffin kitchens and caterers",
@@ -25,7 +26,8 @@ const benefits = [
   },
 ];
 
-export default function VendorsPage() {
+export default async function VendorsPage() {
+  const cities = await serviceCities();
   return (
     <>
       <div className="mx-auto grid max-w-6xl gap-12 px-4 pt-10 pb-6 sm:pt-16 lg:grid-cols-[1fr_1.05fr]">
@@ -91,10 +93,18 @@ export default function VendorsPage() {
           <h2 id="vendor-form-heading" className="mb-6 text-2xl font-bold tracking-tight">
             Register your interest
           </h2>
-          <KitchenInterestForm />
+          <KitchenInterestForm
+            cities={cities.map(({ value, label, short, region, healthAuthority }) => ({
+              value,
+              label,
+              short,
+              region,
+              healthAuthority,
+            }))}
+          />
         </section>
       </div>
-      <HealthAuthorityGuide />
+      <HealthAuthorityGuide cities={cities} />
     </>
   );
 }

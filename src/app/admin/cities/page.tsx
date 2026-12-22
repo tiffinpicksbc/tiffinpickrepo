@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Button } from "@/components/ui/button";
-import { CITIES, REGIONS, shortCityLabel } from "@/lib/constants/cities";
+import { AddCityForm } from "@/components/admin/add-city-form";
+import { REGIONS } from "@/lib/constants/cities";
 import { requireAdmin } from "@/server/admin/auth";
 import { setCityOrdering } from "@/server/actions/admin-cities";
+import { serviceCities } from "@/server/cities";
 import { liveKitchens } from "@/server/kitchens";
 
 export const metadata: Metadata = { title: "Cities" };
@@ -26,9 +28,10 @@ const openedOn = (iso: string) =>
 
 async function Cities() {
   const { supabase } = await requireAdmin();
-  const [{ data: rows }, kitchens] = await Promise.all([
+  const [{ data: rows }, kitchens, cities] = await Promise.all([
     supabase.from("service_cities").select("city, orders_open, opened_at"),
     liveKitchens(),
+    serviceCities(),
   ]);
   const byCity = new Map((rows ?? []).map((r) => [r.city, r]));
   const openCount = (rows ?? []).filter((r) => r.orders_open).length;
@@ -43,9 +46,24 @@ async function Cities() {
           change is logged.
         </p>
         <p className="mt-2 text-sm font-semibold">
-          Ordering is open in {openCount} of {CITIES.length} cities.
+          Ordering is open in {openCount} of {cities.length} cities.
         </p>
       </div>
+
+      <section
+        aria-labelledby="add-city-heading"
+        className="rounded-2xl border border-line bg-surface p-5 sm:p-6"
+      >
+        <h2 id="add-city-heading" className="text-xl font-bold">
+          Add a city
+        </h2>
+        <p className="mt-1 mb-5 max-w-2xl text-sm text-muted">
+          It appears in every city list (sign-up, kitchen delivery areas, browse) and gets its own page.
+          Ordering there starts closed. A city can&apos;t be removed once added, because orders and kitchens
+          point to it.
+        </p>
+        <AddCityForm />
+      </section>
 
       {REGIONS.map((region) => (
         <section key={region.value} aria-labelledby={`region-${region.value}`} className="space-y-3">
@@ -53,37 +71,39 @@ async function Cities() {
             {region.label}
           </h2>
           <ul className="divide-y divide-line rounded-2xl border border-line bg-surface">
-            {CITIES.filter((c) => c.region === region.value).map((c) => {
-              const row = byCity.get(c.value);
-              const open = row?.orders_open ?? false;
-              const listed = kitchens.filter((k) => k.cities.includes(c.value)).length;
-              const name = shortCityLabel(c.value);
-              return (
-                <li key={c.value} className="flex flex-wrap items-center justify-between gap-3 p-4">
-                  <div>
-                    <p className="font-semibold">{name}</p>
-                    <p className="text-sm text-muted">
-                      {open && row?.opened_at
-                        ? `Ordering open since ${openedOn(row.opened_at)}`
-                        : "Not open yet"}
-                      {" · "}
-                      {listed} listed {listed === 1 ? "kitchen delivers" : "kitchens deliver"} here
-                    </p>
-                  </div>
-                  <form action={setCityOrdering}>
-                    <input type="hidden" name="city" value={c.value} />
-                    <input type="hidden" name="open" value={open ? "false" : "true"} />
-                    <Button
-                      type="submit"
-                      variant={open ? "secondary" : "primary"}
-                      aria-label={`${open ? "Close" : "Open"} ordering in ${name}`}
-                    >
-                      {open ? "Close ordering" : "Open ordering"}
-                    </Button>
-                  </form>
-                </li>
-              );
-            })}
+            {cities
+              .filter((c) => c.region === region.value)
+              .map((c) => {
+                const row = byCity.get(c.value);
+                const open = row?.orders_open ?? false;
+                const listed = kitchens.filter((k) => k.cities.includes(c.value)).length;
+                const name = c.short;
+                return (
+                  <li key={c.value} className="flex flex-wrap items-center justify-between gap-3 p-4">
+                    <div>
+                      <p className="font-semibold">{name}</p>
+                      <p className="text-sm text-muted">
+                        {open && row?.opened_at
+                          ? `Ordering open since ${openedOn(row.opened_at)}`
+                          : "Not open yet"}
+                        {" · "}
+                        {listed} listed {listed === 1 ? "kitchen delivers" : "kitchens deliver"} here
+                      </p>
+                    </div>
+                    <form action={setCityOrdering}>
+                      <input type="hidden" name="city" value={c.value} />
+                      <input type="hidden" name="open" value={open ? "false" : "true"} />
+                      <Button
+                        type="submit"
+                        variant={open ? "secondary" : "primary"}
+                        aria-label={`${open ? "Close" : "Open"} ordering in ${name}`}
+                      >
+                        {open ? "Close ordering" : "Open ordering"}
+                      </Button>
+                    </form>
+                  </li>
+                );
+              })}
           </ul>
         </section>
       ))}

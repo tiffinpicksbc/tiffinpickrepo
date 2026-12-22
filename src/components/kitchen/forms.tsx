@@ -1,5 +1,7 @@
 "use client";
 
+import type { CityOption } from "@/lib/constants/cities";
+
 import { useActionState } from "react";
 import { EmailCodeForm } from "@/components/forms/email-code-form";
 import { FormMessage, value } from "@/components/forms/form-parts";
@@ -54,7 +56,15 @@ export function KitchenLoginForm() {
 
 type Details = { businessName: string; city: string; phone: string; about: string };
 
-export function KitchenDetailsForm({ current, isNew }: { current?: Details; isNew: boolean }) {
+export function KitchenDetailsForm({
+  current,
+  isNew,
+  cities,
+}: {
+  current?: Details;
+  isNew: boolean;
+  cities: readonly CityOption[];
+}) {
   const [state, action, pending] = useActionState(saveKitchenDetails, initialFormState);
   const e = state.errors ?? {};
   const v = (key: keyof Details) => value(state, key) ?? current?.[key] ?? "";
@@ -100,7 +110,7 @@ export function KitchenDetailsForm({ current, isNew }: { current?: Details; isNe
             aria-invalid={!!e.city}
             aria-describedby={d}
           >
-            <CityOptions placeholder="Choose a city" />
+            <CityOptions placeholder="Choose a city" cities={cities} />
           </Select>
         )}
       </Field>

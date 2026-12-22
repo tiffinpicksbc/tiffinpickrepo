@@ -1,5 +1,7 @@
 "use server";
 
+import { isServiceCity, serviceCities } from "@/server/cities";
+
 import { CONSENT_VERSION, CUSTOMER_CONSENT_TEXT, KITCHEN_CONSENT_TEXT } from "@/lib/validation/consent";
 import {
   customerWaitlistSchema,
@@ -37,6 +39,9 @@ export async function joinCustomerWaitlist(_prev: FormState, form: FormData): Pr
   if (!parsed.success) {
     return { status: "error", errors: fieldErrors(parsed.error), values: raw };
   }
+  if (!(await isServiceCity(parsed.data.city))) {
+    return { status: "error", errors: { city: "Please choose your city from the list." }, values: raw };
+  }
   if (!(await allowRequest("customer-waitlist"))) {
     return { status: "error", message: RATE_LIMITED, values: raw };
   }
@@ -68,6 +73,13 @@ export async function submitKitchenInterest(_prev: FormState, form: FormData): P
   const parsed = kitchenInterestSchema.safeParse(raw);
   if (!parsed.success) {
     return { status: "error", errors: fieldErrors(parsed.error), values: raw };
+  }
+  const known = new Set((await serviceCities()).map((c) => c.value));
+  if (!known.has(parsed.data.city)) {
+    return { status: "error", errors: { city: "Please choose a city from the list." }, values: raw };
+  }
+  if (parsed.data.deliveryAreas.some((a) => !known.has(a))) {
+    return { status: "error", errors: { deliveryAreas: "Please pick cities from the list." }, values: raw };
   }
   if (!(await allowRequest("kitchen-interest"))) {
     return { status: "error", message: RATE_LIMITED, values: raw };

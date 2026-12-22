@@ -8,7 +8,7 @@ import { LiveKitchenCard } from "@/components/kitchens/kitchen-card";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Select } from "@/components/ui/field";
 import { ALLERGENS, allergenLabel } from "@/lib/constants/allergens";
-import { CITIES, shortCityLabel } from "@/lib/constants/cities";
+import { shortCityLabel } from "@/lib/constants/cities";
 import { labelFor, PICKABLE_DIETS } from "@/lib/constants/options";
 import {
   andList,
@@ -21,6 +21,7 @@ import {
 } from "@/lib/marketplace/listing";
 import { ISO_WEEKDAYS } from "@/lib/validation/menu";
 import { kitchenRatings, liveKitchens, openCities, testKitchensForMe } from "@/server/kitchens";
+import { cityOptions } from "@/server/cities";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -36,7 +37,6 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-const cityValues = new Set<string>(CITIES.map((c) => c.value));
 const pick = (value: unknown, allowed: (v: string) => boolean) =>
   typeof value === "string" && allowed(value) ? value : "";
 const many = (value: unknown) => [value].flat().filter((v): v is string => typeof v === "string");
@@ -55,13 +55,15 @@ export default async function KitchensPage({ searchParams }: { searchParams: Sea
 }
 
 async function Results({ searchParams }: { searchParams: SearchParams }) {
-  const [params, listed, testing, open, ratings] = await Promise.all([
+  const [params, listed, testing, open, ratings, cities] = await Promise.all([
     searchParams,
     liveKitchens(),
     testKitchensForMe(),
     openCities(),
     kitchenRatings(),
+    cityOptions(),
   ]);
+  const cityValues = new Set(cities.map((c) => c.value));
   // Testers (admins and their +tag aliases) also see test kitchens; no one else does.
   const all = [...listed, ...testing];
   if (all.length === 0) return <NoKitchensYet />;
@@ -132,7 +134,7 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
               defaultValue={city}
               className="border-0 bg-cream font-semibold"
             >
-              <CityOptions placeholder="All cities" />
+              <CityOptions placeholder="All cities" cities={cities} />
             </Select>
           </FilterSelect>
           <LocationButton selectId="kitchens-city" compact />
