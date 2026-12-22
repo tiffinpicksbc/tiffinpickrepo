@@ -39,14 +39,14 @@ export type Database = {
                   ]
                 },"deliveries": {
                   Row: {
-                    "courier_name": string | null,"created_at": string,"deliver_on": string,"delivered_at": string | null,"delivered_photo_path": string | null,"dispatched_at": string | null,"eta_from": string | null,"eta_to": string | null,"failure_reason": string | null,"id": string,"order_id": string,"status": Database["public"]['Enums']["delivery_status"],"updated_at": string,"vendor_id": string,"window_end": string,"window_start": string,"meal_changeable": boolean | null
+                    "courier_name": string | null,"created_at": string,"deliver_on": string,"delivered_at": string | null,"delivered_photo_path": string | null,"dispatched_at": string | null,"eta_from": string | null,"eta_to": string | null,"failure_reason": string | null,"id": string,"kitchen_closed": boolean,"order_id": string,"status": Database["public"]['Enums']["delivery_status"],"updated_at": string,"vendor_id": string,"window_end": string,"window_start": string,"meal_changeable": boolean | null
                   }
                   ComputedFields: "meal_changeable"
                   Insert: {
-                    "courier_name"?: string | null,"created_at"?: string,"deliver_on": string,"delivered_at"?: string | null,"delivered_photo_path"?: string | null,"dispatched_at"?: string | null,"eta_from"?: string | null,"eta_to"?: string | null,"failure_reason"?: string | null,"id"?: string,"order_id": string,"status"?: Database["public"]['Enums']["delivery_status"],"updated_at"?: string,"vendor_id": string,"window_end": string,"window_start": string
+                    "courier_name"?: string | null,"created_at"?: string,"deliver_on": string,"delivered_at"?: string | null,"delivered_photo_path"?: string | null,"dispatched_at"?: string | null,"eta_from"?: string | null,"eta_to"?: string | null,"failure_reason"?: string | null,"id"?: string,"kitchen_closed"?: boolean,"order_id": string,"status"?: Database["public"]['Enums']["delivery_status"],"updated_at"?: string,"vendor_id": string,"window_end": string,"window_start": string
                   }
                   Update: {
-                    "courier_name"?: string | null,"created_at"?: string,"deliver_on"?: string,"delivered_at"?: string | null,"delivered_photo_path"?: string | null,"dispatched_at"?: string | null,"eta_from"?: string | null,"eta_to"?: string | null,"failure_reason"?: string | null,"id"?: string,"order_id"?: string,"status"?: Database["public"]['Enums']["delivery_status"],"updated_at"?: string,"vendor_id"?: string,"window_end"?: string,"window_start"?: string
+                    "courier_name"?: string | null,"created_at"?: string,"deliver_on"?: string,"delivered_at"?: string | null,"delivered_photo_path"?: string | null,"dispatched_at"?: string | null,"eta_from"?: string | null,"eta_to"?: string | null,"failure_reason"?: string | null,"id"?: string,"kitchen_closed"?: boolean,"order_id"?: string,"status"?: Database["public"]['Enums']["delivery_status"],"updated_at"?: string,"vendor_id"?: string,"window_end"?: string,"window_start"?: string
                   }
                   Relationships: [
                     {
@@ -108,32 +108,6 @@ isOneToOne: false
                   }
                   Relationships: [
                     
-                  ]
-                },"kitchen_waitlist": {
-                  Row: {
-                    "created_at": string,"customer_id": string,"id": string,"left_at": string | null,"notified_at": string | null,"plan_id": string,"vendor_id": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "created_at"?: string,"customer_id": string,"id"?: string,"left_at"?: string | null,"notified_at"?: string | null,"plan_id": string,"vendor_id": string
-                  }
-                  Update: {
-                    "created_at"?: string,"customer_id"?: string,"id"?: string,"left_at"?: string | null,"notified_at"?: string | null,"plan_id"?: string,"vendor_id"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "kitchen_waitlist_plan_id_fkey"
-      columns: ["plan_id"]
-isOneToOne: false
-      referencedRelation: "plans"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "kitchen_waitlist_vendor_id_fkey"
-      columns: ["vendor_id"]
-isOneToOne: false
-      referencedRelation: "vendors"
-      referencedColumns: ["id"]
-    }
                   ]
                 },"ledger_entries": {
                   Row: {
@@ -308,6 +282,32 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"reconciliation_findings": {
+                  Row: {
+                    "actual_cents": number,"created_at": string,"expected_cents": number,"id": string,"kind": string,"order_id": string | null,"resolution_note": string | null,"resolved_at": string | null,"resolved_by": string | null,"run_on": string,"subject": string,"vendor_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actual_cents": number,"created_at"?: string,"expected_cents": number,"id"?: string,"kind": string,"order_id"?: string | null,"resolution_note"?: string | null,"resolved_at"?: string | null,"resolved_by"?: string | null,"run_on": string,"subject": string,"vendor_id"?: string | null
+                  }
+                  Update: {
+                    "actual_cents"?: number,"created_at"?: string,"expected_cents"?: number,"id"?: string,"kind"?: string,"order_id"?: string | null,"resolution_note"?: string | null,"resolved_at"?: string | null,"resolved_by"?: string | null,"run_on"?: string,"subject"?: string,"vendor_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "reconciliation_findings_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reconciliation_findings_vendor_id_fkey"
+      columns: ["vendor_id"]
+isOneToOne: false
+      referencedRelation: "vendors"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"reviews": {
                   Row: {
@@ -612,6 +612,7 @@ isOneToOne: false
 "eta_to": string | null,
 "failure_reason": string | null,
 "id": string,
+"kitchen_closed": boolean,
 "order_id": string,
 "status": Database["public"]['Enums']["delivery_status"],
 "updated_at": string,
@@ -646,12 +647,14 @@ isOneToOne: false
 "job_health_counts":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
-"join_kitchen_waitlist":
-{ Args: { "p_plan": string }; Returns: string
-                           },
 "kitchen_health":
 { Args: { "p_from": string,"p_to": string }; Returns: {
               "business_name": string,"complaints": number,"listed": boolean,"meals_delivered": number,"meals_failed": number,"meals_on_time": number,"orders": number,"rating": number,"refunds_cents": number,"reviews": number,"vendor_id": string
+            }[]
+                           },
+"kitchen_ledger_balances":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "balance_cents": number,"stripe_account_id": string,"vendor_id": string
             }[]
                            },
 "kitchen_payable":
@@ -669,11 +672,10 @@ isOneToOne: false
               "city": string,"comment": string,"created_at": string,"on_time": number,"portion": number,"taste": number
             }[]
                            },
-"kitchen_waitlist_count":
-{ Args: { "p_vendor": string }; Returns: number
-                           },
-"leave_kitchen_waitlist":
-{ Args: { "p_vendor": string }; Returns: undefined
+"ledger_for_charges":
+{ Args: { "p_charges": (string)[],"p_payment_intents": (string)[] }; Returns: {
+              "charge_id": string,"order_id": string,"recorded": boolean,"refunded_cents": number,"vendor_id": string
+            }[]
                            },
 "live_kitchen":
 { Args: { "p_slug": string }; Returns: Json
@@ -765,6 +767,9 @@ isOneToOne: false
               "kitchen_at_fault": boolean,"payment_intent": string,"refund_cents": number
             }[]
                            },
+"resolve_reconciliation_finding":
+{ Args: { "p_finding": string,"p_note": string }; Returns: undefined
+                           },
 "resume_my_order":
 { Args: { "p_from": string,"p_order": string }; Returns: string
                            },
@@ -815,11 +820,6 @@ isOneToOne: false
 "vendor_terms":
 { Args: { "p_vendor": string }; Returns: {
               "commission_bps": number,"commission_is_default": boolean,"first_payout_delay_days": number,"new_kitchen_daily_order_limit": number,"new_kitchen_days": number,"new_kitchen_until": string,"payout_frequency": Database["public"]['Enums']["payout_frequency"],"payout_weekday": number,"protections_are_default": boolean,"reserve_bps": number
-            }[]
-                           },
-"waitlist_openings":
-{ Args: Record<PropertyKey, never>; Returns: {
-              "customer_email": string,"kitchen_name": string,"kitchen_slug": string,"plan_id": string,"plan_name": string,"waitlist_id": string
             }[]
                            }
           }
