@@ -144,6 +144,10 @@ pnpm exec supabase migration new <name>
   milestone adds security-definer functions or validated server code for its changes.
   `platform_settings.change_cutoff_hours` (12) closes changes and skips before a window. Local seed has SAMPLE
   orders TP-SAMPLE1 (active) and TP-SAMPLE2 (awaiting the kitchen) for `sample-customer-1@example.invalid`.
+- Reliability: CI's "Secret scan" job runs a pinned, checksum-verified gitleaks over every commit and fails on a
+  leaked key (add a `.gitleaks.toml` allowlist entry, with a comment saying why, only for sample values that are
+  not secrets). Dependabot (`.github/dependabot.yml`) opens npm updates weekly and GitHub Actions updates monthly,
+  minor and patch grouped.
 - Admin flow: `requireAdmin()` decides what to render. Reads go through RLS (`is_admin()`). Exports are
   logged in `audit_log`.
 
