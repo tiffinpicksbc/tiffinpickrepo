@@ -224,7 +224,8 @@ pnpm exec supabase migration new <name>
   data. "On time" = the kitchen marked it delivered before the window ended (Vancouver time).
 - Daily Stripe reconciliation (`20270113000000_stripe_reconciliation`, job `stripe-reconcile`, `/admin/reconciliation`
   "Stripe check"): reads Stripe only, never moves money. Compares each kitchen's Stripe balance (available +
-  pending CAD, `balance.retrieve` on its account) with its ledger (`kitchen_ledger_balances()`), and every
+  pending CAD, `balance.retrieve` on its account) with its ledger (`kitchen_ledger_balances()`; up to 1 cent per refund is allowed, because Stripe rounds a refund's
+  proportional transfer reversal and commission refund separately), and every
   succeeded platform charge of the last 3 days (leaving out the last hour) that pays a kitchen or names an order
   with our books (`ledger_for_charges()`: the 'charge' ledger entry, and `orders.refunded_cents` against
   `amount_refunded`). Comparisons are pure (`lib/marketplace/reconcile.ts`). Each difference is stored once per day

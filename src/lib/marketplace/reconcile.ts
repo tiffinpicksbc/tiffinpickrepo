@@ -28,13 +28,18 @@ export function cadBalance(balance: { available: Amounts; pending: Amounts }): n
     .reduce((sum, a) => sum + a.amount, 0);
 }
 
+/**
+ * Kitchens whose Stripe balance differs from their ledger by more than the rounding allowance (1 cent per refund:
+ * Stripe rounds a refund's proportional transfer reversal and commission refund separately).
+ */
 export function compareKitchens(
-  ledger: { vendor_id: string; balance_cents: number }[],
+  ledger: { vendor_id: string; balance_cents: number; rounding_allowance_cents?: number }[],
   stripeBalances: Map<string, number>,
 ): Finding[] {
   return ledger.flatMap((k) => {
     const actual = stripeBalances.get(k.vendor_id);
-    if (actual === undefined || actual === Number(k.balance_cents)) return [];
+    if (actual === undefined) return [];
+    if (Math.abs(actual - Number(k.balance_cents)) <= Number(k.rounding_allowance_cents ?? 0)) return [];
     return [
       {
         kind: "kitchen_balance" as const,
