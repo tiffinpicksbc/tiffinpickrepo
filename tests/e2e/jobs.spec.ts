@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
-// Scheduled job routes (POST /api/jobs/<name>). JOBS_SECRET is deliberately not declared in cloudflare.config.ts
-// (declaring an unset secret blocks deploys), so the local Worker never has it: the routes must be off.
+// Scheduled job routes (POST /api/jobs/<name>). Local .env.local and CI leave JOBS_SECRET unset, so the routes
+// must be off.
 // The signed-in paths are covered by src/app/api/jobs/[name]/route.test.ts.
 
 test.beforeEach(({}, testInfo) => {
