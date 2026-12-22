@@ -37,6 +37,58 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"deliveries": {
+                  Row: {
+                    "courier_name": string | null,"created_at": string,"deliver_on": string,"delivered_at": string | null,"delivered_photo_path": string | null,"dispatched_at": string | null,"eta_from": string | null,"eta_to": string | null,"failure_reason": string | null,"id": string,"order_id": string,"status": Database["public"]['Enums']["delivery_status"],"updated_at": string,"vendor_id": string,"window_end": string,"window_start": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "courier_name"?: string | null,"created_at"?: string,"deliver_on": string,"delivered_at"?: string | null,"delivered_photo_path"?: string | null,"dispatched_at"?: string | null,"eta_from"?: string | null,"eta_to"?: string | null,"failure_reason"?: string | null,"id"?: string,"order_id": string,"status"?: Database["public"]['Enums']["delivery_status"],"updated_at"?: string,"vendor_id": string,"window_end": string,"window_start": string
+                  }
+                  Update: {
+                    "courier_name"?: string | null,"created_at"?: string,"deliver_on"?: string,"delivered_at"?: string | null,"delivered_photo_path"?: string | null,"dispatched_at"?: string | null,"eta_from"?: string | null,"eta_to"?: string | null,"failure_reason"?: string | null,"id"?: string,"order_id"?: string,"status"?: Database["public"]['Enums']["delivery_status"],"updated_at"?: string,"vendor_id"?: string,"window_end"?: string,"window_start"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "deliveries_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "deliveries_vendor_id_fkey"
+      columns: ["vendor_id"]
+isOneToOne: false
+      referencedRelation: "vendors"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"ledger_entries": {
+                  Row: {
+                    "amount_cents": number,"created_at": string,"currency": string,"id": string,"kind": Database["public"]['Enums']["ledger_kind"],"note": string | null,"order_id": string | null,"stripe_object_id": string | null,"vendor_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_cents": number,"created_at"?: string,"currency"?: string,"id"?: string,"kind": Database["public"]['Enums']["ledger_kind"],"note"?: string | null,"order_id"?: string | null,"stripe_object_id"?: string | null,"vendor_id": string
+                  }
+                  Update: {
+                    "amount_cents"?: number,"created_at"?: string,"currency"?: string,"id"?: string,"kind"?: Database["public"]['Enums']["ledger_kind"],"note"?: string | null,"order_id"?: string | null,"stripe_object_id"?: string | null,"vendor_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "ledger_entries_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "ledger_entries_vendor_id_fkey"
+      columns: ["vendor_id"]
+isOneToOne: false
+      referencedRelation: "vendors"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"menu_items": {
                   Row: {
                     "allergens_contains": (string)[],"allergens_may_contain": (string)[],"created_at": string,"deleted_at": string | null,"description": string | null,"diets": (string)[],"id": string,"name": string,"sort_order": number,"updated_at": string,"vendor_id": string
@@ -51,6 +103,32 @@ export type Database = {
                   Relationships: [
                     {
       foreignKeyName: "menu_items_vendor_id_fkey"
+      columns: ["vendor_id"]
+isOneToOne: false
+      referencedRelation: "vendors"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"orders": {
+                  Row: {
+                    "catering_quote_id": string | null,"code": string,"commission_bps": number,"commission_cents": number,"created_at": string,"currency": string,"customer_id": string,"customer_name": string,"delivery_address": string,"delivery_city": string,"delivery_fee_cents": number,"delivery_notes": string | null,"delivery_phone": string,"id": string,"meals": number,"paid_at": string | null,"plan_id": string | null,"plan_kind": Database["public"]['Enums']["plan_kind"] | null,"plan_name": string | null,"refunded_cents": number,"starts_on": string,"status": Database["public"]['Enums']["order_status"],"stripe_checkout_session_id": string | null,"stripe_payment_intent_id": string | null,"subtotal_cents": number,"tax_cents": number,"total_cents": number,"updated_at": string,"vendor_id": string,"what_is_in_a_meal": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "catering_quote_id"?: string | null,"code"?: string,"commission_bps": number,"commission_cents": number,"created_at"?: string,"currency"?: string,"customer_id": string,"customer_name": string,"delivery_address": string,"delivery_city": string,"delivery_fee_cents": number,"delivery_notes"?: string | null,"delivery_phone": string,"id"?: string,"meals": number,"paid_at"?: string | null,"plan_id"?: string | null,"plan_kind"?: Database["public"]['Enums']["plan_kind"] | null,"plan_name"?: string | null,"refunded_cents"?: number,"starts_on": string,"status"?: Database["public"]['Enums']["order_status"],"stripe_checkout_session_id"?: string | null,"stripe_payment_intent_id"?: string | null,"subtotal_cents": number,"tax_cents"?: number,"total_cents": number,"updated_at"?: string,"vendor_id": string,"what_is_in_a_meal"?: string | null
+                  }
+                  Update: {
+                    "catering_quote_id"?: string | null,"code"?: string,"commission_bps"?: number,"commission_cents"?: number,"created_at"?: string,"currency"?: string,"customer_id"?: string,"customer_name"?: string,"delivery_address"?: string,"delivery_city"?: string,"delivery_fee_cents"?: number,"delivery_notes"?: string | null,"delivery_phone"?: string,"id"?: string,"meals"?: number,"paid_at"?: string | null,"plan_id"?: string | null,"plan_kind"?: Database["public"]['Enums']["plan_kind"] | null,"plan_name"?: string | null,"refunded_cents"?: number,"starts_on"?: string,"status"?: Database["public"]['Enums']["order_status"],"stripe_checkout_session_id"?: string | null,"stripe_payment_intent_id"?: string | null,"subtotal_cents"?: number,"tax_cents"?: number,"total_cents"?: number,"updated_at"?: string,"vendor_id"?: string,"what_is_in_a_meal"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "orders_plan_id_fkey"
+      columns: ["plan_id"]
+isOneToOne: false
+      referencedRelation: "plans"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "orders_vendor_id_fkey"
       columns: ["vendor_id"]
 isOneToOne: false
       referencedRelation: "vendors"
@@ -79,14 +157,14 @@ isOneToOne: false
                   ]
                 },"platform_settings": {
                   Row: {
-                    "default_commission_bps": number,"default_first_payout_delay_days": number,"default_new_kitchen_daily_order_limit": number | null,"default_new_kitchen_days": number,"default_payout_frequency": Database["public"]['Enums']["payout_frequency"],"default_payout_weekday": number,"default_reserve_bps": number,"id": boolean,"updated_at": string,"updated_by": string | null
+                    "change_cutoff_hours": number,"default_commission_bps": number,"default_first_payout_delay_days": number,"default_new_kitchen_daily_order_limit": number | null,"default_new_kitchen_days": number,"default_payout_frequency": Database["public"]['Enums']["payout_frequency"],"default_payout_weekday": number,"default_reserve_bps": number,"id": boolean,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "default_commission_bps"?: number,"default_first_payout_delay_days"?: number,"default_new_kitchen_daily_order_limit"?: number | null,"default_new_kitchen_days"?: number,"default_payout_frequency"?: Database["public"]['Enums']["payout_frequency"],"default_payout_weekday"?: number,"default_reserve_bps"?: number,"id"?: boolean,"updated_at"?: string,"updated_by"?: string | null
+                    "change_cutoff_hours"?: number,"default_commission_bps"?: number,"default_first_payout_delay_days"?: number,"default_new_kitchen_daily_order_limit"?: number | null,"default_new_kitchen_days"?: number,"default_payout_frequency"?: Database["public"]['Enums']["payout_frequency"],"default_payout_weekday"?: number,"default_reserve_bps"?: number,"id"?: boolean,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "default_commission_bps"?: number,"default_first_payout_delay_days"?: number,"default_new_kitchen_daily_order_limit"?: number | null,"default_new_kitchen_days"?: number,"default_payout_frequency"?: Database["public"]['Enums']["payout_frequency"],"default_payout_weekday"?: number,"default_reserve_bps"?: number,"id"?: boolean,"updated_at"?: string,"updated_by"?: string | null
+                    "change_cutoff_hours"?: number,"default_commission_bps"?: number,"default_first_payout_delay_days"?: number,"default_new_kitchen_daily_order_limit"?: number | null,"default_new_kitchen_days"?: number,"default_payout_frequency"?: Database["public"]['Enums']["payout_frequency"],"default_payout_weekday"?: number,"default_reserve_bps"?: number,"id"?: boolean,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     
@@ -371,7 +449,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "app_role": "customer"|"vendor"|"admin","document_kind": "health_permit"|"foodsafe"|"other","document_status": "pending"|"accepted"|"rejected","payout_frequency": "weekly"|"biweekly"|"monthly","plan_kind": "trial"|"weekly"|"monthly","vendor_status": "draft"|"submitted"|"approved"|"rejected"|"suspended"|"removed"
+            "app_role": "customer"|"vendor"|"admin","delivery_status": "scheduled"|"skipped"|"out_for_delivery"|"delivered"|"failed"|"cancelled","document_kind": "health_permit"|"foodsafe"|"other","document_status": "pending"|"accepted"|"rejected","ledger_kind": "charge"|"application_fee"|"refund"|"application_fee_refund"|"transfer_reversal"|"dispute"|"dispute_fee"|"adjustment"|"payout","order_status": "pending_payment"|"awaiting_kitchen"|"active"|"paused"|"completed"|"cancelled"|"declined","payout_frequency": "weekly"|"biweekly"|"monthly","plan_kind": "trial"|"weekly"|"monthly","vendor_status": "draft"|"submitted"|"approved"|"rejected"|"suspended"|"removed"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -491,7 +569,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "app_role": ["customer", "vendor", "admin"],"document_kind": ["health_permit", "foodsafe", "other"],"document_status": ["pending", "accepted", "rejected"],"payout_frequency": ["weekly", "biweekly", "monthly"],"plan_kind": ["trial", "weekly", "monthly"],"vendor_status": ["draft", "submitted", "approved", "rejected", "suspended", "removed"]
+            "app_role": ["customer", "vendor", "admin"],"delivery_status": ["scheduled", "skipped", "out_for_delivery", "delivered", "failed", "cancelled"],"document_kind": ["health_permit", "foodsafe", "other"],"document_status": ["pending", "accepted", "rejected"],"ledger_kind": ["charge", "application_fee", "refund", "application_fee_refund", "transfer_reversal", "dispute", "dispute_fee", "adjustment", "payout"],"order_status": ["pending_payment", "awaiting_kitchen", "active", "paused", "completed", "cancelled", "declined"],"payout_frequency": ["weekly", "biweekly", "monthly"],"plan_kind": ["trial", "weekly", "monthly"],"vendor_status": ["draft", "submitted", "approved", "rejected", "suspended", "removed"]
           }
         }
 } as const

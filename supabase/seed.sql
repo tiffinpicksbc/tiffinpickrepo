@@ -128,3 +128,34 @@ select m.vendor_id, (now() at time zone 'America/Vancouver')::date + n, m.id
 from public.menu_items m
 join public.vendors v on v.id = m.vendor_id and v.business_name in ('SAMPLE Surrey Home Kitchen', 'SAMPLE Burnaby Veg Tiffin')
 cross join generate_series(0, 6) as n;
+
+-- SAMPLE orders for local development: a customer with an active weekly plan from the Surrey sample kitchen,
+-- meals on its next five delivery days, and one order still waiting for the kitchen.
+insert into auth.users (id, aud, role, email, instance_id)
+values ('00000000-0000-4000-8000-00000000c001', 'authenticated', 'authenticated', 'sample-customer-1@example.invalid',
+        '00000000-0000-0000-0000-000000000000');
+
+with k as (select id from public.vendors where business_name = 'SAMPLE Surrey Home Kitchen'),
+p as (select id, name, kind, what_is_in_a_meal, meals, price_cents from public.plans
+      where name = 'SAMPLE Weekday lunch')
+insert into public.orders (code, customer_id, vendor_id, plan_id, status, plan_name, plan_kind, what_is_in_a_meal,
+  meals, customer_name, delivery_phone, delivery_city, delivery_address, delivery_notes, starts_on,
+  subtotal_cents, delivery_fee_cents, total_cents, commission_bps, commission_cents, paid_at)
+select code, '00000000-0000-4000-8000-00000000c001', k.id, p.id, status::public.order_status, p.name, p.kind,
+  p.what_is_in_a_meal, p.meals, 'SAMPLE Customer', '+16045550199', 'surrey', addr, 'SAMPLE: ring the side door',
+  (now() at time zone 'America/Vancouver')::date + 1, p.price_cents, 300 * p.meals, p.price_cents + 300 * p.meals, 1500,
+  round(p.price_cents * 0.15), now()
+from k, p, (values ('TP-SAMPLE1', 'active', 'SAMPLE 123 King George Blvd, Surrey'),
+                   ('TP-SAMPLE2', 'awaiting_kitchen', 'SAMPLE 456 Fraser Hwy, Surrey')) as o(code, status, addr);
+
+-- Meals on the next five weekdays the Surrey sample kitchen delivers (Monday to Friday).
+insert into public.deliveries (order_id, vendor_id, deliver_on, window_start, window_end)
+select o.id, o.vendor_id, d::date, '11:30', '13:30'
+from public.orders o,
+  lateral (select d from generate_series(o.starts_on, o.starts_on + 13, interval '1 day') d
+           where extract(isodow from d) between 1 and 5 order by d limit o.meals) days
+where o.code in ('TP-SAMPLE1', 'TP-SAMPLE2');
+
+insert into public.ledger_entries (vendor_id, order_id, kind, amount_cents, stripe_object_id, note)
+select vendor_id, id, 'charge', total_cents, 'ch_sample_' || code, 'SAMPLE' from public.orders
+where code in ('TP-SAMPLE1', 'TP-SAMPLE2');
