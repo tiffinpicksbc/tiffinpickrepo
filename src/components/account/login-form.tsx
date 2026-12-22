@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { EmailCodeForm } from "@/components/forms/email-code-form";
 import { FormMessage } from "@/components/forms/form-parts";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
@@ -9,12 +10,8 @@ import { sendCustomerMagicLink } from "@/server/actions/account-auth";
 
 export function CustomerLoginForm({ next }: { next: string }) {
   const [state, action, pending] = useActionState(sendCustomerMagicLink, initialFormState);
-  if (state.status === "success") {
-    return (
-      <p role="status" className="rounded-xl bg-brand-soft p-4">
-        Check your inbox: we&apos;ve sent you a sign-in link. It works once and expires in an hour.
-      </p>
-    );
+  if (state.status === "success" && typeof state.values?.email === "string") {
+    return <EmailCodeForm email={state.values.email} next={next} />;
   }
   return (
     <form action={action} noValidate className="space-y-4">
@@ -34,7 +31,7 @@ export function CustomerLoginForm({ next }: { next: string }) {
         )}
       </Field>
       <Button type="submit" disabled={pending} className="w-full sm:w-auto">
-        {pending ? "Sending…" : "Email me a sign-in link"}
+        {pending ? "Sending…" : "Email me a sign-in link and code"}
       </Button>
     </form>
   );

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { expectAccessible, resetRateLimits, signInWithLink, sql } from "./support";
+import { expectAccessible, resetRateLimits, service, signInWithLink, sql } from "./support";
 
 test.beforeEach(resetRateLimits);
 
@@ -123,4 +123,22 @@ test("customers skip a meal, pause and resume, then cancel with a refund", async
   ).toBeVisible();
   await expect(page.getByText("Cancelled", { exact: true }).first()).toBeVisible();
   await expect(page.getByRole("button", { name: /^Skip / })).toHaveCount(0);
+});
+
+test("customers can sign in with the code from the email instead of the link", async ({ page }) => {
+  const email = `code-${Date.now()}@example.invalid`;
+  await page.goto("/account/login");
+  await page.getByLabel("Email").fill(email);
+  await page.getByRole("button", { name: "Email me a sign-in link and code" }).click();
+  await expect(page.getByText(/We've emailed .* a sign-in link and a code/)).toBeVisible();
+  await page.getByLabel("Code from the email").fill("000000");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByText(/That code didn't work/)).toBeVisible();
+  // The newest code for this address (the test reads it the way the email would show it).
+  const { data, error } = await service().auth.admin.generateLink({ type: "magiclink", email });
+  if (error) throw error;
+  await page.getByLabel("Code from the email").fill(data.properties.email_otp);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "My orders" })).toBeVisible();
+  await expectAccessible(page);
 });

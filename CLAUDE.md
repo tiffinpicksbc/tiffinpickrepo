@@ -73,7 +73,10 @@ pnpm exec supabase migration new <name>
 
 - `src/app/(marketing)/`: landing, `/vendors` (kitchens), `/privacy`, `/terms`. `src/app/admin/`: dashboard,
   login, CSV export routes. `src/app/auth/confirm`: magic-link callback. `src/proxy.ts`: refreshes the
-  auth session on `/admin` and `/auth`.
+  auth session on every page when an auth cookie is present (visitors without one skip the call), so people stay
+  signed in. Sign-in emails carry a link and a code; the login forms then ask for the code
+  (`verifyEmailCode`, `src/server/actions/email-code.ts`, `verifyOtp` type `email`), so a code read on a phone works on
+  a laptop. The hosted Supabase "Magic Link" email template must include `{{ .Token }}`.
 - `src/app/(marketing)/tiffin/`: `/tiffin` lists every service city; `/tiffin/<city>` (one per city in
   `CITIES`, in the sitemap) is a search landing page with the waitlist form, city pre-selected. City pages are
   indexed, so they never show sample kitchens; they link to the demo instead.
@@ -311,7 +314,9 @@ pnpm exec supabase migration new <name>
   kitchen but `live_kitchens()` and `city_coverage()` leave it out (no browse, compare, city pages, sitemap); its page
   works by link only, is `noindex` and says it is a test kitchen instead of "permit checked". `/admin/testing` shows
   what blocks testing (Stripe keys, an open city, a live test kitchen), the admin's two `+kitchen` / `+customer`
-  email aliases and the steps. Payments stay in Stripe test mode. A test kitchen still matches real catering requests
+  email aliases and the steps. Payments stay in Stripe test mode. Testers (`is_tester()`, `20270127000000`: admins
+  and accounts whose email is an admin's email plus a `+tag`) also see test kitchens in browse
+  (`live_test_kitchens()`, read with their session by `testKitchensForMe()`). A test kitchen still matches real catering requests
   in its cities, so turn it off (or make it real) before launch.
 - City switches (`20270105000000_city_switches`): ordering opens one city at a time. `service_cities` has one row
   per service city (kept in step with `CITIES` by a database test), all closed to start; admins switch them at

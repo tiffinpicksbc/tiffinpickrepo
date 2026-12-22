@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { EmailCodeForm } from "@/components/forms/email-code-form";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
 import { sendAdminMagicLink } from "@/server/actions/admin-auth";
@@ -9,12 +10,8 @@ import { initialFormState } from "@/server/actions/form-state";
 export function LoginForm() {
   const [state, action, pending] = useActionState(sendAdminMagicLink, initialFormState);
 
-  if (state.status === "success") {
-    return (
-      <p role="status" className="rounded-xl bg-surface p-4">
-        If that email belongs to an admin, a sign-in link is on its way. Check your inbox.
-      </p>
-    );
+  if (state.status === "success" && typeof state.values?.email === "string") {
+    return <EmailCodeForm email={state.values.email} next={"/admin"} />;
   }
 
   return (
@@ -38,7 +35,7 @@ export function LoginForm() {
         )}
       </Field>
       <Button type="submit" disabled={pending}>
-        {pending ? "Sending…" : "Email me a sign-in link"}
+        {pending ? "Sending…" : "Email me a sign-in link and code"}
       </Button>
     </form>
   );

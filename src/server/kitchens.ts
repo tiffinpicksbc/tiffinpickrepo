@@ -4,6 +4,7 @@ import type { Database } from "@/lib/database.types";
 import { kitchenPageSchema, type KitchenPage, type LiveKitchen } from "@/lib/marketplace/listing";
 import { serverEnv } from "@/server/env";
 import { logError } from "@/lib/log";
+import { createSessionClient } from "@/server/supabase/session";
 
 // Public reads of listed kitchens. Uses the publishable key with no session, so it can only call the
 // browse functions the database grants to everyone.
@@ -17,6 +18,24 @@ export async function liveKitchens(): Promise<LiveKitchen[]> {
   const { data, error } = await publicClient().rpc("live_kitchens");
   if (error) {
     logError("live_kitchens failed", { code: error.code, message: error.message });
+    return [];
+  }
+  return data as LiveKitchen[];
+}
+
+/**
+ * Test kitchens, for testers only (admins and their +tag email aliases). Reads the visitor's session, so call it
+ * only where a signed-in page is fine; everyone else gets an empty list.
+ */
+export async function testKitchensForMe(): Promise<LiveKitchen[]> {
+  const supabase = await createSessionClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return [];
+  const { data, error } = await supabase.rpc("live_test_kitchens");
+  if (error) {
+    logError("live_test_kitchens failed", { code: error.code });
     return [];
   }
   return data as LiveKitchen[];

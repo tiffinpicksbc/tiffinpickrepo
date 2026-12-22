@@ -27,7 +27,7 @@ export async function sendKitchenMagicLink(_prev: FormState, form: FormData): Pr
     logError("kitchen magic link failed", { code: error.code, status: error.status });
     return { status: "error", message: "We could not send the email. Please try again in a few minutes." };
   }
-  return { status: "success" };
+  return { status: "success", values: { email: parsed.data.email } };
 }
 
 export async function signOutKitchen() {

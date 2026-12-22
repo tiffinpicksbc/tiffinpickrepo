@@ -40,8 +40,20 @@ test("an admin marks a test kitchen: hidden from browse, labelled on its own pag
     ).toBeVisible();
     await expectAccessible(page);
 
-    await page.goto("/kitchens");
-    await expect(page.getByText(name)).toHaveCount(0);
+    // The admin's +customer alias is a tester and sees it in browse; a stranger doesn't.
+    const tester = await browser.newContext();
+    const testerPage = await tester.newPage();
+    await signInWithLink(testerPage, { next: "/account", email: `${local}+customer@${domain}` });
+    await testerPage.goto("/kitchens");
+    await expect(testerPage.getByRole("heading", { level: 3, name })).toBeVisible();
+    await tester.close();
+    const stranger = await browser.newContext();
+    const strangerPage = await stranger.newPage();
+    await signInWithLink(strangerPage, { next: "/account" });
+    await strangerPage.goto("/kitchens");
+    await expect(strangerPage.getByText(name)).toHaveCount(0);
+    await stranger.close();
+
     await page.goto(`/kitchens/${slug}`);
     await expect(page.getByText("This is a test kitchen for trying Tiffin Picks.")).toBeVisible();
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);

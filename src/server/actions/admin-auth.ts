@@ -23,7 +23,7 @@ export async function sendAdminMagicLink(_prev: FormState, form: FormData): Prom
     options: { shouldCreateUser: false, emailRedirectTo: `${site.url}/auth/confirm?next=/admin` },
   });
   // Same reply either way, so this form cannot be used to discover admin emails.
-  return { status: "success" };
+  return { status: "success", values: { email: parsed.data.email } };
 }
 
 export async function signOut() {
