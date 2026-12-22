@@ -501,6 +501,9 @@ isOneToOne: false
 "accept_vendor_agreement":
 { Args: { "p_version": string }; Returns: undefined
                            },
+"admin_metrics":
+{ Args: { "p_from": string,"p_to": string }; Returns: Json
+                           },
 "all_allergens":
 { Args: { "p_values": (string)[] }; Returns: boolean
                            },
@@ -525,6 +528,11 @@ isOneToOne: false
                            },
 "checkout_preview":
 { Args: { "p_plan": string,"p_starts_on": string }; Returns: Json
+                           },
+"city_coverage":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "city": string,"kitchens": number,"orders_30_days": number,"orders_open": boolean,"waiting": number
+            }[]
                            },
 "city_orders_open":
 { Args: { "p_city": string }; Returns: boolean
@@ -586,6 +594,11 @@ isOneToOne: false
                            },
 "job_health_counts":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"kitchen_health":
+{ Args: { "p_from": string,"p_to": string }; Returns: {
+              "business_name": string,"complaints": number,"listed": boolean,"meals_delivered": number,"meals_failed": number,"meals_on_time": number,"orders": number,"rating": number,"refunds_cents": number,"reviews": number,"vendor_id": string
+            }[]
                            },
 "kitchen_ratings":
 { Args: Record<PropertyKey, never>; Returns: {
