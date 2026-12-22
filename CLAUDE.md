@@ -207,6 +207,17 @@ pnpm exec supabase migration new <name>
   `pnpm test:e2e`): `/`, `/kitchens` and the SAMPLE Surrey kitchen page on a Pixel 7 with slow 4G and a 4x slower
   CPU, measured on the built Worker: LCP ≤ 2.5 s, CLS ≤ 0.1, total blocking time ≤ 400 ms, JavaScript ≤ 800 KB.
   Tighten budgets as the site gets faster; never loosen one to make a change pass without the founder.
+- Kitchen orders (milestone 5, `20270107000000_kitchen_orders`, `/kitchen/orders`): new paid orders
+  (`awaiting_kitchen`) with what the kitchen earns (total less `commission_cents`), then active, paused and past
+  orders, and how full the next 14 days are (meals against `vendors.daily_capacity`, orders against the new-kitchen
+  daily limit from `vendor_terms()`; checkout's `schedule_meals()` enforces both). `accept_order()` → `active` (approved
+  kitchens only). `decline_order(reason)` → `declined`, scheduled meals `cancelled`, `decline_refund_status`
+  `pending` (or `not_needed` without a Stripe payment); declining again changes nothing. The server then refunds in
+  full (`server/kitchen/decline-refund.ts`: `reverse_transfer`, `refund_application_fee`, idempotency key
+  `decline-<orderId>`, an already-refunded charge is recorded rather than refunded) and records it with
+  `record_decline_refund()` (service role) → `requested`. A pending refund can be retried from the past orders list;
+  the ledger entry comes from Stripe's `charge.refunded` webhook, never from here.
+  The migration also holds the dispatch functions and the `delivery-photos` bucket used by the delivery list.
 - Admin flow: `requireAdmin()` decides what to render. Reads go through RLS (`is_admin()`). Exports are
   logged in `audit_log`.
 

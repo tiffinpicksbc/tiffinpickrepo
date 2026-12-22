@@ -1,0 +1,265 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+import { OrderDecision, RetryRefund } from "@/components/kitchen/order-forms";
+import { KitchenSubpage, Panel } from "@/components/kitchen/subpage";
+import { shortCityLabel } from "@/lib/constants/cities";
+import {
+  COUNTED_DELIVERY,
+  dayLoads,
+  kitchenEarnsCents,
+  shortDate,
+  type DayLoad,
+} from "@/lib/marketplace/kitchen-orders";
+import { formatCents, isoWeekday } from "@/lib/validation/menu";
+import { todayInVancouver } from "@/lib/validation/kitchen";
+import { requireMyKitchen } from "@/server/kitchen/auth";
+
+export const metadata: Metadata = { title: "Orders" };
+
+export default function OrdersPage() {
+  return (
+    <Suspense fallback={<p>Loading…</p>}>
+      <Orders />
+    </Suspense>
+  );
+}
+
+const CAPACITY_DAYS = 14;
+const OPEN = ["awaiting_kitchen", "active", "paused"];
+
+async function Orders() {
+  const { supabase, kitchen } = await requireMyKitchen();
+  const today = todayInVancouver();
+
+  const [{ data: orderRows }, { data: deliveryRows }, { data: termsRows }, { data: dayRows }] =
+    await Promise.all([
+      supabase
+        .from("orders")
+        .select(
+          "id, code, status, plan_name, meals, starts_on, customer_name, delivery_city, delivery_address, delivery_notes, total_cents, commission_cents, refunded_cents, decline_reason, decline_refund_status, created_at",
+        )
+        .eq("vendor_id", kitchen.id)
+        .order("created_at", { ascending: false })
+        .limit(200),
+      supabase
+        .from("deliveries")
+        .select("order_id, deliver_on, status")
+        .eq("vendor_id", kitchen.id)
+        .order("deliver_on"),
+      supabase.rpc("vendor_terms", { p_vendor: kitchen.id }),
+      supabase.from("vendor_delivery_days").select("weekday").eq("vendor_id", kitchen.id),
+    ]);
+  const orders = orderRows ?? [];
+  const deliveries = deliveryRows ?? [];
+  const terms = termsRows?.[0];
+
+  const openIds = new Set(orders.filter((o) => OPEN.includes(o.status)).map((o) => o.id));
+  const counted = deliveries.filter(
+    (d) => openIds.has(d.order_id) && (COUNTED_DELIVERY as readonly string[]).includes(d.status),
+  );
+  const deliveryWeekdays = new Set((dayRows ?? []).map((d) => d.weekday));
+  const loads = dayLoads({
+    from: today,
+    days: CAPACITY_DAYS,
+    deliveries: counted,
+    capacity: kitchen.daily_capacity,
+    orderLimit: terms?.new_kitchen_daily_order_limit ?? null,
+    newKitchenUntil: terms?.new_kitchen_until ?? null,
+  }).filter((l) => l.meals > 0 || deliveryWeekdays.has(isoWeekday(l.date)));
+
+  const progress = (orderId: string) => {
+    const mine = deliveries.filter((d) => d.order_id === orderId);
+    const delivered = mine.filter((d) => d.status === "delivered").length;
+    const next = mine.find((d) => d.status === "scheduled" && d.deliver_on >= today);
+    return { delivered, next: next?.deliver_on };
+  };
+
+  const waiting = orders.filter((o) => o.status === "awaiting_kitchen");
+  const current = orders.filter((o) => o.status === "active" || o.status === "paused");
+  const past = orders.filter((o) => !OPEN.includes(o.status)).slice(0, 30);
+
+  return (
+    <KitchenSubpage
+      title="Orders"
+      intro="Accept or decline new orders, and see how full the coming days are. Customers have already paid."
+    >
+      <Panel id="capacity-heading" title="How full the coming days are">
+        <Capacity loads={loads} />
+      </Panel>
+
+      <Panel id="new-heading" title={`New orders (${waiting.length})`}>
+        {waiting.length === 0 ? (
+          <p className="text-muted">No new orders. We&apos;ll email you when one comes in.</p>
+        ) : (
+          <ul className="divide-y divide-line">
+            {waiting.map((o) => (
+              <li key={o.id} className="space-y-4 py-5 first:pt-0 last:pb-0">
+                <OrderSummary order={o} />
+                <OrderDecision orderId={o.id} code={o.code} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
+
+      <Panel id="current-heading" title={`Active orders (${current.length})`}>
+        {current.length === 0 ? (
+          <p className="text-muted">No active orders yet.</p>
+        ) : (
+          <ul className="divide-y divide-line">
+            {current.map((o) => {
+              const p = progress(o.id);
+              return (
+                <li key={o.id} className="py-5 first:pt-0 last:pb-0">
+                  <OrderSummary order={o} />
+                  <p className="mt-2 text-sm">
+                    {o.status === "paused" && <strong>Paused by the customer. </strong>}
+                    {p.delivered} of {o.meals} delivered
+                    {p.next && <>, next on {shortDate(p.next)}</>}.
+                  </p>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Panel>
+
+      <Panel id="past-heading" title="Past orders">
+        {past.length === 0 ? (
+          <p className="text-muted">Completed, cancelled and declined orders show here.</p>
+        ) : (
+          <ul className="divide-y divide-line">
+            {past.map((o) => (
+              <li key={o.id} className="space-y-2 py-5 first:pt-0 last:pb-0">
+                <OrderSummary order={o} />
+                {o.status === "declined" && (
+                  <p className="text-sm">
+                    You declined: {o.decline_reason}.{" "}
+                    {o.decline_refund_status === "pending"
+                      ? "The refund has not gone through yet."
+                      : o.decline_refund_status === "requested"
+                        ? "Refunded in full."
+                        : "No payment was taken."}
+                  </p>
+                )}
+                {o.status === "declined" && o.decline_refund_status === "pending" && (
+                  <RetryRefund orderId={o.id} />
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
+    </KitchenSubpage>
+  );
+}
+
+const STATUS_LABELS: Record<string, string> = {
+  awaiting_kitchen: "New",
+  active: "Active",
+  paused: "Paused",
+  completed: "Completed",
+  cancelled: "Cancelled",
+  declined: "Declined",
+};
+
+type OrderRow = {
+  code: string;
+  status: string;
+  plan_name: string | null;
+  meals: number;
+  starts_on: string;
+  customer_name: string;
+  delivery_city: string;
+  delivery_address: string;
+  delivery_notes: string | null;
+  total_cents: number;
+  commission_cents: number;
+  refunded_cents: number;
+};
+
+function OrderSummary({ order: o }: { order: OrderRow }) {
+  return (
+    <div>
+      <p className="flex flex-wrap items-baseline justify-between gap-2">
+        <span className="font-semibold">
+          {o.code} · {o.customer_name}
+        </span>
+        <span className="text-sm font-semibold text-muted">{STATUS_LABELS[o.status] ?? o.status}</span>
+      </p>
+      <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+        <dt className="text-muted">Plan</dt>
+        <dd>
+          {o.plan_name ?? "Catering"} · {o.meals} {o.meals === 1 ? "meal" : "meals"}
+        </dd>
+        <dt className="text-muted">Starts</dt>
+        <dd>{shortDate(o.starts_on)}</dd>
+        <dt className="text-muted">Delivery area</dt>
+        <dd>{shortCityLabel(o.delivery_city)}</dd>
+        {o.delivery_notes && (
+          <>
+            <dt className="text-muted">Notes</dt>
+            <dd className="break-words">{o.delivery_notes}</dd>
+          </>
+        )}
+        <dt className="text-muted">Total paid</dt>
+        <dd>
+          {formatCents(o.total_cents)}
+          {o.refunded_cents > 0 && <> ({formatCents(o.refunded_cents)} refunded)</>}
+        </dd>
+        <dt className="text-muted">You earn</dt>
+        <dd className="font-semibold">
+          {formatCents(kitchenEarnsCents(o))}{" "}
+          <span className="font-normal text-muted">after {formatCents(o.commission_cents)} commission</span>
+        </dd>
+      </dl>
+    </div>
+  );
+}
+
+function Capacity({ loads }: { loads: DayLoad[] }) {
+  if (loads.length === 0) {
+    return (
+      <p className="text-muted">
+        Set your delivery days on the{" "}
+        <Link href="/kitchen/delivery" className="font-semibold text-brand underline">
+          delivery page
+        </Link>{" "}
+        to see how full each day is.
+      </p>
+    );
+  }
+  const capacity = loads[0].capacity;
+  return (
+    <>
+      <p className="mb-3 text-sm text-muted">
+        {capacity === null ? "You have no daily limit set." : `Your limit is ${capacity} meals a day.`}
+        {loads.some((l) => l.orderLimit !== null) &&
+          ` As a new kitchen you take up to ${loads.find((l) => l.orderLimit !== null)!.orderLimit} orders a day.`}{" "}
+        Change it on the{" "}
+        <Link href="/kitchen/delivery" className="font-semibold text-brand underline">
+          delivery page
+        </Link>
+        .
+      </p>
+      <ul className="divide-y divide-line">
+        {loads.map((l) => (
+          <li
+            key={l.date}
+            className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 py-2 text-sm"
+          >
+            <span className="font-semibold">{shortDate(l.date)}</span>
+            <span>
+              {l.meals}
+              {l.capacity !== null && ` of ${l.capacity}`}{" "}
+              {l.meals === 1 && l.capacity === null ? "meal" : "meals"}
+              {l.orderLimit !== null && ` · ${l.orders} of ${l.orderLimit} orders`}
+              {l.full && <strong className="ml-2 text-danger">Full</strong>}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
