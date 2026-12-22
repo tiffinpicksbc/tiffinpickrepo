@@ -47,7 +47,9 @@ async function Earnings() {
       .from("ledger_entries")
       .select("id, kind, amount_cents, note, created_at")
       .eq("vendor_id", kitchen.id)
+      // A payment and its commission are written together with one timestamp; id keeps their order fixed.
       .order("created_at", { ascending: false })
+      .order("id")
       .limit(100),
   ]);
   const p = payable?.[0];

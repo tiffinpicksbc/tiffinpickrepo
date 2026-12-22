@@ -16,7 +16,10 @@ export async function exportCsv(table: "waitlist_students" | "waitlist_vendors",
       .from(table)
       .select(columns.join(","))
       .is("deleted_at", null)
+      // id breaks ties: rows created together share a timestamp, and paging needs one fixed order so no row is
+      // skipped or repeated at a page boundary.
       .order("created_at")
+      .order("id")
       .range(from, from + PAGE - 1);
     if (error) return new Response("Export failed", { status: 500 });
     rows.push(...(data as unknown as Record<string, unknown>[]));
