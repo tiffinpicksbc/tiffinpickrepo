@@ -297,3 +297,364 @@ body {
     opacity: 0;
   }
 }
+
+/* Landing hero: someone orders, the kitchen cooks, its car delivers (components/landing/hero-delivery.tsx).
+   One 12-second loop. Car positions are viewBox units; the wheels turn 7.64° per unit travelled (radius 7.5,
+   drawn at 0.9 scale), so they never slip. Reduced motion shows the last frame, still. */
+.hd * {
+  animation-duration: 12s;
+  animation-iteration-count: infinite;
+  animation-timing-function: linear;
+}
+.hd-label {
+  font: 600 11px var(--font-sans);
+  fill: var(--color-ink);
+}
+.hd-phone-title {
+  font: 700 11px var(--font-sans);
+  fill: var(--color-ink);
+}
+.hd-phone-small {
+  font: 500 10px var(--font-sans);
+  fill: var(--color-muted);
+}
+.hd-phone-btn {
+  font: 700 11px var(--font-sans);
+  fill: #fff;
+}
+.hd-tap {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation-name: hd-tap;
+}
+.hd-btn-order {
+  animation-name: hd-btn-order;
+}
+.hd-btn-ordered {
+  opacity: 0;
+  animation-name: hd-btn-ordered;
+}
+.hd-btn-delivered {
+  opacity: 0;
+  animation-name: hd-btn-delivered;
+}
+.hd-signal {
+  opacity: 0;
+  animation-name: hd-signal;
+  animation-timing-function: ease-in-out;
+}
+.hd-window {
+  animation-name: hd-window;
+}
+.hd-steam {
+  opacity: 0;
+  animation-name: hd-steam;
+}
+.hd-van {
+  transform: translateX(-130px);
+  animation-name: hd-van;
+}
+.hd-wheel {
+  animation-name: hd-wheel;
+}
+.hd-tiffin-load {
+  opacity: 0;
+  animation-name: hd-tiffin-load;
+}
+.hd-tiffin-drop {
+  opacity: 0;
+  animation-name: hd-tiffin-drop;
+}
+.hd-door {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation-name: hd-door;
+}
+.hd-knob {
+  animation-name: hd-knob;
+}
+.hd-person {
+  opacity: 0;
+  animation-name: hd-person;
+}
+
+@keyframes hd-tap {
+  0%,
+  4% {
+    opacity: 0;
+    transform: scale(1.8);
+  }
+  6% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  9%,
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+@keyframes hd-btn-order {
+  0%,
+  7.9% {
+    opacity: 1;
+  }
+  8%,
+  95.9% {
+    opacity: 0;
+  }
+  96%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes hd-btn-ordered {
+  0%,
+  7.9% {
+    opacity: 0;
+  }
+  8%,
+  73.9% {
+    opacity: 1;
+  }
+  74%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes hd-btn-delivered {
+  0%,
+  73.9% {
+    opacity: 0;
+  }
+  74%,
+  95.9% {
+    opacity: 1;
+  }
+  96%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes hd-signal {
+  0%,
+  8% {
+    opacity: 0;
+    transform: translate(400px, 110px);
+  }
+  9% {
+    opacity: 1;
+    transform: translate(400px, 110px);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(55px, 196px);
+  }
+  22%,
+  100% {
+    opacity: 0;
+    transform: translate(55px, 196px);
+  }
+}
+@keyframes hd-window {
+  0%,
+  20% {
+    fill: #f6f5f2;
+  }
+  22%,
+  92% {
+    fill: #ffd08a;
+  }
+  96%,
+  100% {
+    fill: #f6f5f2;
+  }
+}
+@keyframes hd-steam {
+  0%,
+  21% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  26% {
+    opacity: 0.9;
+    transform: translateY(0);
+  }
+  32% {
+    opacity: 0.5;
+    transform: translateY(-4px);
+  }
+  36% {
+    opacity: 0.9;
+    transform: translateY(0);
+  }
+  42%,
+  100% {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+@keyframes hd-van {
+  0%,
+  28% {
+    transform: translateX(-130px);
+    animation-timing-function: cubic-bezier(0.24, 0.62, 0.3, 1);
+  }
+  38%,
+  48% {
+    transform: translateX(112px);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.35, 1);
+  }
+  64%,
+  80% {
+    transform: translateX(240px);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.74, 0.52);
+  }
+  92%,
+  100% {
+    transform: translateX(520px);
+  }
+}
+@keyframes hd-wheel {
+  0%,
+  28% {
+    transform: rotate(0deg);
+    animation-timing-function: cubic-bezier(0.24, 0.62, 0.3, 1);
+  }
+  38%,
+  48% {
+    transform: rotate(2060deg);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.35, 1);
+  }
+  64%,
+  80% {
+    transform: rotate(3230deg);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.74, 0.52);
+  }
+  92%,
+  100% {
+    transform: rotate(5522deg);
+  }
+}
+@keyframes hd-tiffin-load {
+  0%,
+  33% {
+    opacity: 0;
+    transform: translate(0, 6px);
+  }
+  36%,
+  41% {
+    opacity: 1;
+    transform: translate(0, 0);
+  }
+  44% {
+    opacity: 1;
+    transform: translate(22px, -14px);
+  }
+  47% {
+    opacity: 1;
+    transform: translate(44px, -6px);
+  }
+  47.1%,
+  100% {
+    opacity: 0;
+    transform: translate(44px, -6px);
+  }
+}
+@keyframes hd-tiffin-drop {
+  0%,
+  64.9% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+  65%,
+  66% {
+    opacity: 1;
+    transform: translate(0, 0);
+  }
+  69% {
+    opacity: 1;
+    transform: translate(44px, -16px);
+  }
+  72%,
+  94% {
+    opacity: 1;
+    transform: translate(88px, 0);
+  }
+  96%,
+  100% {
+    opacity: 0;
+    transform: translate(88px, 0);
+  }
+}
+@keyframes hd-door {
+  0%,
+  73% {
+    transform: scaleX(1);
+  }
+  77%,
+  92% {
+    transform: scaleX(0.15);
+  }
+  95%,
+  100% {
+    transform: scaleX(1);
+  }
+}
+@keyframes hd-knob {
+  0%,
+  73% {
+    opacity: 1;
+  }
+  74%,
+  94% {
+    opacity: 0;
+  }
+  95%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes hd-person {
+  0%,
+  75% {
+    opacity: 0;
+  }
+  78%,
+  92% {
+    opacity: 1;
+  }
+  94%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hd * {
+    animation: none !important;
+  }
+  .hd-van {
+    transform: translateX(240px);
+  }
+  .hd-tiffin-drop {
+    opacity: 1;
+    transform: translate(88px, 0);
+  }
+  .hd-door {
+    transform: scaleX(0.15);
+  }
+  .hd-knob,
+  .hd-btn-order,
+  .hd-btn-ordered {
+    opacity: 0;
+  }
+  .hd-person,
+  .hd-btn-delivered {
+    opacity: 1;
+  }
+  .hd-window {
+    fill: #ffd08a;
+  }
+}
