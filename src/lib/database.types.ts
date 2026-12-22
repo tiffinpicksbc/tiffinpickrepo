@@ -321,14 +321,14 @@ isOneToOne: false
                   ]
                 },"platform_settings": {
                   Row: {
-                    "catering_min_days_ahead": number,"change_cutoff_hours": number,"checkout_hold_minutes": number,"default_catering_cancel_hours": number,"default_commission_bps": number,"default_first_payout_delay_days": number,"default_new_kitchen_daily_order_limit": number | null,"default_new_kitchen_days": number,"default_payout_frequency": Database["public"]['Enums']["payout_frequency"],"default_payout_weekday": number,"default_reserve_bps": number,"id": boolean,"updated_at": string,"updated_by": string | null
+                    "catering_min_days_ahead": number,"change_cutoff_hours": number,"checkout_hold_minutes": number,"default_catering_cancel_hours": number,"default_commission_bps": number,"default_first_payout_delay_days": number,"default_new_kitchen_daily_order_limit": number | null,"default_new_kitchen_days": number,"default_payout_frequency": Database["public"]['Enums']["payout_frequency"],"default_payout_weekday": number,"default_reserve_bps": number,"id": boolean,"leaving_notice_days": number,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "catering_min_days_ahead"?: number,"change_cutoff_hours"?: number,"checkout_hold_minutes"?: number,"default_catering_cancel_hours"?: number,"default_commission_bps"?: number,"default_first_payout_delay_days"?: number,"default_new_kitchen_daily_order_limit"?: number | null,"default_new_kitchen_days"?: number,"default_payout_frequency"?: Database["public"]['Enums']["payout_frequency"],"default_payout_weekday"?: number,"default_reserve_bps"?: number,"id"?: boolean,"updated_at"?: string,"updated_by"?: string | null
+                    "catering_min_days_ahead"?: number,"change_cutoff_hours"?: number,"checkout_hold_minutes"?: number,"default_catering_cancel_hours"?: number,"default_commission_bps"?: number,"default_first_payout_delay_days"?: number,"default_new_kitchen_daily_order_limit"?: number | null,"default_new_kitchen_days"?: number,"default_payout_frequency"?: Database["public"]['Enums']["payout_frequency"],"default_payout_weekday"?: number,"default_reserve_bps"?: number,"id"?: boolean,"leaving_notice_days"?: number,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "catering_min_days_ahead"?: number,"change_cutoff_hours"?: number,"checkout_hold_minutes"?: number,"default_catering_cancel_hours"?: number,"default_commission_bps"?: number,"default_first_payout_delay_days"?: number,"default_new_kitchen_daily_order_limit"?: number | null,"default_new_kitchen_days"?: number,"default_payout_frequency"?: Database["public"]['Enums']["payout_frequency"],"default_payout_weekday"?: number,"default_reserve_bps"?: number,"id"?: boolean,"updated_at"?: string,"updated_by"?: string | null
+                    "catering_min_days_ahead"?: number,"change_cutoff_hours"?: number,"checkout_hold_minutes"?: number,"default_catering_cancel_hours"?: number,"default_commission_bps"?: number,"default_first_payout_delay_days"?: number,"default_new_kitchen_daily_order_limit"?: number | null,"default_new_kitchen_days"?: number,"default_payout_frequency"?: Database["public"]['Enums']["payout_frequency"],"default_payout_weekday"?: number,"default_reserve_bps"?: number,"id"?: boolean,"leaving_notice_days"?: number,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     
@@ -627,6 +627,9 @@ isOneToOne: false
                            },
 "accept_vendor_agreement":
 { Args: { "p_version": string }; Returns: undefined
+                           },
+"admin_cancel_kitchen_leaving":
+{ Args: { "p_vendor": string }; Returns: undefined
                            },
 "admin_metrics":
 { Args: { "p_from": string,"p_to": string }; Returns: Json

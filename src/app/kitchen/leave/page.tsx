@@ -69,7 +69,7 @@ async function Leave({ searchParams }: { searchParams: SearchParams }) {
               .
             </li>
             <li>
-              To come back or change your last day, email{" "}
+              To stay after all or change your last day, email{" "}
               <a href="mailto:hello@tiffinpicks.ca" className="font-semibold text-brand underline">
                 hello@tiffinpicks.ca
               </a>
@@ -103,15 +103,19 @@ async function Leave({ searchParams }: { searchParams: SearchParams }) {
     .map((d) => d.deliver_on)
     .sort()
     .at(-1);
+  const { data: settings } = await db.from("platform_settings").select("leaving_notice_days").single();
+  const notice = settings?.leaving_notice_days ?? 7;
   const now = today();
+  const minDay = addDays(now, notice);
   const maxDay = addDays(now, MAX_NOTICE_DAYS);
-  const suggested = lastScheduled ? (lastScheduled > maxDay ? maxDay : lastScheduled) : now;
+  const suggested =
+    lastScheduled && lastScheduled > minDay ? (lastScheduled > maxDay ? maxDay : lastScheduled) : minDay;
   const orders = open?.length ?? 0;
 
   return (
     <KitchenSubpage
       title="Leave Tiffin Picks"
-      intro="If you're stopping, pick your last delivery day. We'll stop showing your kitchen at once and tell your customers."
+      intro="If you're stopping, pick your last delivery day, at least a week from today. We'll stop showing your kitchen at once and tell your customers."
     >
       <Panel id="before-heading" title="Before you go">
         <ul className="list-disc space-y-2 pl-5">
@@ -134,7 +138,7 @@ async function Leave({ searchParams }: { searchParams: SearchParams }) {
         </ul>
       </Panel>
       <Panel id="leave-heading" title="When you stop">
-        <LeaveForm today={now} maxDay={maxDay} suggested={suggested} />
+        <LeaveForm minDay={minDay} maxDay={maxDay} suggested={suggested} notice={notice} />
       </Panel>
     </KitchenSubpage>
   );

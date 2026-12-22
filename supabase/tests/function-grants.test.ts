@@ -49,6 +49,7 @@ it("signed-in users can call only these privileged functions, each of which chec
     "accept_catering_quote",
     "accept_order",
     "accept_vendor_agreement",
+    "admin_cancel_kitchen_leaving",
     "admin_metrics",
     "answer_issue",
     "approve_payout",

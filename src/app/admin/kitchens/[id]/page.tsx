@@ -9,7 +9,9 @@ import { shortCityLabel } from "@/lib/constants/cities";
 import { healthAuthorityFor } from "@/lib/constants/health-authorities";
 import { vendorStatusLabel } from "@/lib/marketplace/vendor-status";
 import { documentKindLabel } from "@/lib/validation/kitchen";
+import { Button } from "@/components/ui/button";
 import { requireAdmin } from "@/server/admin/auth";
+import { cancelKitchenLeaving } from "@/server/actions/admin-kitchens";
 
 export const metadata: Metadata = { title: "Review kitchen" };
 
@@ -61,6 +63,18 @@ async function Review({ params }: { params: Params }) {
             Leaving Tiffin Picks: last delivery day {k.leaving_on}, asked on{" "}
             {k.leaving_requested_at?.slice(0, 10)}.{k.leaving_reason && <> Reason: {k.leaving_reason}</>}
           </p>
+        )}
+        {k.leaving_on && (
+          <form action={cancelKitchenLeaving} className="mt-2">
+            <input type="hidden" name="vendorId" value={k.id} />
+            <Button type="submit" variant="secondary">
+              Undo leaving
+            </Button>
+            <p className="mt-1 text-sm text-muted">
+              Lists the kitchen again and emails the owner. Meals already cancelled and refunded stay
+              cancelled.
+            </p>
+          </form>
         )}
       </div>
 

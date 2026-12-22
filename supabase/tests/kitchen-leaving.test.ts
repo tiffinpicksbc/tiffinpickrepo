@@ -13,6 +13,7 @@ let ownerId: string;
 
 const FAILED = "P0001";
 const NOT_FOUND = "P0002";
+const ADMINS_ONLY = "42501";
 const TODAY = "(now() at time zone 'America/Vancouver')::date";
 
 beforeAll(async () => {
@@ -56,6 +57,8 @@ beforeEach(async () => {
     )
   ).id;
   await db.query("insert into public.vendor_zones values ($1, 'surrey')", [kitchenId]);
+  // Most tests leave within days; the notice rule has its own test.
+  await db.query("update public.platform_settings set leaving_notice_days = 0");
   await db.query(
     "update public.service_cities set orders_open = true, opened_at = now() where city = 'surrey'",
   );
@@ -159,5 +162,33 @@ describe("leaving Tiffin Picks", () => {
     expect(await as(customerId, () => errorCode(db, "select public.skip_my_meal($1)", [first.id]))).toBe(
       FAILED,
     );
+  });
+
+  it("needs the notice set in platform settings (7 days)", async () => {
+    await db.query("update public.platform_settings set leaving_notice_days = 7");
+    expect(
+      await as(ownerId, () => errorCode(db, `select * from public.leave_tiffin_picks(${TODAY} + 6)`)),
+    ).toBe(FAILED);
+    expect(await leave(`${TODAY} + 7`)).toEqual([{ order_id: orderId, refund_cents: 0 }]);
+  });
+
+  it("an admin can undo leaving: the kitchen is listed again and can schedule past the old day", async () => {
+    await leave(`${TODAY} + 4`);
+    expect(
+      await as(ownerId, () => errorCode(db, "select public.admin_cancel_kitchen_leaving($1)", [kitchenId])),
+    ).toBe(ADMINS_ONLY);
+    const adminId = await createUser(db, "admin");
+    await as(adminId, () => db.query("select public.admin_cancel_kitchen_leaving($1)", [kitchenId]));
+    expect(
+      await one(
+        "select leaving_on, public.vendor_is_listed(v) as listed from public.vendors v where id = $1",
+        [kitchenId],
+      ),
+    ).toEqual({ leaving_on: null, listed: true });
+    // Refunded meals stay cancelled; nothing stops new meals now.
+    expect((await meals("cancelled")).length).toBe(2);
+    expect(
+      await as(adminId, () => errorCode(db, "select public.admin_cancel_kitchen_leaving($1)", [kitchenId])),
+    ).toBe(FAILED);
   });
 });
