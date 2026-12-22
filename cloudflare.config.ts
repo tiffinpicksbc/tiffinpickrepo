@@ -25,6 +25,9 @@ export default defineConfig({
       // Set with `pnpm exec cf secret put <NAME>` (or in the Cloudflare dashboard). Never commit values.
       SUPABASE_SERVICE_ROLE_KEY: bindings.secret(),
       RATE_LIMIT_SALT: bindings.secret(),
+      // Scheduled jobs (/api/jobs/<name>). Set in Cloudflare by the founder on 2026-12-22; deploys keep only the
+      // secrets declared here, so it must stay declared.
+      JOBS_SECRET: bindings.secret(),
     },
   }),
 });

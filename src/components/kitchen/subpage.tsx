@@ -13,7 +13,10 @@ export function KitchenSubpage({
   return (
     <div className="space-y-8">
       <div>
-        <Link href="/kitchen" className="text-sm font-semibold text-brand underline-offset-4 hover:underline">
+        <Link
+          href="/kitchen"
+          className="text-sm font-semibold text-brand underline-offset-4 hover:underline print:hidden"
+        >
           ← Back to your kitchen
         </Link>
         <h1 className="mt-2 text-3xl font-bold tracking-tight">{title}</h1>

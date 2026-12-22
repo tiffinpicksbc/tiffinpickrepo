@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 export default function KitchenLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-dvh bg-cream">
-      <header className="border-b border-line bg-surface">
+      <header className="border-b border-line bg-surface print:hidden">
         <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3">
           <Link href="/kitchen" aria-label="Tiffin Picks kitchen portal home">
             <Wordmark />

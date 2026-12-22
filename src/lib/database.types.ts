@@ -63,6 +63,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"issues": {
+                  Row: {
+                    "created_at": string,"customer_id": string,"delivery_id": string,"description": string,"id": string,"kind": Database["public"]['Enums']["issue_kind"],"kitchen_at_fault": boolean | null,"order_id": string,"photo_path": string | null,"refund_cents": number | null,"resolution_note": string | null,"resolved_at": string | null,"resolved_by": string | null,"status": Database["public"]['Enums']["issue_status"],"stripe_refund_id": string | null,"vendor_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"customer_id": string,"delivery_id": string,"description": string,"id"?: string,"kind": Database["public"]['Enums']["issue_kind"],"kitchen_at_fault"?: boolean | null,"order_id": string,"photo_path"?: string | null,"refund_cents"?: number | null,"resolution_note"?: string | null,"resolved_at"?: string | null,"resolved_by"?: string | null,"status"?: Database["public"]['Enums']["issue_status"],"stripe_refund_id"?: string | null,"vendor_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"customer_id"?: string,"delivery_id"?: string,"description"?: string,"id"?: string,"kind"?: Database["public"]['Enums']["issue_kind"],"kitchen_at_fault"?: boolean | null,"order_id"?: string,"photo_path"?: string | null,"refund_cents"?: number | null,"resolution_note"?: string | null,"resolved_at"?: string | null,"resolved_by"?: string | null,"status"?: Database["public"]['Enums']["issue_status"],"stripe_refund_id"?: string | null,"vendor_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "issues_delivery_id_fkey"
+      columns: ["delivery_id"]
+isOneToOne: true
+      referencedRelation: "deliveries"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "issues_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "issues_vendor_id_fkey"
+      columns: ["vendor_id"]
+isOneToOne: false
+      referencedRelation: "vendors"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"job_runs": {
                   Row: {
                     "attempts": number,"error": string | null,"finished_at": string | null,"id": number,"job": string,"result": NonNullable<Json>,"run_on": string,"started_at": string,"status": Database["public"]['Enums']["job_run_status"]
@@ -125,14 +157,14 @@ isOneToOne: false
                   ]
                 },"orders": {
                   Row: {
-                    "cancel_refund_cents": number | null,"cancel_refund_id": string | null,"cancelled_at": string | null,"catering_quote_id": string | null,"code": string,"commission_bps": number,"commission_cents": number,"created_at": string,"currency": string,"customer_id": string,"customer_name": string,"delivery_address": string,"delivery_city": string,"delivery_fee_cents": number,"delivery_notes": string | null,"delivery_phone": string,"gift_email": string | null,"gift_from": string | null,"gift_message": string | null,"gift_notified_at": string | null,"id": string,"is_gift": boolean,"meals": number,"paid_at": string | null,"plan_id": string | null,"plan_kind": Database["public"]['Enums']["plan_kind"] | null,"plan_name": string | null,"refunded_cents": number,"renewal_reminded_at": string | null,"starts_on": string,"status": Database["public"]['Enums']["order_status"],"stripe_checkout_session_id": string | null,"stripe_payment_intent_id": string | null,"subtotal_cents": number,"tax_cents": number,"total_cents": number,"updated_at": string,"vendor_id": string,"what_is_in_a_meal": string | null
+                    "accepted_at": string | null,"cancel_refund_cents": number | null,"cancel_refund_id": string | null,"cancelled_at": string | null,"catering_quote_id": string | null,"code": string,"commission_bps": number,"commission_cents": number,"created_at": string,"currency": string,"customer_id": string,"customer_name": string,"decline_reason": string | null,"decline_refund_id": string | null,"decline_refund_status": string | null,"declined_at": string | null,"delivery_address": string,"delivery_city": string,"delivery_fee_cents": number,"delivery_notes": string | null,"delivery_phone": string,"gift_email": string | null,"gift_from": string | null,"gift_message": string | null,"gift_notified_at": string | null,"id": string,"is_gift": boolean,"meals": number,"paid_at": string | null,"plan_id": string | null,"plan_kind": Database["public"]['Enums']["plan_kind"] | null,"plan_name": string | null,"refunded_cents": number,"renewal_reminded_at": string | null,"starts_on": string,"status": Database["public"]['Enums']["order_status"],"stripe_checkout_session_id": string | null,"stripe_payment_intent_id": string | null,"subtotal_cents": number,"tax_cents": number,"total_cents": number,"updated_at": string,"vendor_id": string,"what_is_in_a_meal": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "cancel_refund_cents"?: number | null,"cancel_refund_id"?: string | null,"cancelled_at"?: string | null,"catering_quote_id"?: string | null,"code"?: string,"commission_bps": number,"commission_cents": number,"created_at"?: string,"currency"?: string,"customer_id": string,"customer_name": string,"delivery_address": string,"delivery_city": string,"delivery_fee_cents": number,"delivery_notes"?: string | null,"delivery_phone": string,"gift_email"?: string | null,"gift_from"?: string | null,"gift_message"?: string | null,"gift_notified_at"?: string | null,"id"?: string,"is_gift"?: boolean,"meals": number,"paid_at"?: string | null,"plan_id"?: string | null,"plan_kind"?: Database["public"]['Enums']["plan_kind"] | null,"plan_name"?: string | null,"refunded_cents"?: number,"renewal_reminded_at"?: string | null,"starts_on": string,"status"?: Database["public"]['Enums']["order_status"],"stripe_checkout_session_id"?: string | null,"stripe_payment_intent_id"?: string | null,"subtotal_cents": number,"tax_cents"?: number,"total_cents": number,"updated_at"?: string,"vendor_id": string,"what_is_in_a_meal"?: string | null
+                    "accepted_at"?: string | null,"cancel_refund_cents"?: number | null,"cancel_refund_id"?: string | null,"cancelled_at"?: string | null,"catering_quote_id"?: string | null,"code"?: string,"commission_bps": number,"commission_cents": number,"created_at"?: string,"currency"?: string,"customer_id": string,"customer_name": string,"decline_reason"?: string | null,"decline_refund_id"?: string | null,"decline_refund_status"?: string | null,"declined_at"?: string | null,"delivery_address": string,"delivery_city": string,"delivery_fee_cents": number,"delivery_notes"?: string | null,"delivery_phone": string,"gift_email"?: string | null,"gift_from"?: string | null,"gift_message"?: string | null,"gift_notified_at"?: string | null,"id"?: string,"is_gift"?: boolean,"meals": number,"paid_at"?: string | null,"plan_id"?: string | null,"plan_kind"?: Database["public"]['Enums']["plan_kind"] | null,"plan_name"?: string | null,"refunded_cents"?: number,"renewal_reminded_at"?: string | null,"starts_on": string,"status"?: Database["public"]['Enums']["order_status"],"stripe_checkout_session_id"?: string | null,"stripe_payment_intent_id"?: string | null,"subtotal_cents": number,"tax_cents"?: number,"total_cents": number,"updated_at"?: string,"vendor_id": string,"what_is_in_a_meal"?: string | null
                   }
                   Update: {
-                    "cancel_refund_cents"?: number | null,"cancel_refund_id"?: string | null,"cancelled_at"?: string | null,"catering_quote_id"?: string | null,"code"?: string,"commission_bps"?: number,"commission_cents"?: number,"created_at"?: string,"currency"?: string,"customer_id"?: string,"customer_name"?: string,"delivery_address"?: string,"delivery_city"?: string,"delivery_fee_cents"?: number,"delivery_notes"?: string | null,"delivery_phone"?: string,"gift_email"?: string | null,"gift_from"?: string | null,"gift_message"?: string | null,"gift_notified_at"?: string | null,"id"?: string,"is_gift"?: boolean,"meals"?: number,"paid_at"?: string | null,"plan_id"?: string | null,"plan_kind"?: Database["public"]['Enums']["plan_kind"] | null,"plan_name"?: string | null,"refunded_cents"?: number,"renewal_reminded_at"?: string | null,"starts_on"?: string,"status"?: Database["public"]['Enums']["order_status"],"stripe_checkout_session_id"?: string | null,"stripe_payment_intent_id"?: string | null,"subtotal_cents"?: number,"tax_cents"?: number,"total_cents"?: number,"updated_at"?: string,"vendor_id"?: string,"what_is_in_a_meal"?: string | null
+                    "accepted_at"?: string | null,"cancel_refund_cents"?: number | null,"cancel_refund_id"?: string | null,"cancelled_at"?: string | null,"catering_quote_id"?: string | null,"code"?: string,"commission_bps"?: number,"commission_cents"?: number,"created_at"?: string,"currency"?: string,"customer_id"?: string,"customer_name"?: string,"decline_reason"?: string | null,"decline_refund_id"?: string | null,"decline_refund_status"?: string | null,"declined_at"?: string | null,"delivery_address"?: string,"delivery_city"?: string,"delivery_fee_cents"?: number,"delivery_notes"?: string | null,"delivery_phone"?: string,"gift_email"?: string | null,"gift_from"?: string | null,"gift_message"?: string | null,"gift_notified_at"?: string | null,"id"?: string,"is_gift"?: boolean,"meals"?: number,"paid_at"?: string | null,"plan_id"?: string | null,"plan_kind"?: Database["public"]['Enums']["plan_kind"] | null,"plan_name"?: string | null,"refunded_cents"?: number,"renewal_reminded_at"?: string | null,"starts_on"?: string,"status"?: Database["public"]['Enums']["order_status"],"stripe_checkout_session_id"?: string | null,"stripe_payment_intent_id"?: string | null,"subtotal_cents"?: number,"tax_cents"?: number,"total_cents"?: number,"updated_at"?: string,"vendor_id"?: string,"what_is_in_a_meal"?: string | null
                   }
                   Relationships: [
                     {
@@ -463,7 +495,10 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "accept_vendor_agreement":
+            "accept_order":
+{ Args: { "p_order": string }; Returns: undefined
+                           },
+"accept_vendor_agreement":
 { Args: { "p_version": string }; Returns: undefined
                            },
 "all_allergens":
@@ -494,9 +529,43 @@ isOneToOne: false
 "city_orders_open":
 { Args: { "p_city": string }; Returns: boolean
                            },
+"complete_order_if_done":
+{ Args: { "p_order": string }; Returns: undefined
+                           },
 "create_my_kitchen":
 { Args: { "p_base_city": string,"p_business_name": string,"p_phone": string }; Returns: string
                            },
+"decline_order":
+{ Args: { "p_order": string,"p_reason": string }; Returns: undefined
+                           },
+"dispatch_delivery":
+{ Args: { "p_courier": string,"p_delivery": string,"p_eta_from": string,"p_eta_to": string }; Returns: undefined
+                           },
+"dispatchable_delivery":
+{ Args: { "p_delivery": string }; Returns: {
+              "courier_name": string | null,
+"created_at": string,
+"deliver_on": string,
+"delivered_at": string | null,
+"delivered_photo_path": string | null,
+"dispatched_at": string | null,
+"eta_from": string | null,
+"eta_to": string | null,
+"failure_reason": string | null,
+"id": string,
+"order_id": string,
+"status": Database["public"]['Enums']["delivery_status"],
+"updated_at": string,
+"vendor_id": string,
+"window_end": string,
+"window_start": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "deliveries"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "finish_job_run":
 { Args: { "p_error": string,"p_id": number,"p_ok": boolean,"p_result": Json }; Returns: undefined
                            },
@@ -535,6 +604,12 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "about": string,"allergens_contains": (string)[],"allergens_may_contain": (string)[],"base_city": string,"business_name": string,"cities": (string)[],"delivery_fee_cents": number,"diets": (string)[],"dish_names": (string)[],"lowest_per_meal_cents": number,"min_order_cents": number,"slug": string,"trial_price_cents": number,"weekdays": (number)[]
             }[]
+                           },
+"mark_delivered":
+{ Args: { "p_delivery": string,"p_photo_path": string }; Returns: undefined
+                           },
+"mark_delivery_failed":
+{ Args: { "p_delivery": string,"p_reason": string }; Returns: undefined
                            },
 "mark_order_paid":
 { Args: { "p_amount": number,"p_charge": string,"p_order": string,"p_payment_intent": string,"p_session": string }; Returns: boolean
@@ -575,8 +650,17 @@ isOneToOne: false
               "business_name": string,"days_before": number,"owner_email": string,"permit_expires_on": string,"reminder_id": number,"vendor_id": string
             }[]
                            },
+"record_decline_refund":
+{ Args: { "p_order": string,"p_refund_id": string }; Returns: undefined
+                           },
 "record_dispute":
 { Args: { "p_amount": number,"p_dispute": string,"p_payment_intent": string }; Returns: boolean
+                           },
+"record_issue_refund":
+{ Args: { "p_issue": string,"p_refund": string }; Returns: undefined
+                           },
+"record_kitchen_money":
+{ Args: { "p_actor": string,"p_amount_cents": number,"p_kind": Database["public"]['Enums']["ledger_kind"],"p_note": string,"p_order": string,"p_stripe_object": string,"p_vendor": string }; Returns: undefined
                            },
 "record_refund":
 { Args: { "p_amount": number,"p_fee_amount": number,"p_fee_refund": string,"p_payment_intent": string,"p_refund": string,"p_refunded_total": number }; Returns: boolean
@@ -584,6 +668,14 @@ isOneToOne: false
 "renewal_reminders_due":
 { Args: Record<PropertyKey, never>; Returns: {
               "can_reorder": boolean,"customer_email": string,"kitchen_name": string,"kitchen_slug": string,"last_meal": string,"order_id": string,"plan_id": string,"plan_name": string
+            }[]
+                           },
+"report_issue":
+{ Args: { "p_delivery": string,"p_description": string,"p_kind": Database["public"]['Enums']["issue_kind"],"p_photo_path": string }; Returns: string
+                           },
+"resolve_issue":
+{ Args: { "p_issue": string,"p_kitchen_at_fault": boolean,"p_note": string,"p_refund_cents": number }; Returns: {
+              "kitchen_at_fault": boolean,"payment_intent": string,"refund_cents": number
             }[]
                            },
 "resume_my_order":
@@ -637,7 +729,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "app_role": "customer"|"vendor"|"admin","delivery_status": "scheduled"|"skipped"|"out_for_delivery"|"delivered"|"failed"|"cancelled","document_kind": "health_permit"|"foodsafe"|"other","document_status": "pending"|"accepted"|"rejected","job_run_status": "running"|"succeeded"|"failed","ledger_kind": "charge"|"application_fee"|"refund"|"application_fee_refund"|"transfer_reversal"|"dispute"|"dispute_fee"|"adjustment"|"payout","order_status": "pending_payment"|"awaiting_kitchen"|"active"|"paused"|"completed"|"cancelled"|"declined","payout_frequency": "weekly"|"biweekly"|"monthly","plan_kind": "trial"|"weekly"|"monthly","vendor_status": "draft"|"submitted"|"approved"|"rejected"|"suspended"|"removed"
+            "app_role": "customer"|"vendor"|"admin","delivery_status": "scheduled"|"skipped"|"out_for_delivery"|"delivered"|"failed"|"cancelled","document_kind": "health_permit"|"foodsafe"|"other","document_status": "pending"|"accepted"|"rejected","issue_kind": "missing"|"late"|"wrong_item"|"quality"|"allergen"|"other","issue_status": "open"|"resolved"|"rejected","job_run_status": "running"|"succeeded"|"failed","ledger_kind": "charge"|"application_fee"|"refund"|"application_fee_refund"|"transfer_reversal"|"dispute"|"dispute_fee"|"adjustment"|"payout","order_status": "pending_payment"|"awaiting_kitchen"|"active"|"paused"|"completed"|"cancelled"|"declined","payout_frequency": "weekly"|"biweekly"|"monthly","plan_kind": "trial"|"weekly"|"monthly","vendor_status": "draft"|"submitted"|"approved"|"rejected"|"suspended"|"removed"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -757,7 +849,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "app_role": ["customer", "vendor", "admin"],"delivery_status": ["scheduled", "skipped", "out_for_delivery", "delivered", "failed", "cancelled"],"document_kind": ["health_permit", "foodsafe", "other"],"document_status": ["pending", "accepted", "rejected"],"job_run_status": ["running", "succeeded", "failed"],"ledger_kind": ["charge", "application_fee", "refund", "application_fee_refund", "transfer_reversal", "dispute", "dispute_fee", "adjustment", "payout"],"order_status": ["pending_payment", "awaiting_kitchen", "active", "paused", "completed", "cancelled", "declined"],"payout_frequency": ["weekly", "biweekly", "monthly"],"plan_kind": ["trial", "weekly", "monthly"],"vendor_status": ["draft", "submitted", "approved", "rejected", "suspended", "removed"]
+            "app_role": ["customer", "vendor", "admin"],"delivery_status": ["scheduled", "skipped", "out_for_delivery", "delivered", "failed", "cancelled"],"document_kind": ["health_permit", "foodsafe", "other"],"document_status": ["pending", "accepted", "rejected"],"issue_kind": ["missing", "late", "wrong_item", "quality", "allergen", "other"],"issue_status": ["open", "resolved", "rejected"],"job_run_status": ["running", "succeeded", "failed"],"ledger_kind": ["charge", "application_fee", "refund", "application_fee_refund", "transfer_reversal", "dispute", "dispute_fee", "adjustment", "payout"],"order_status": ["pending_payment", "awaiting_kitchen", "active", "paused", "completed", "cancelled", "declined"],"payout_frequency": ["weekly", "biweekly", "monthly"],"plan_kind": ["trial", "weekly", "monthly"],"vendor_status": ["draft", "submitted", "approved", "rejected", "suspended", "removed"]
           }
         }
 } as const

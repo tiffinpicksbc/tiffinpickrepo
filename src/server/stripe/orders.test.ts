@@ -93,6 +93,7 @@ describe("other order events", () => {
       (async function* () {
         yield { id: "re_1", amount: 1450, status: "succeeded" };
         yield { id: "re_x", amount: 100, status: "failed" };
+        yield { id: "re_goodwill", amount: 500, status: "succeeded", metadata: { borne_by: "platform" } };
       })(),
     );
     stripeApi.applicationFees.listRefunds.mockReturnValue(
@@ -108,6 +109,7 @@ describe("other order events", () => {
     } as never);
     expect(rpc.mock.calls.map((c) => [c[1].p_refund, c[1].p_fee_refund])).toEqual([
       ["re_1", null],
+      [null, null], // goodwill: the refunded total moves, nothing is taken from the kitchen
       [null, "fr_1"],
     ]);
   });
