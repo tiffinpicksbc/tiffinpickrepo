@@ -12,6 +12,7 @@ import { todayInVancouver } from "@/lib/validation/kitchen";
 import { fieldErrors, formDataToObject } from "@/lib/validation/waitlist";
 import type { FormState } from "@/server/actions/form-state";
 import { kitchenOrNull } from "@/server/kitchen/auth";
+import { emailKitchenClosed } from "@/server/kitchen/customer-emails";
 
 // Menus, plans and delivery settings. Every write runs with the owner's session, so RLS limits it to their own
 // kitchen as well as the checks here.
@@ -182,8 +183,17 @@ export async function addClosedDate(_prev: FormState, form: FormData): Promise<F
       { onConflict: "vendor_id,closed_on", ignoreDuplicates: true },
     );
   if (error) return FAILED;
+  // The database moved any meals booked that day to the end of their plans; tell those customers.
+  const moved = await emailKitchenClosed(own.kitchen.id, parsed.data.date);
   revalidatePath("/kitchen/delivery");
-  return { status: "success", message: "Closed date added." };
+  revalidatePath("/kitchen/orders");
+  return {
+    status: "success",
+    message:
+      moved === 0
+        ? "Closed date added."
+        : `Closed date added. ${moved} booked meal${moved === 1 ? " was" : "s were"} moved to the end of ${moved === 1 ? "its plan" : "their plans"}, and the customers were emailed.`,
+  };
 }
 
 export async function removeClosedDate(form: FormData) {

@@ -92,6 +92,13 @@ export default async function OrderPage({
     .select("id, delivery_id, kind, status, refund_cents, resolution_note, created_at")
     .eq("order_id", order.id);
   const issueByMeal = new Map((issues ?? []).map((i) => [i.delivery_id, i]));
+  // Meals the kitchen's closed days moved (RLS: customers read their own deliveries).
+  const { data: closed } = await supabase
+    .from("deliveries")
+    .select("id")
+    .eq("order_id", order.id)
+    .eq("kitchen_closed", true);
+  const closedDays = new Set((closed ?? []).map((c) => c.id));
   const delivered = order.deliveries.some((d) => d.status === "delivered");
   const { data: review } = delivered
     ? await supabase
@@ -194,7 +201,7 @@ export default async function OrderPage({
                     d.status === "failed" && "text-danger",
                   )}
                 >
-                  {deliveryStatusLabel(d.status)}
+                  {closedDays.has(d.id) ? "Kitchen closed, moved to the end" : deliveryStatusLabel(d.status)}
                 </span>
               </li>
             );

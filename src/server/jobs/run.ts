@@ -2,6 +2,8 @@ import "server-only";
 import type { Json } from "@/lib/database.types";
 import { site } from "@/lib/site";
 import { sendEmail } from "@/server/email";
+import { stripeReady } from "@/server/stripe/client";
+import { reconcileStripe } from "@/server/stripe/reconcile";
 import { createServiceClient } from "@/server/supabase/service";
 
 // Scheduled jobs, called by .github/workflows/jobs.yml through /api/jobs/<name>. Each job records its
@@ -137,6 +139,16 @@ async function payoutRun(db: Db): Promise<JobResult> {
   });
 }
 
+/**
+ * Compares Stripe with our books (kitchen balances, recent charges and refunds); differences become findings at
+ * /admin/reconciliation. Does nothing until Stripe is set up, and is not recorded then, so it runs once it is.
+ */
+async function stripeReconcile(db: Db): Promise<JobResult> {
+  if (!stripeReady())
+    return { status: 200, body: { job: "stripe-reconcile", skipped: "Stripe is not set up" } };
+  return onceToday(db, "stripe-reconcile", () => reconcileStripe(db));
+}
+
 /** The database answers, with counts only. Always answers; today's first answer is recorded. */
 async function health(db: Db): Promise<JobResult> {
   const { data: counts, error } = await db.rpc("job_health_counts");
@@ -153,6 +165,7 @@ const JOBS: Record<string, (db: Db) => Promise<JobResult>> = {
   "renewal-reminders": renewalReminders,
   "payout-run": payoutRun,
   "waitlist-openings": waitlistOpenings,
+  "stripe-reconcile": stripeReconcile,
   health,
 };
 
