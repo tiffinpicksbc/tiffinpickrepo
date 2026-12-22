@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reel Notes</title>
+<style>
+  :root { color-scheme: light dark; --bg:#f6f7f5; --card:#fff; --ink:#1b211d; --soft:#59635c; --line:#d5dbd6; --go:#17634a; --go-ink:#fff; --bad:#a3271c; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#131714; --card:#1c221e; --ink:#eaefeb; --soft:#a5b0a8; --line:#36403a; --go:#79d1ae; --go-ink:#0c2219; --bad:#ff9d91; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui,sans-serif; }
+  main { max-width:860px; margin:0 auto; padding:40px 16px 64px; }
+  h1 { margin:0 0 4px; font-size:28px; letter-spacing:-.02em; }
+  h2 { font-size:18px; margin:32px 0 12px; }
+  p { margin:0; }
+  .soft { color:var(--soft); }
+  form { display:flex; gap:8px; margin-top:24px; }
+  label { display:block; }
+  input[type=url], input[type=text], select, textarea { font:inherit; color:inherit; background:var(--card); border:1px solid var(--line); border-radius:8px; padding:11px 12px; }
+  #url { flex:1; min-width:0; }
+  button { font:inherit; font-weight:600; border-radius:8px; padding:11px 18px; cursor:pointer; border:1px solid var(--line); background:var(--card); color:var(--ink); white-space:nowrap; }
+  button.main { background:var(--go); color:var(--go-ink); border-color:var(--go); }
+  button:disabled { opacity:.55; cursor:default; }
+  :focus-visible { outline:3px solid var(--go); outline-offset:2px; }
+  details { margin-top:16px; }
+  summary { cursor:pointer; color:var(--soft); }
+  .help { display:grid; gap:16px; padding:16px 0 0; }
+  .help select, .help input { margin-top:6px; max-width:100%; }
+  #status { margin-top:24px; min-height:24px; }
+  #status.bad { color:var(--bad); }
+  .actions { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
+  textarea { width:100%; height:380px; font:14px/1.55 ui-monospace,monospace; resize:vertical; }
+  #shots { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:12px; padding:0; margin:0; list-style:none; }
+  #shots img { width:100%; display:block; border-radius:6px; border:1px solid var(--line); }
+  #shots span { font-size:14px; color:var(--soft); }
+  #folder { overflow-wrap:anywhere; font-size:14px; margin-top:16px; }
+  @media (max-width:520px) { form { flex-direction:column; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Reel Notes</h1>
+  <p class="soft">Paste a Reel link. Get its words and screenshots, ready for Claude Code.</p>
+
+  <form id="form">
+    <input id="url" type="text" inputmode="url" aria-label="Reel link" placeholder="https://www.instagram.com/reel/…" autocomplete="off" required autofocus>
+    <button class="main" id="go">Get notes</button>
+  </form>
+
+  <details id="help">
+    <summary>Reel won't load?</summary>
+    <div class="help">
+      <label>Use my Instagram sign-in from<br>
+        <select id="browser">
+          <option value="">Don't use a sign-in</option>
+          <option value="chrome">Chrome</option><option value="edge">Edge</option>
+          <option value="firefox">Firefox</option><option value="safari">Safari</option>
+          <option value="brave">Brave</option>
+        </select>
+      </label>
+      <label>Or add a saved video or screen recording<br><input id="file" type="file" accept="video/*"></label>
+    </div>
+  </details>
+
+  <p id="status" role="status"></p>
+
+  <section id="result" hidden>
+    <h2 id="title"></h2>
+    <div class="actions">
+      <button class="main" id="copy">Copy notes</button>
+      <button id="copyImage">Copy screenshots as one image</button>
+    </div>
+    <textarea id="notes" aria-label="Notes, which you can edit before copying" spellcheck="false"></textarea>
+    <h2>Screenshots</h2>
+    <ul id="shots"></ul>
+    <p id="folder" class="soft"></p>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let sheet = "";
+
+$("browser").value = localStorage.getItem("browser") || "";
+$("browser").onchange = () => localStorage.setItem("browser", $("browser").value);
+
+function say(text, bad = false) {
+  $("status").textContent = text;
+  $("status").classList.toggle("bad", bad);
+}
+
+function busy(on) { $("go").disabled = $("file").disabled = on; }
+
+async function call(path, options) {
+  let response;
+  try { response = await fetch(path, options); }
+  catch { throw new Error("Reel Notes isn't running. Start it again in your terminal."); }
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error);
+  return data;
+}
+
+async function run(path, options) {
+  busy(true);
+  $("result").hidden = true;
+  say("Starting…");
+  try {
+    const { id } = await call(path, options);
+    for (;;) {
+      const job = await call(`/jobs/${id}`);
+      if (job.status === "done") { show(id, job); break; }
+      if (job.status === "error") throw new Error(job.error);
+      say(job.step + "…");
+      await new Promise((r) => setTimeout(r, 700));
+    }
+  } catch (error) {
+    say(error.message, true);
+    if (path === "/reel") $("help").open = true;
+  }
+  busy(false);
+}
+
+function show(id, job) {
+  say("Done.");
+  $("title").textContent = [job.creator || "Your video", job.length].join(", ");
+  $("notes").value = job.notes;
+  $("shots").replaceChildren(...job.shots.map((shot) => {
+    const item = document.createElement("li");
+    const link = document.createElement("a");
+    link.href = `/files/${id}/${encodeURIComponent(shot.file)}`;
+    link.target = "_blank";
+    const image = document.createElement("img");
+    image.src = link.href;
+    const time = `${Math.floor(shot.t / 60)}:${String(Math.floor(shot.t % 60)).padStart(2, "0")}`;
+    image.alt = `Screenshot ${shot.n} at ${time}`;
+    const label = document.createElement("span");
+    label.textContent = time;
+    link.append(image);
+    item.append(link, label);
+    return item;
+  }));
+  $("folder").textContent = `Saved in ${job.folder}`;
+  sheet = `/files/${id}/all-screenshots.png`;
+  $("result").hidden = false;
+}
+
+async function copied(button, action) {
+  const label = button.dataset.label ||= button.textContent;
+  try { await action(); button.textContent = "Copied"; }
+  catch { button.textContent = "Copy failed"; }
+  setTimeout(() => (button.textContent = label), 1800);
+}
+
+$("form").onsubmit = (event) => {
+  event.preventDefault();
+  run("/reel", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ url: $("url").value, browser: $("browser").value }),
+  });
+};
+$("file").onchange = () => {
+  const file = $("file").files[0];
+  if (file) run("/upload", { method: "POST", body: file });
+  $("file").value = "";
+};
+$("copy").onclick = () => copied($("copy"), () => navigator.clipboard.writeText($("notes").value));
+$("copyImage").onclick = () => copied($("copyImage"), () =>
+  navigator.clipboard.write([new ClipboardItem({ "image/png": fetch(sheet).then((r) => r.blob()) })]));
+</script>
+</body>
+</html>
