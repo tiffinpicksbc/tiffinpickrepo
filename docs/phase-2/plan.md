@@ -119,6 +119,17 @@ grants and an RLS test for each policy, and every milestone ends with E2E tests 
   - Turning cities on one at a time.
   - Staging and backups need accounts only the founder can create.
 
+### Status (2026-12-22, overnight)
+
+Everything above is built and merged except staging and backups, which need the founder's accounts. Some parts
+wait on the founder:
+
+- **Shared delivery at one address:** kitchens see meals for one address as one stop; prices don't change (should
+  customers at one address pay less?).
+- **Error alerts:** errors are logged in one format for Workers Issues; the founder turns the alerts on in
+  Cloudflare.
+- **Scheduled jobs** run only once the `JOBS_SECRET` Actions secret reaches the workflow (it arrives empty now).
+
 ## Kitchen accountability (founder, 2026-12-22)
 
 - Kitchens carry the cost of refunds, chargebacks, Stripe dispute fees and negative balances they cause. Fraud
