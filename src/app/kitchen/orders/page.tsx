@@ -84,6 +84,15 @@ async function Orders() {
       title="Orders"
       intro="Accept or decline new orders, and see how full the coming days are. Customers have already paid."
     >
+      <nav aria-label="Today's work" className="flex flex-wrap gap-3 text-sm font-semibold">
+        <Link href="/kitchen/prep" className="text-brand underline-offset-4 hover:underline">
+          Prep sheet
+        </Link>
+        <Link href="/kitchen/deliveries" className="text-brand underline-offset-4 hover:underline">
+          Delivery list
+        </Link>
+      </nav>
+
       <Panel id="capacity-heading" title="How full the coming days are">
         <Capacity loads={loads} />
       </Panel>
