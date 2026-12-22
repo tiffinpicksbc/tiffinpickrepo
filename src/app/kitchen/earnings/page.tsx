@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { KitchenSubpage, Panel } from "@/components/kitchen/subpage";
 import { ledgerLabel, scheduleLabel } from "@/lib/marketplace/earnings";
@@ -83,8 +84,17 @@ async function Earnings() {
             {p.first_payout_on
               ? `Your first payout can be from ${day(p.first_payout_on)}.`
               : "Your first payout comes after your first delivered meal."}{" "}
-            Meals marked failed stay held until they are sorted out with us.
+            Meals marked not delivered stay held until you answer them on Problems.
           </p>
+          {p.open_issues > 0 && (
+            <p className="mt-3 rounded-xl bg-turmeric-soft p-3 text-sm">
+              {p.open_issues === 1 ? "A problem is" : `${p.open_issues} problems are`} waiting for your
+              answer. Your next payout waits until you answer.{" "}
+              <Link href="/kitchen/problems" className="font-semibold underline">
+                Answer problems
+              </Link>
+            </p>
+          )}
         </Panel>
       )}
 

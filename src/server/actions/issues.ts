@@ -5,7 +5,12 @@ import { redirect } from "next/navigation";
 import { logError } from "@/lib/log";
 import { site } from "@/lib/site";
 import { formDataToObject } from "@/lib/validation/waitlist";
-import { adjustmentSchema, reportIssueSchema, resolveIssueSchema } from "@/lib/validation/issues";
+import {
+  adjustmentSchema,
+  answerIssueSchema,
+  issueKindLabel,
+  reportIssueSchema,
+} from "@/lib/validation/issues";
 import { detectDocumentType } from "@/lib/validation/kitchen";
 import { formatCents } from "@/lib/validation/menu";
 import { adminOrNull } from "@/server/admin/auth";
@@ -83,149 +88,161 @@ export async function reportIssue(_prev: FormState, form: FormData): Promise<For
     if (error.code !== "P0002") logError("report_issue failed", { code: error.code });
     return { status: "error", message: "We could not send your report. Please try again.", values: raw };
   }
+  await emailKitchenNewProblem(parsed.data.deliveryId);
   revalidatePath(`/account/orders/${orderId}`);
   redirect(`/account/orders/${orderId}?done=reported`);
 }
 
 /**
- * Refunds an issue on Stripe and, when the kitchen is responsible, takes the same amount back from the kitchen.
- * The refund never reverses the transfer itself (Stripe would only reverse it in proportion and keep our share
- * on us); instead an explicit transfer reversal takes the full amount from the kitchen, so it comes off the
- * kitchen's next payout (founder rule). When Tiffin Picks is responsible, only the refund is made. Each step has
- * its own idempotency key, so a retry never refunds or takes back twice.
+ * The kitchen's refund for a problem, on Stripe. Like any refund of a destination charge it takes the kitchen's
+ * share back in proportion (`reverse_transfer`) and returns the same share of our commission
+ * (`refund_application_fee`), so our fee goes out with the refund (founder, 2026-12-22) and the rest comes off the
+ * kitchen's next payout. The webhook records both in the ledger. One idempotency key per problem, so a retry never
+ * refunds twice.
  */
-async function refundIssue(issue: {
-  id: string;
-  paymentIntent: string;
-  amount: number;
-  kitchenAtFault: boolean;
-  vendorId: string;
-  orderId: string;
-  orderCode: string;
-  actorId: string;
-}) {
-  const refund = await stripe().refunds.create(
-    {
-      payment_intent: issue.paymentIntent,
-      amount: issue.amount,
-      reverse_transfer: false,
-      refund_application_fee: false,
-      // The webhook leaves the kitchen's ledger alone for these: the kitchen's share moves by the reversal below.
-      metadata: { issue_id: issue.id, borne_by: "platform" },
-    },
-    { idempotencyKey: `issue-${issue.id}` },
-  );
-  if (issue.kitchenAtFault) {
-    await takeBack({
-      vendorId: issue.vendorId,
-      orderId: issue.orderId,
-      amount: issue.amount,
-      note: `Refund for a problem on order ${issue.orderCode}`,
-      key: `issue-reversal-${issue.id}`,
-      actorId: issue.actorId,
-    });
-  }
-  await createServiceClient().rpc("record_issue_refund", { p_issue: issue.id, p_refund: refund.id });
-}
-
-/** Admin: decide an issue, then refund on Stripe (see refundIssue). */
-export async function resolveIssue(_prev: FormState, form: FormData): Promise<FormState> {
-  const raw = formDataToObject(form) as Record<string, string>;
-  const parsed = resolveIssueSchema.safeParse(raw);
-  if (!parsed.success) return { status: "error", errors: fieldErrors(parsed.error.issues), values: raw };
-  const admin = await adminOrNull();
-  if (!admin) return { status: "error", message: "Please sign in again." };
-  const { issueId, refund, fault, note } = parsed.data;
-
-  const { data, error } = await admin.supabase.rpc("resolve_issue", {
-    p_issue: issueId,
-    p_refund_cents: refund,
-    p_kitchen_at_fault: fault === "kitchen",
-    p_note: note,
-  });
-  if (error) {
-    if (error.code === "P0001") return { status: "error", message: error.message, values: raw };
-    logError("resolve_issue failed", { code: error.code, issueId });
-    return { status: "error", message: "Something went wrong. Please try again.", values: raw };
-  }
-  revalidatePath("/admin/issues");
-  revalidatePath(`/admin/issues/${issueId}`);
-  const decided = data?.[0];
-  if (!decided || decided.refund_cents === 0 || !decided.payment_intent) {
-    await emailCustomer(issueId, 0);
-    return { status: "success", message: "Decided." };
-  }
-  const refunded = await tryRefund(issueId, admin.user.id);
-  return refunded
-    ? { status: "success", message: "Decided and refunded." }
-    : { status: "error", message: "Decided, but the refund has not gone through. Use Retry refund." };
-}
-
-/** Refunds a decided issue that has no Stripe refund yet. Returns whether it went through. */
-async function tryRefund(issueId: string, actorId: string): Promise<boolean> {
+async function refundIssue(issueId: string): Promise<boolean> {
   if (!stripeReady()) return false;
-  const { data: issue } = await createServiceClient()
+  const db = createServiceClient();
+  const { data: issue } = await db
     .from("issues")
-    .select(
-      "refund_cents, kitchen_at_fault, stripe_refund_id, status, vendor_id, order_id, orders(code, stripe_payment_intent_id)",
-    )
+    .select("refund_cents, stripe_refund_id, status, orders(stripe_payment_intent_id)")
     .eq("id", issueId)
     .maybeSingle();
   const pi = issue?.orders?.stripe_payment_intent_id;
   if (!issue || issue.status !== "resolved" || issue.stripe_refund_id || !pi || !issue.refund_cents)
     return false;
   try {
-    await refundIssue({
-      id: issueId,
-      paymentIntent: pi,
-      amount: issue.refund_cents,
-      kitchenAtFault: !!issue.kitchen_at_fault,
-      vendorId: issue.vendor_id,
-      orderId: issue.order_id,
-      orderCode: issue.orders?.code ?? "",
-      actorId,
-    });
+    const refund = await stripe().refunds.create(
+      {
+        payment_intent: pi,
+        amount: issue.refund_cents,
+        reverse_transfer: true,
+        refund_application_fee: true,
+        metadata: { issue_id: issueId },
+      },
+      { idempotencyKey: `issue-${issueId}` },
+    );
+    await db.rpc("record_issue_refund", { p_issue: issueId, p_refund: refund.id });
   } catch (e) {
     logError("issue refund failed", { issueId, error: e });
     return false;
   }
-  await emailCustomer(issueId, issue.refund_cents);
   return true;
 }
 
-/** Admin: retry the Stripe refund of a decided issue (same idempotency keys, so never twice). */
-export async function retryIssueRefund(form: FormData): Promise<void> {
-  const issueId = String(form.get("issueId") ?? "");
-  const admin = await adminOrNull();
-  if (!admin || !/^[0-9a-f-]{36}$/i.test(issueId)) return;
-  await tryRefund(issueId, admin.user.id);
-  revalidatePath(`/admin/issues/${issueId}`);
+/** Kitchen: answer a problem on one of its meals, with a refund (up to that meal's price) or a note. */
+export async function answerIssue(_prev: FormState, form: FormData): Promise<FormState> {
+  const raw = formDataToObject(form) as Record<string, string>;
+  const parsed = answerIssueSchema.safeParse(raw);
+  if (!parsed.success) return { status: "error", errors: fieldErrors(parsed.error.issues), values: raw };
+  const { issueId, refund, note } = parsed.data;
+  if (refund > 0 && !stripeReady()) {
+    return {
+      status: "error",
+      message: "Refunds aren't switched on yet. Answer with a note for now.",
+      values: raw,
+    };
+  }
+  const supabase = await createSessionClient();
+  const { data, error } = await supabase.rpc("answer_issue", {
+    p_issue: issueId,
+    p_refund_cents: refund,
+    p_note: note,
+  });
+  if (error) {
+    if (error.code === "P0001") return { status: "error", message: error.message, values: raw };
+    if (error.code !== "P0002") logError("answer_issue failed", { code: error.code, issueId });
+    return { status: "error", message: "Something went wrong. Please try again.", values: raw };
+  }
+  revalidatePath("/kitchen/problems");
+  revalidatePath("/kitchen/earnings");
+  const answered = data?.[0];
+  if (!answered || answered.refund_cents === 0 || !answered.payment_intent) {
+    await emailCustomerAnswer(issueId);
+    return { status: "success", message: "Answered. The customer has been emailed." };
+  }
+  if (!(await refundIssue(issueId))) {
+    return {
+      status: "error",
+      message: "Answered, but the refund hasn't gone through yet. Use Retry refund.",
+    };
+  }
+  await emailCustomerAnswer(issueId);
+  return {
+    status: "success",
+    message: `Refunded ${formatCents(answered.refund_cents)}. The customer has been emailed.`,
+  };
 }
 
-async function emailCustomer(issueId: string, refundCents: number) {
+/** Kitchen: retry the Stripe refund of an answered problem (same idempotency key, so never twice). */
+export async function retryIssueRefund(form: FormData): Promise<void> {
+  const issueId = String(form.get("issueId") ?? "");
+  if (!/^[0-9a-f-]{36}$/i.test(issueId)) return;
+  // The owner's own session must see the problem (RLS), so no one else can trigger a refund.
+  const { data: mine } = await (
+    await createSessionClient()
+  )
+    .from("issues")
+    .select("id, vendor_id")
+    .eq("id", issueId)
+    .maybeSingle();
+  if (!mine) return;
+  const { data: owns } = await (await createSessionClient()).rpc("owns_vendor", { p_vendor: mine.vendor_id });
+  if (!owns) return;
+  if (await refundIssue(issueId)) await emailCustomerAnswer(issueId);
+  revalidatePath("/kitchen/problems");
+}
+
+async function emailCustomerAnswer(issueId: string) {
   const db = createServiceClient();
   const { data: issue } = await db
     .from("issues")
-    .select("order_id, customer_id, status, resolution_note, orders(code)")
+    .select("order_id, customer_id, refund_cents, resolution_note, orders(code), vendors(business_name)")
     .eq("id", issueId)
     .single();
   if (!issue) return;
   const { data: user } = await db.auth.admin.getUserById(issue.customer_id);
   const to = user?.user?.email;
   if (!to) return;
+  const kitchen = issue.vendors?.business_name ?? "The kitchen";
   await sendEmail({
     to,
-    subject: `About the problem you reported on order ${issue.orders?.code ?? ""}`.trim(),
-    idempotencyKey: `issue-decided/${issueId}`,
+    subject: `${kitchen} answered the problem on order ${issue.orders?.code ?? ""}`.trim(),
+    idempotencyKey: `issue-answered/${issueId}`,
     text: [
-      refundCents > 0
-        ? `We're refunding ${formatCents(refundCents)}. It usually reaches your card in 5 to 10 business days.`
-        : "We've looked into the problem you reported.",
-      issue.resolution_note ? `Note: ${issue.resolution_note}` : null,
-      `Your order: ${site.url}/account/orders/${issue.order_id}`,
+      issue.refund_cents
+        ? `${kitchen} is refunding ${formatCents(issue.refund_cents)}. It usually reaches your card in 5 to 10 business days.`
+        : `${kitchen} has answered the problem you reported, without a refund.`,
+      issue.resolution_note ? `Their note: ${issue.resolution_note}` : null,
+      `You can talk to the kitchen directly, cancel the rest of your plan (meals not yet on their way are refunded), or try another kitchen. Your order: ${site.url}/account/orders/${issue.order_id}`,
     ]
       .filter(Boolean)
       .join("\n\n"),
+  });
+}
+
+/** Tells the kitchen's owner about a new problem report; it must answer before its next payout. */
+async function emailKitchenNewProblem(deliveryId: string) {
+  const db = createServiceClient();
+  const { data: issue } = await db
+    .from("issues")
+    .select("id, kind, orders(code), vendors(owner_id)")
+    .eq("delivery_id", deliveryId)
+    .maybeSingle();
+  const ownerId = issue?.vendors?.owner_id;
+  if (!issue || !ownerId) return;
+  const { data: owner } = await db.auth.admin.getUserById(ownerId);
+  const to = owner?.user?.email;
+  if (!to) return;
+  await sendEmail({
+    to,
+    subject: `A customer reported a problem on order ${issue.orders?.code ?? ""}`.trim(),
+    idempotencyKey: `issue-reported/${issue.id}`,
+    text: [
+      `A customer reported a problem with a meal on order ${issue.orders?.code ?? ""}: ${issueKindLabel(issue.kind).toLowerCase()}.`,
+      "Please answer it: refund the meal, part of it, or explain why not. Your next payout waits until you answer.",
+      `${site.url}/kitchen/problems`,
+    ].join("\n\n"),
   });
 }
 

@@ -2,12 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { AdjustmentForm, ResolveIssueForm } from "@/components/admin/issue-forms";
-import { Button } from "@/components/ui/button";
+import { AdjustmentForm } from "@/components/admin/issue-forms";
 import { ISSUE_STATUS_LABELS, issueKindLabel } from "@/lib/validation/issues";
 import { formatCents } from "@/lib/validation/menu";
 import { requireAdmin } from "@/server/admin/auth";
-import { retryIssueRefund } from "@/server/actions/issues";
 
 export const metadata: Metadata = { title: "Issue" };
 
@@ -38,7 +36,7 @@ async function Issue({ params }: { params: Params }) {
   const { data: issue } = await supabase
     .from("issues")
     .select(
-      `id, kind, description, photo_path, status, refund_cents, kitchen_at_fault, resolution_note, stripe_refund_id,
+      `id, kind, description, photo_path, status, refund_cents, resolution_note, stripe_refund_id,
        created_at, resolved_at, vendor_id,
        orders(id, code, customer_name, total_cents, refunded_cents, stripe_payment_intent_id),
        deliveries(deliver_on, status, window_start, window_end),
@@ -51,7 +49,6 @@ async function Issue({ params }: { params: Params }) {
     ? (await supabase.storage.from("issue-photos").createSignedUrl(issue.photo_path, 300)).data?.signedUrl
     : null;
   const order = issue.orders;
-  const left = order ? order.total_cents - order.refunded_cents : 0;
   const { count: kitchenIssues } = await supabase
     .from("issues")
     .select("id", { count: "exact", head: true })
@@ -89,29 +86,25 @@ async function Issue({ params }: { params: Params }) {
         )}
       </section>
 
-      <section className="space-y-4">
-        <h2 className="text-xl font-bold">Decision</h2>
+      <section className="space-y-2">
+        <h2 className="text-xl font-bold">The kitchen&apos;s answer</h2>
+        <p className="text-sm text-muted">
+          The kitchen decides under its own policy; its payouts wait until it answers.
+        </p>
         {issue.status === "open" ? (
-          <ResolveIssueForm issueId={issue.id} maxRefund={formatCents(left)} />
+          <p>Not answered yet.</p>
         ) : (
-          <div className="space-y-2">
+          <>
             <p>
               <span className="font-semibold">{ISSUE_STATUS_LABELS[issue.status]}</span>
-              {issue.resolved_at && ` (${when(issue.resolved_at)})`}.{" "}
-              {issue.refund_cents ? `${formatCents(issue.refund_cents)} refund, ` : "No refund, "}
-              {issue.kitchen_at_fault ? "the kitchen is responsible." : "Tiffin Picks is responsible."}
+              {issue.resolved_at && ` (${when(issue.resolved_at)})`}
+              {issue.refund_cents ? `: ${formatCents(issue.refund_cents)}` : ""}.
+              {issue.refund_cents && !issue.stripe_refund_id
+                ? " The Stripe refund hasn't gone through yet."
+                : ""}
             </p>
             {issue.resolution_note && <p className="text-muted">Note: {issue.resolution_note}</p>}
-            {issue.refund_cents && !issue.stripe_refund_id ? (
-              <form action={retryIssueRefund}>
-                <input type="hidden" name="issueId" value={issue.id} />
-                <p className="mb-2 text-sm text-danger">The Stripe refund has not gone through yet.</p>
-                <Button type="submit" variant="secondary">
-                  Retry refund
-                </Button>
-              </form>
-            ) : null}
-          </div>
+          </>
         )}
       </section>
 

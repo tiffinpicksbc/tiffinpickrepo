@@ -103,6 +103,11 @@ async function Portal({ searchParams }: { searchParams: SearchParams }) {
     .select("id", { count: "exact", head: true })
     .eq("vendor_id", kitchen.id)
     .eq("status", "awaiting_kitchen");
+  const { count: openProblems } = await supabase
+    .from("issues")
+    .select("id", { count: "exact", head: true })
+    .eq("vendor_id", kitchen.id)
+    .eq("status", "open");
   const listed = await liveKitchen(kitchen.slug);
   const missing = [
     kitchen.status !== "approved" && "approval from our team",
@@ -147,6 +152,11 @@ async function Portal({ searchParams }: { searchParams: SearchParams }) {
                 href: "/kitchen/earnings",
                 label: "Earnings and payouts",
                 detail: "What you've earned",
+              },
+              {
+                href: "/kitchen/problems",
+                label: "Problems",
+                detail: openProblems ? `${openProblems} to answer` : "Nothing to answer",
               },
               { href: "/kitchen/reviews", label: "Reviews", detail: "What customers say" },
             ].map((item) => (
