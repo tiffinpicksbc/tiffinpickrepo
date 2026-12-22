@@ -129,7 +129,8 @@ pnpm exec supabase migration new <name>
   the fetch client, API version pinned in `lib/stripe/account.ts` (`STRIPE_API_VERSION`); sandbox keys only
   (`sk_test_`/`rk_test_`, `pk_test_`), anything else is refused. Kitchen payouts are set to **manual** at account
   creation: our own payout job (milestone 6) pays each kitchen on its schedule and applies its protections.
-  `payouts_enabled` = `stripe_transfers` active; `stripe_details_due` sends the owner back through onboarding.
+  The portal calls it "bank details" (founder: no technical words); if the form can't load, only our own
+  message and Try again show, never Stripe's error boxes. `payouts_enabled` = `stripe_transfers` active; `stripe_details_due` sends the owner back through onboarding.
   Webhooks: `/api/stripe/webhook` (snapshot events, platform and connected accounts) and
   `/api/stripe/thin-webhook` (thin v2 events); both verify against any configured secret, fail closed without
   one, store each event once in `stripe_events` and return 500 so Stripe retries a failed handler.
@@ -415,6 +416,11 @@ eta_to)` (Vancouver times; defaults to the delivery window), `mark_delivered(pho
   each policy has a test.
 - Index every foreign key (`supabase/tests/foreign-key-indexes.test.ts` fails otherwise); only columns kept for the
   record, like `*_by`, are listed there as exceptions.
+- Functions called from a trigger or a security-invoker function are checked against whoever made the change, even
+  when an `and` would skip the call. Local databases grant every function to `service_role`; the hosted one does not
+  (payout setup broke on 2026-12-22 because the kitchen guard called `is_admin()` for the server,
+  `20270201000000_server_can_save_kitchen_payouts`). Return early for roles a check doesn't apply to, and grant what
+  the server needs explicitly.
 - Functions are callable by PUBLIC unless revoked: every new function's migration revokes execute from public, anon
   and authenticated and grants it only to the roles that need it. `supabase/tests/function-grants.test.ts` lists every
   function anon may call and every security-definer function signed-in users may call, and fails on anything else.

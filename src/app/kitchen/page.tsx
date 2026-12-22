@@ -612,15 +612,15 @@ function GetPaid({ kitchen, code }: { kitchen: Kitchen; code?: string }) {
     <div id="payouts" className="scroll-mt-24 space-y-4">
       <PayoutsMessage code={code} />
       {!stripeReady() ? (
-        <p className="text-muted">Payout setup opens soon. We&apos;ll email you when it does.</p>
+        <p className="text-muted">Adding bank details opens soon. We&apos;ll email you when it does.</p>
       ) : kitchen.payouts_enabled && !kitchen.stripe_details_due ? (
         <>
           <p className="text-muted">
-            Payouts are on. We pay your earnings into your bank through Stripe on your payout schedule.
+            Your bank account is set up. We pay what you earn into it on your payout day.
           </p>
           <form action="/kitchen/payouts/dashboard" method="post">
             <Button type="submit" variant="secondary">
-              Open your Stripe payouts dashboard
+              See your payouts
             </Button>
           </form>
         </>
@@ -628,8 +628,8 @@ function GetPaid({ kitchen, code }: { kitchen: Kitchen; code?: string }) {
         <>
           <p className="text-muted">
             {kitchen.stripe_details_due && kitchen.stripe_account_id
-              ? "Stripe needs a few more details before we can pay you. Continue below."
-              : "We pay you through Stripe, which checks your identity and holds your bank details; we never see them. It takes about five minutes, right here. Your kitchen goes live once your permit is checked and payouts are on."}
+              ? "A few more details are needed before we can pay you. Carry on below."
+              : "Add the bank account we should pay you into. It takes about five minutes. Our payments partner, Stripe, asks a few questions to confirm it's you and keeps your bank details safe; we never see them."}
           </p>
           <StripeOnboarding
             publishableKey={serverEnv.stripePublishableKey()!}
@@ -697,7 +697,7 @@ function PayoutsMessage({ code }: { code?: string }) {
   if (code !== "error") return null;
   return (
     <p role="alert" className="rounded-xl border border-danger bg-surface p-4 text-danger">
-      We couldn&apos;t reach Stripe. Please try again in a few minutes.
+      The payouts page didn&apos;t open. Please try again in a few minutes.
     </p>
   );
 }
