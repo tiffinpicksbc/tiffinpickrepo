@@ -34,7 +34,7 @@ export const serverEnv = {
     ].filter((s): s is string => !!s),
   /**
    * Bearer token the scheduled-jobs workflow sends to /api/jobs/<name>, or null while it is not set (the job
-   * routes then refuse every call). Not declared in cloudflare.config.ts until it is set in Cloudflare.
+   * routes then refuse every call). Declared as a Worker secret in cloudflare.config.ts.
    */
   jobsSecret: () => process.env.JOBS_SECRET || null,
 };

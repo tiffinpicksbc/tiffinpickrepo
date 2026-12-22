@@ -141,6 +141,8 @@ async function Portal({ searchParams }: { searchParams: SearchParams }) {
                 label: "Orders",
                 detail: newOrders ? `${newOrders} new to accept` : "No new orders",
               },
+              { href: "/kitchen/prep", label: "Prep sheet", detail: "Meals to cook" },
+              { href: "/kitchen/deliveries", label: "Deliveries", detail: "Drop-offs by area" },
               {
                 href: "/kitchen/earnings",
                 label: "Earnings and payouts",
