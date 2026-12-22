@@ -169,7 +169,25 @@ pnpm exec supabase migration new <name>
   yet on its way, at the order's price per meal (`cancel_refund_cents()`, founder decision); the server action
   then refunds on Stripe with `reverse_transfer` and `refund_application_fee` (idempotency key
   `cancel-<order id>`), stores `cancel_refund_id`, and offers "Retry refund" if Stripe failed.
-- Kitchen orders (milestone 5, `20270103100000_kitchen_orders`, `/kitchen/orders`): new paid orders
+- Scheduled jobs (`20270104000000_scheduled_jobs`): `.github/workflows/scheduled-jobs.yml` calls
+  `POST https://tiffinpicks.ca/api/jobs/<name>` with `Authorization: Bearer <JOBS_SECRET>` (daily
+  `permit-reminders`, `health` every 6 hours, or by hand). The route answers 503 while `JOBS_SECRET` is unset, 401
+  for a wrong token (compared in constant time, `lib/jobs/auth.ts`), 404 for an unknown job. `JOBS_SECRET` is read
+  like the optional Stripe secrets and is **not** declared in `cloudflare.config.ts`, so the local Worker never
+  has it (E2E checks the 503; `route.test.ts` covers the rest). Jobs live in `src/server/jobs/run.ts` and record
+  each run in `job_runs` once per Vancouver day (`start_job_run()` / `finish_job_run()`, service role only;
+  admins read). `permit-reminders`: `queue_permit_reminders()` records reminders 30, 14 and 3 days before an
+  approved kitchen's checked permit expires (`permit_reminders`, once per kitchen, expiry and step) and returns
+  the unsent ones; `run.ts` emails each through `sendEmail` and sets `emailed_at`. `health`:
+  `job_health_counts()`, counts only. Results never hold personal data.
+- City switches (`20270105000000_city_switches`): ordering opens one city at a time. `service_cities` has one row
+  per service city (kept in step with `CITIES` by a database test), all closed to start; admins switch them at
+  `/admin/cities` through `set_city_orders_open()` (audited; no one writes the table directly). Anyone can call
+  `open_cities()` and `city_orders_open(city)`; **checkout must call `city_orders_open()` for the delivery city**
+  before taking an order. Browse still shows kitchens everywhere and says "Ordering opens soon" where a city is
+  not open (`openCities()` in `src/server/kitchens.ts`, helpers in `lib/marketplace/listing.ts`; a failed lookup
+  counts as closed). The local seed opens Surrey only (SAMPLE).
+- Kitchen orders (milestone 5, `20270106000000_kitchen_orders`, `/kitchen/orders`): new paid orders
   (`awaiting_kitchen`) with what the kitchen earns (total less `commission_cents`), then active, paused and past
   orders, and how full the next 14 days are (meals against `vendors.daily_capacity`, orders against the new-kitchen
   daily limit from `vendor_terms()`; checkout's `schedule_meals()` enforces both). `accept_order()` → `active` (approved
