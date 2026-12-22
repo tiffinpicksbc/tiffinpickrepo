@@ -40,3 +40,38 @@ values
    null, null, now(), current_date + 365, 'draft-2026-12-22', now(), now(), now()),
   ('00000000-0000-4000-8000-00000000a002', 'SAMPLE Vancouver Tiffins', 'vancouver', '+16045550102', 'submitted',
    1000, 'SAMPLE: launch offer, 10% for the first three months', null, null, 'draft-2026-12-22', now(), now(), null);
+
+-- SAMPLE menu, plans and delivery settings for the approved sample kitchen (milestone 2).
+with k as (select id from public.vendors where business_name = 'SAMPLE Surrey Home Kitchen')
+update public.vendors set delivery_fee_cents = 300, min_order_cents = 0, daily_capacity = 40
+where id = (select id from k);
+
+insert into public.vendor_zones (vendor_id, city)
+select id, city from public.vendors, unnest(array['surrey', 'delta', 'langley_city']) as city
+where business_name = 'SAMPLE Surrey Home Kitchen';
+
+insert into public.vendor_delivery_days (vendor_id, weekday, window_start, window_end)
+select id, d, '11:30', '13:30' from public.vendors, generate_series(1, 5) as d
+where business_name = 'SAMPLE Surrey Home Kitchen';
+
+insert into public.menu_items (vendor_id, name, description, diets, allergens_contains, allergens_may_contain, sort_order)
+select v.id, m.name, m.description, m.diets, m.contains, m.may_contain, m.sort_order
+from public.vendors v,
+  (values
+    ('SAMPLE Dal makhani', 'Black lentils slow-cooked with butter and cream.', '{veg}'::text[], '{milk}'::text[],
+     '{}'::text[], 1),
+    ('SAMPLE Aloo gobi', 'Potato and cauliflower, dry curry.', '{veg,jain}', '{}', '{mustard}', 2),
+    ('SAMPLE Chicken curry', 'Home-style, medium spice.', '{non_veg,halal}', '{}', '{milk}', 3),
+    ('SAMPLE Roti (4)', 'Whole wheat.', '{veg,jain}', '{wheat}', '{}', 4)
+  ) as m(name, description, diets, contains, may_contain, sort_order)
+where v.business_name = 'SAMPLE Surrey Home Kitchen';
+
+insert into public.plans (vendor_id, kind, name, what_is_in_a_meal, meals, price_cents)
+select v.id, p.kind::public.plan_kind, p.name, p.meal, p.meals, p.price
+from public.vendors v,
+  (values
+    ('trial', 'SAMPLE Try us', 'Dal, sabzi, 4 rotis, rice and salad', 1, 1400),
+    ('weekly', 'SAMPLE Weekday lunch', 'Dal, sabzi, 4 rotis, rice and salad', 5, 6500),
+    ('monthly', 'SAMPLE Monthly lunch', 'Dal, sabzi, 4 rotis, rice and salad', 20, 24000)
+  ) as p(kind, name, meal, meals, price)
+where v.business_name = 'SAMPLE Surrey Home Kitchen';
