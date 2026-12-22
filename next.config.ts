@@ -13,7 +13,8 @@ const csp = [
   "connect-src 'self' https://plausible.io",
   "object-src 'none'",
   "base-uri 'self'",
-  "form-action 'self'",
+  // Payout setup posts to our server, which redirects to Stripe's hosted onboarding.
+  "form-action 'self' https://connect.stripe.com",
   "frame-ancestors 'none'",
 ].join("; ");
 

@@ -14,13 +14,16 @@ import { documentKindLabel } from "@/lib/validation/kitchen";
 import { removeKitchenDocument } from "@/server/actions/kitchen";
 import { signOutKitchen } from "@/server/actions/kitchen-auth";
 import { myKitchen, requireKitchenUser } from "@/server/kitchen/auth";
+import { stripeReady } from "@/server/stripe/client";
 
 export const metadata: Metadata = { title: "Your kitchen" };
 
-export default function KitchenHome() {
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+export default function KitchenHome({ searchParams }: { searchParams: SearchParams }) {
   return (
     <Suspense fallback={<p>Loading…</p>}>
-      <Portal />
+      <Portal searchParams={searchParams} />
     </Suspense>
   );
 }
@@ -33,7 +36,8 @@ const dateLabel = (iso: string) =>
     timeZone: "America/Vancouver",
   });
 
-async function Portal() {
+async function Portal({ searchParams }: { searchParams: SearchParams }) {
+  const { payouts } = await searchParams;
   const { supabase, user } = await requireKitchenUser();
   const kitchen = await myKitchen(supabase, user.id);
 
@@ -175,6 +179,44 @@ async function Portal() {
         </div>
       </Step>
 
+      {(kitchen.status === "submitted" || kitchen.status === "approved") && (
+        <Step n={5} title="Get paid" done={kitchen.payouts_enabled}>
+          <div id="payouts" className="scroll-mt-24 space-y-4">
+            <PayoutsMessage
+              code={typeof payouts === "string" ? payouts : undefined}
+              enabled={kitchen.payouts_enabled}
+            />
+            {!stripeReady() ? (
+              <p className="text-muted">Payout setup opens soon. We&apos;ll email you when it does.</p>
+            ) : kitchen.payouts_enabled ? (
+              <>
+                <p className="text-muted">
+                  Payouts are on. Stripe sends your earnings to your bank on your payout schedule.
+                </p>
+                <form action="/kitchen/payouts/dashboard" method="post">
+                  <Button type="submit" variant="secondary">
+                    Open your Stripe payouts dashboard
+                  </Button>
+                </form>
+              </>
+            ) : (
+              <>
+                <p className="text-muted">
+                  We pay you through Stripe, which checks your identity and holds your bank details; we never
+                  see them. It takes about five minutes. Your kitchen goes live once your permit is checked
+                  and payouts are on.
+                </p>
+                <form action="/kitchen/payouts/start" method="post">
+                  <Button type="submit">
+                    {kitchen.stripe_account_id ? "Continue payout setup" : "Set up payouts with Stripe"}
+                  </Button>
+                </form>
+              </>
+            )}
+          </div>
+        </Step>
+      )}
+
       {canSubmit && (
         <Step n={4} title="Send for review" done={false}>
           <p className="mb-4 text-muted">
@@ -185,6 +227,25 @@ async function Portal() {
       )}
     </div>
   );
+}
+
+function PayoutsMessage({ code, enabled }: { code?: string; enabled: boolean }) {
+  if (code === "error") {
+    return (
+      <p role="alert" className="rounded-xl border border-danger bg-surface p-4 text-danger">
+        We couldn&apos;t reach Stripe. Please try again in a few minutes.
+      </p>
+    );
+  }
+  if (code === "returned" && !enabled) {
+    return (
+      <p role="status" className="rounded-xl bg-turmeric-soft p-4">
+        Stripe still needs a few details, or is checking them. Continue below, or check back in a little
+        while.
+      </p>
+    );
+  }
+  return null;
 }
 
 type Kitchen = NonNullable<Awaited<ReturnType<typeof myKitchen>>>;

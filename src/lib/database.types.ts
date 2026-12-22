@@ -79,6 +79,20 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"stripe_events": {
+                  Row: {
+                    "account": string | null,"id": string,"livemode": boolean,"processed_at": string | null,"received_at": string,"type": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "account"?: string | null,"id": string,"livemode": boolean,"processed_at"?: string | null,"received_at"?: string,"type": string
+                  }
+                  Update: {
+                    "account"?: string | null,"id"?: string,"livemode"?: boolean,"processed_at"?: string | null,"received_at"?: string,"type"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"vendor_documents": {
                   Row: {
                     "created_at": string,"expires_on": string | null,"file_name": string,"id": string,"kind": Database["public"]['Enums']["document_kind"],"review_note": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"status": Database["public"]['Enums']["document_status"],"storage_path": string,"vendor_id": string

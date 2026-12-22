@@ -97,6 +97,11 @@ pnpm exec supabase migration new <name>
   Admins review at `/admin/kitchens/<id>`: documents through 5-minute signed URLs, then `review_kitchen()`,
   which approves only with an accepted unexpired permit and FOODSAFE and records the permit check.
   `vendor_is_live()` also needs Stripe payouts enabled. Local Supabase and CI must run `storage-api`.
+- Stripe (`src/server/stripe/`, fetch-based so it runs on Workers; no SDK): `STRIPE_SECRET_KEY` must be a test-mode
+  key or every call refuses. Kitchens are **Accounts v2 recipient** accounts (Stripe refuses new v1 Connect
+  accounts): we take the payment and transfer the kitchen's share. `/kitchen/payouts/start` creates the account
+  and sends the owner to Stripe's hosted onboarding; `/return` and the webhook (`/api/stripe/webhook`, signature
+  checked, each event stored once in `stripe_events`) set `payouts_enabled` when `stripe_transfers` is active.
 - Admin flow: `requireAdmin()` decides what to render. Reads go through RLS (`is_admin()`). Exports are
   logged in `audit_log`.
 
