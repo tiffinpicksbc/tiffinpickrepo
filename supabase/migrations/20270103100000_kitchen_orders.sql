@@ -16,9 +16,6 @@ alter table public.orders
   -- requested = Stripe accepted the refund (stripe id below). The ledger records it from Stripe's events.
   add column decline_refund_status text check (decline_refund_status in ('not_needed', 'pending', 'requested')),
   add column decline_refund_id text unique,
-  add constraint orders_declined_has_reason check (
-    status <> 'declined' or (decline_reason is not null and declined_at is not null and decline_refund_status is not null)
-  ),
   add constraint orders_refund_id_when_requested check (
     (decline_refund_status = 'requested') = (decline_refund_id is not null)
   );
@@ -173,7 +170,8 @@ begin
 end;
 $$;
 
--- Marks the order completed once none of its meals is still to be delivered.
+-- Marks the order completed once none of its meals is still to be delivered and none is owed (a skipped meal
+-- that could not be rescheduled keeps the order active).
 create function public.complete_order_if_done(p_order uuid)
 returns void
 language sql
@@ -183,7 +181,8 @@ as $$
   update public.orders set status = 'completed'
   where id = p_order and status = 'active'
     and not exists (select 1 from public.deliveries
-                    where order_id = p_order and status in ('scheduled', 'out_for_delivery'));
+                    where order_id = p_order and status in ('scheduled', 'out_for_delivery'))
+    and public.meals_owed(p_order) <= 0;
 $$;
 
 -- Delivered, with an optional drop-off photo already uploaded to delivery-photos under the kitchen's folder.

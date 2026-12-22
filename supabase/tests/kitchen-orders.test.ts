@@ -284,6 +284,16 @@ describe("dispatch", () => {
     expect(await audit("mark_delivery_failed", tomorrowId)).toHaveLength(1);
   });
 
+  it("an order that still owes a meal (a skip that could not be rescheduled) stays active", async () => {
+    await db.query("update public.orders set meals = 3 where id = $1", [activeId]);
+    await db.query(`update public.deliveries set deliver_on = ${today} - 1 where id = $1`, [tomorrowId]);
+    await as(ownerId, async () => {
+      await db.query("select public.mark_delivered($1, null)", [todayId]);
+      await db.query("select public.mark_delivery_failed($1, 'Nobody home')", [tomorrowId]);
+    });
+    expect(await status("orders", activeId)).toBe("active");
+  });
+
   it("a drop-off photo must already be in the kitchen's own folder of delivery-photos", async () => {
     const own = `${kitchenId}/${todayId}.jpg`;
     const others = `${otherKitchenId}/${todayId}.jpg`;

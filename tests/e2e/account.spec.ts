@@ -87,3 +87,40 @@ test("an order waiting for the kitchen says so", async ({ page }) => {
   await expect(page.getByText("Waiting for the kitchen to confirm")).toBeVisible();
   await expect(page.getByText("If it can't take yours, you get a full refund.")).toBeVisible();
 });
+
+test("customers skip a meal, pause and resume, then cancel with a refund", async ({ page }) => {
+  const me = await signInWithLink(page, { next: "/account" });
+  const orderId = await giveOrder(me.id, "TP-SAMPLE1");
+  await page.goto(`/account/orders/${orderId}`);
+  const meals = page.getByRole("region", { name: "Meals" }).getByRole("listitem");
+  await expect(meals).toHaveCount(5);
+
+  // Skip the last meal: it moves to the end of the plan.
+  await page
+    .getByRole("button", { name: /^Skip / })
+    .last()
+    .click();
+  await expect(page.getByText("Skipped. That meal now comes at the end of your plan.")).toBeVisible();
+  await expect(meals).toHaveCount(6);
+  await expect(meals.filter({ hasText: "Skipped" })).toHaveCount(1);
+  await expectAccessible(page);
+
+  await page.getByRole("button", { name: "Pause plan" }).click();
+  await expect(page.getByText(/^Paused\./)).toBeVisible();
+  await expect(page.getByText("Paused", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Resume plan" }).click();
+  await expect(page.getByText("Resumed. Your meals are back on the schedule.")).toBeVisible();
+
+  // Cancelling needs the box ticked, then refunds every meal not yet on its way.
+  await page.getByRole("button", { name: "Cancel order" }).click();
+  await expect(page.getByText("Tick the box to confirm you want to cancel.")).toBeVisible();
+  await page.getByLabel(/Yes, cancel this order and refund \$80\./).check();
+  await page.getByRole("button", { name: "Cancel order" }).click();
+  await expect(
+    page.getByText(
+      "Cancelled. $80 is on its way back to your card. It usually arrives in 5 to 10 business days.",
+    ),
+  ).toBeVisible();
+  await expect(page.getByText("Cancelled", { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Skip / })).toHaveCount(0);
+});
