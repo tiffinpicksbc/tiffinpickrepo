@@ -1,0 +1,57 @@
+name: Scheduled jobs
+
+# Calls the live site's protected job routes: POST https://tiffinpicks.ca/api/jobs/<name> with
+# `Authorization: Bearer <JOBS_SECRET>`. Each job records its run once per Vancouver day (job_runs), so a retry
+# or a second call the same day does nothing twice. Needs the JOBS_SECRET Actions secret (same value as the
+# Worker secret); without it the workflow says so and stops.
+
+on:
+  schedule:
+    - cron: "17 14 * * *" # every day, 6:17 am Vancouver in winter (7:17 am in summer)
+    - cron: "47 */6 * * *" # health check every 6 hours
+  workflow_dispatch:
+    inputs:
+      job:
+        description: Job to run
+        type: choice
+        options: [health, permit-reminders]
+        default: health
+
+permissions: {}
+
+concurrency:
+  group: scheduled-jobs-${{ github.event.schedule || inputs.job }}
+  cancel-in-progress: false
+
+jobs:
+  run:
+    name: Run jobs
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SITE_URL: https://tiffinpicks.ca
+      JOBS_SECRET: ${{ secrets.JOBS_SECRET }}
+      JOBS: >-
+        ${{ github.event_name == 'workflow_dispatch' && inputs.job
+        || github.event.schedule == '17 14 * * *' && 'permit-reminders health'
+        || 'health' }}
+    steps:
+      - name: Call the job routes
+        run: |
+          if [ -z "$JOBS_SECRET" ]; then
+            echo "::warning::JOBS_SECRET is not set in GitHub Actions secrets; nothing was run."
+            exit 0
+          fi
+          failed=0
+          for job in $JOBS; do
+            echo "::group::$job"
+            # Retries network errors and 5xx answers; the route records each run once a day, so retrying is safe.
+            if ! curl --fail-with-body --silent --show-error --retry 3 --retry-all-errors --retry-delay 20 \
+                --max-time 60 -X POST -H "Authorization: Bearer $JOBS_SECRET" "$SITE_URL/api/jobs/$job"; then
+              echo "::error::Job $job failed"
+              failed=1
+            fi
+            echo
+            echo "::endgroup::"
+          done
+          exit $failed
