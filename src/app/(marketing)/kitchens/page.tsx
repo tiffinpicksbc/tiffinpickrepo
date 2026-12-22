@@ -20,7 +20,7 @@ import {
   type LiveKitchen,
 } from "@/lib/marketplace/listing";
 import { ISO_WEEKDAYS } from "@/lib/validation/menu";
-import { kitchenRatings, liveKitchens, openCities } from "@/server/kitchens";
+import { kitchenRatings, liveKitchens, openCities, testKitchensForMe } from "@/server/kitchens";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -55,12 +55,15 @@ export default async function KitchensPage({ searchParams }: { searchParams: Sea
 }
 
 async function Results({ searchParams }: { searchParams: SearchParams }) {
-  const [params, all, open, ratings] = await Promise.all([
+  const [params, listed, testing, open, ratings] = await Promise.all([
     searchParams,
     liveKitchens(),
+    testKitchensForMe(),
     openCities(),
     kitchenRatings(),
   ]);
+  // Testers (admins and their +tag aliases) also see test kitchens; no one else does.
+  const all = [...listed, ...testing];
   if (all.length === 0) return <NoKitchensYet />;
 
   const city = pick(params.city, (v) => cityValues.has(v));

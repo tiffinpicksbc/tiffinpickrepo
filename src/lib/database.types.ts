@@ -755,6 +755,9 @@ isOneToOne: false
 "is_service_city":
 { Args: { "p_city": string }; Returns: boolean
                            },
+"is_tester":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
 "job_health_counts":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -811,6 +814,11 @@ isOneToOne: false
 { Args: { "p_slug": string }; Returns: Json
                            },
 "live_kitchens":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "about": string,"allergens_contains": (string)[],"allergens_may_contain": (string)[],"base_city": string,"business_name": string,"cities": (string)[],"delivery_fee_cents": number,"diets": (string)[],"dish_names": (string)[],"lowest_per_meal_cents": number,"min_order_cents": number,"slug": string,"trial_price_cents": number,"weekdays": (number)[]
+            }[]
+                           },
+"live_test_kitchens":
 { Args: Record<PropertyKey, never>; Returns: {
               "about": string,"allergens_contains": (string)[],"allergens_may_contain": (string)[],"base_city": string,"business_name": string,"cities": (string)[],"delivery_fee_cents": number,"diets": (string)[],"dish_names": (string)[],"lowest_per_meal_cents": number,"min_order_cents": number,"slug": string,"trial_price_cents": number,"weekdays": (number)[]
             }[]

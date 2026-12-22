@@ -32,7 +32,7 @@ export async function sendCustomerMagicLink(_prev: FormState, form: FormData): P
     logError("account magic link failed", { message: error.message });
     return { status: "error", message: "We could not send the email. Please try again in a few minutes." };
   }
-  return { status: "success" };
+  return { status: "success", values: { email: parsed.data.email } };
 }
 
 export async function signOutCustomer() {
