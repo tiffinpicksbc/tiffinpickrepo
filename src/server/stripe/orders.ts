@@ -1,6 +1,7 @@
 import "server-only";
 import type Stripe from "stripe";
 import { site } from "@/lib/site";
+import { eventDateLabel, timeLabel } from "@/lib/validation/catering";
 import { formatCents } from "@/lib/validation/menu";
 import { logError } from "@/lib/log";
 import { sendEmail } from "@/server/email";
@@ -222,7 +223,9 @@ export async function sendOrderConfirmation(orderId: string, to: string) {
   const db = createServiceClient();
   const { data: order } = await db
     .from("orders")
-    .select("code, plan_name, meals, total_cents, vendors(business_name), deliveries(deliver_on)")
+    .select(
+      "code, plan_name, meals, total_cents, catering_quote_id, vendors(business_name), deliveries(deliver_on, window_end)",
+    )
     .eq("id", orderId)
     .single();
   if (!order) return;
@@ -236,6 +239,22 @@ export async function sendOrderConfirmation(orderId: string, to: string) {
       })
     : null;
   const kitchen = order.vendors?.business_name ?? "the kitchen";
+  if (order.catering_quote_id) {
+    const by = order.deliveries?.[0]?.window_end?.slice(0, 5);
+    await sendEmail({
+      to,
+      subject: `Booking ${order.code}: ${kitchen} has your catering booking`,
+      idempotencyKey: `order-confirmation/${orderId}`,
+      text: [
+        `Thanks for booking. You paid ${formatCents(order.total_cents)} for ${order.plan_name ?? "catering"} from ${kitchen}${first ? `, for ${first}${by ? ` by ${timeLabel(by)}` : ""}` : ""}.`,
+        `${kitchen} confirms the booking. If it can't take it, you get a full refund and can pick another quote.`,
+        `Follow your booking: ${site.url}/account/orders/${orderId}`,
+        `Your booking is with ${kitchen}, which cooks and delivers the food. If something is wrong, report it on your booking page: ${kitchen} decides what to do under its own policy and answers you. You can cancel up to 12 hours before the delivery for a full refund.`,
+        "Tiffin Picks brings customers and local kitchens together.",
+      ].join("\n\n"),
+    });
+    return;
+  }
   await sendEmail({
     to,
     subject: `Order ${order.code}: ${kitchen} has your order`,
@@ -256,7 +275,7 @@ export async function sendKitchenNewOrder(orderId: string) {
   const { data: order } = await db
     .from("orders")
     .select(
-      "code, plan_name, meals, total_cents, commission_cents, customer_name, delivery_city, vendors(owner_id), deliveries(deliver_on)",
+      "code, plan_name, meals, total_cents, commission_cents, customer_name, delivery_city, catering_quote_id, vendors(owner_id), deliveries(deliver_on, window_end)",
     )
     .eq("id", orderId)
     .single();
@@ -266,6 +285,21 @@ export async function sendKitchenNewOrder(orderId: string) {
   const to = owner?.user?.email;
   if (!to) return;
   const first = (order.deliveries ?? []).map((d) => d.deliver_on).sort()[0];
+  if (order.catering_quote_id) {
+    const by = order.deliveries?.[0]?.window_end?.slice(0, 5);
+    await sendEmail({
+      to,
+      subject: `Catering booked, ${order.code}: please confirm it`,
+      idempotencyKey: `kitchen-new-order/${orderId}`,
+      text: [
+        `${order.customer_name} accepted your quote and paid ${formatCents(order.total_cents)} for ${order.plan_name ?? "catering"}, delivered in ${order.delivery_city}${first ? ` on ${eventDateLabel(first)}${by ? ` by ${timeLabel(by)}` : ""}` : ""}.`,
+        `You earn ${formatCents(order.total_cents - order.commission_cents)} after our commission, paid out once you've delivered it.`,
+        `Confirm it (or decline it, which refunds the customer in full), and see the address and phone number: ${site.url}/kitchen/orders`,
+        "The booking is between you and the customer: you cook and deliver it, answer any problem under your own policy, and refunds, chargebacks and their fees for it come off your payouts.",
+      ].join("\n\n"),
+    });
+    return;
+  }
   await sendEmail({
     to,
     subject: `New order ${order.code}: please accept or decline it`,

@@ -122,8 +122,8 @@ create function public.create_catering_request(
   p_deliver_at time,
   p_guests integer,
   p_diets text[],
-  p_budget_cents integer,
-  p_details text
+  p_details text,
+  p_budget_cents integer default null
 )
 returns uuid
 language plpgsql
@@ -167,9 +167,9 @@ begin
   return v_id;
 end;
 $$;
-revoke execute on function public.create_catering_request(text, date, time, integer, text[], integer, text)
+revoke execute on function public.create_catering_request(text, date, time, integer, text[], text, integer)
   from public, anon;
-grant execute on function public.create_catering_request(text, date, time, integer, text[], integer, text)
+grant execute on function public.create_catering_request(text, date, time, integer, text[], text, integer)
   to authenticated;
 
 -- Server (service role): the kitchens to tell about a new request, with their owner, for emails.
@@ -228,7 +228,7 @@ as $$
               when r.status = 'open' and not public.catering_bookable(r) then 'past'
               else r.status end,
          public.catering_bookable(r) and public.catering_kitchen_matches(v, r)
-           and coalesce(q.status, 'sent') in ('sent', 'withdrawn', 'declined'),
+           and coalesce(q.status, 'sent') in ('sent', 'withdrawn'),
          q.id, q.food_cents, q.delivery_fee_cents, q.menu, q.valid_until, q.status, o.id
   from public.vendors v
   join public.catering_requests r on true
@@ -241,8 +241,8 @@ $$;
 revoke execute on function public.kitchen_catering_requests() from public, anon;
 grant execute on function public.kitchen_catering_requests() to authenticated;
 
--- The kitchen sends (or changes) its quote. Returns the quote id. A declined quote can be sent again while the
--- request is open (e.g. after another kitchen declined the booking).
+-- The kitchen sends (or changes, or sends again after withdrawing) its quote. Returns the quote id. Accepted and
+-- declined quotes are final.
 create function public.send_catering_quote(
   p_request uuid,
   p_food_cents integer,
@@ -284,10 +284,10 @@ begin
   on conflict (request_id, vendor_id) do update
     set food_cents = excluded.food_cents, delivery_fee_cents = excluded.delivery_fee_cents, menu = excluded.menu,
         valid_until = excluded.valid_until, status = 'sent', version = public.catering_quotes.version + 1
-    where public.catering_quotes.status <> 'accepted'
+    where public.catering_quotes.status in ('sent', 'withdrawn')
   returning id into v_id;
   if v_id is null then
-    raise exception 'This quote was accepted and can''t be changed.' using errcode = 'P0001';
+    raise exception 'This quote can''t be changed any more.' using errcode = 'P0001';
   end if;
   insert into public.audit_log (actor_id, action, target_table, target_id, metadata)
   values (v_uid, 'catering.quoted', 'catering_quotes', v_id::text,
@@ -574,3 +574,26 @@ as $$
   join public.vendors v on v.id = o.vendor_id
   where o.id = p_order and o.customer_id = (select auth.uid()) and o.status <> 'pending_payment';
 $$;
+
+-- Checkout knows a catering order (its request), to name it and to send the customer back to it on cancel.
+drop function public.checkout_details(uuid);
+create function public.checkout_details(p_order uuid)
+returns table (
+  order_id uuid, code text, kitchen_name text, kitchen_slug text, stripe_account_id text, plan_name text,
+  meals smallint, subtotal_cents integer, delivery_fee_cents integer, total_cents integer,
+  commission_cents integer, created_at timestamptz, catering_request_id uuid
+)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select o.id, o.code, v.business_name, v.slug, v.stripe_account_id, o.plan_name, o.meals, o.subtotal_cents,
+         o.delivery_fee_cents, o.total_cents, o.commission_cents, o.created_at, q.request_id
+  from public.orders o
+  join public.vendors v on v.id = o.vendor_id
+  left join public.catering_quotes q on q.id = o.catering_quote_id
+  where o.id = p_order and o.customer_id = (select auth.uid()) and o.status = 'pending_payment';
+$$;
+revoke execute on function public.checkout_details(uuid) from public, anon;
+grant execute on function public.checkout_details(uuid) to authenticated;

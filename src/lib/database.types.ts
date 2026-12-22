@@ -676,7 +676,7 @@ isOneToOne: false
                            },
 "checkout_details":
 { Args: { "p_order": string }; Returns: {
-              "code": string,"commission_cents": number,"created_at": string,"delivery_fee_cents": number,"kitchen_name": string,"kitchen_slug": string,"meals": number,"order_id": string,"plan_name": string,"stripe_account_id": string,"subtotal_cents": number,"total_cents": number
+              "catering_request_id": string,"code": string,"commission_cents": number,"created_at": string,"delivery_fee_cents": number,"kitchen_name": string,"kitchen_slug": string,"meals": number,"order_id": string,"plan_name": string,"stripe_account_id": string,"subtotal_cents": number,"total_cents": number
             }[]
                            },
 "checkout_preview":
@@ -697,7 +697,7 @@ isOneToOne: false
 { Args: { "p_order": string }; Returns: undefined
                            },
 "create_catering_request":
-{ Args: { "p_budget_cents": number,"p_city": string,"p_deliver_at": string,"p_details": string,"p_diets": (string)[],"p_event_on": string,"p_guests": number }; Returns: string
+{ Args: { "p_budget_cents"?: number,"p_city": string,"p_deliver_at": string,"p_details": string,"p_diets": (string)[],"p_event_on": string,"p_guests": number }; Returns: string
                            },
 "create_my_kitchen":
 { Args: { "p_base_city": string,"p_business_name": string,"p_phone": string }; Returns: string

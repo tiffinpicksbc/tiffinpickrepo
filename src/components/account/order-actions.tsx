@@ -51,10 +51,20 @@ type Props = {
   refundPending: boolean;
   today: string;
   maxDate: string;
+  /** A catering booking is one event: it can be cancelled but not paused. */
+  catering?: boolean;
 };
 
 /** Pause, resume and cancel, as the order's status allows. */
-export function OrderActions({ orderId, status, refundIfCancelled, refundPending, today, maxDate }: Props) {
+export function OrderActions({
+  orderId,
+  status,
+  refundIfCancelled,
+  refundPending,
+  today,
+  maxDate,
+  catering = false,
+}: Props) {
   const [pauseState, pause, pausing] = useActionState(pauseOrder, initialFormState);
   const [resumeState, resume, resuming] = useActionState(resumeOrder, initialFormState);
   const [cancelState, cancel, cancelling] = useActionState(cancelOrder, initialFormState);
@@ -79,7 +89,7 @@ export function OrderActions({ orderId, status, refundIfCancelled, refundPending
       <Done state={pauseState} />
       <Done state={resumeState} />
       <Done state={cancelState} />
-      {status === "active" && (
+      {status === "active" && !catering && (
         <form action={pause} className="space-y-2">
           <input type="hidden" name="orderId" value={orderId} />
           <FormMessage state={pauseState} />

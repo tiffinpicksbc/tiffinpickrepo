@@ -270,6 +270,25 @@ pnpm exec supabase migration new <name>
   only) emails waiting customers once the plan fits again, oldest first, at most 5 per kitchen a day, once per
   place (key `kitchen-waitlist/<id>`, sets `notified_at`); then first come, first served. Ordering from the kitchen
   closes the customer's place (trigger on `orders`, `20270118000000`), so they aren't emailed afterwards.
+- Catering (milestone 7, `20270121000000_catering`): a signed-in customer sends a request at `/account/catering/new`
+  (`create_catering_request()`: an open city, at least `platform_settings.catering_min_days_ahead` (3) days and at most
+  180 days ahead, 10 to 1000 guests, at most 3 open requests). Kitchens switch catering on at `/kitchen/catering`
+  (`vendors.offers_catering`); listed kitchens that offer it, deliver to the city and aren't closed that day
+  (`catering_kitchen_matches()`) are emailed (key `catering-request/<request>/<kitchen>`) and see it through
+  `kitchen_catering_requests()`, which never returns the customer. They quote food price, delivery fee, menu and
+  valid-until (`send_catering_quote()`, changeable or withdrawn until accepted; the customer is emailed each version,
+  key `catering-quote/<id>/<version>`). The customer compares quotes at `/account/catering/<id>`
+  (`my_catering_request()`) and accepts one (`accept_catering_quote()`): an ordinary unpaid order (plan_id null,
+  `catering_quote_id` set, `plan_name` "Catering for N guests", 1 meal, one delivery on the event day ending at the
+  time asked) with commission on the food only, then the same Stripe Checkout (paid in full, founder decision);
+  earlier open checkouts for the request are expired on Stripe and cancelled first. From payment on it is an order
+  like any other (kitchen confirms or declines with a full refund, dispatch, problems, reviews, payouts,
+  chargebacks). Trigger `orders_catering_follow`: paid books the request and declines the other quotes; a kitchen
+  declining reopens the request and brings the other quotes back; cancelling after payment closes it. A catering
+  delivery is never skipped, paused or moved (`deliveries_catering_fixed`), and a kitchen can't close a day it has a
+  catering booking on. Customer cancellation follows the plan rule (full refund up to `change_cutoff_hours` before
+  the delivery) until the founder sets a catering rule. Admins read requests at `/admin/catering`. Public page:
+  `/catering`.
 - City switches (`20270105000000_city_switches`): ordering opens one city at a time. `service_cities` has one row
   per service city (kept in step with `CITIES` by a database test), all closed to start; admins switch them at
   `/admin/cities` through `set_city_orders_open()` (audited; no one writes the table directly). Anyone can call

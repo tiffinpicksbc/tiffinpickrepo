@@ -6,6 +6,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return [
     { url: site.url, changeFrequency: "weekly", priority: 1 },
     { url: `${site.url}/vendors`, changeFrequency: "monthly", priority: 0.8 },
+    { url: `${site.url}/catering`, changeFrequency: "monthly", priority: 0.7 },
     { url: `${site.url}/tiffin`, changeFrequency: "monthly", priority: 0.7 },
     ...CITIES.map((c) => ({
       url: `${site.url}/tiffin/${citySlug(c.value)}`,

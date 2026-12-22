@@ -48,6 +48,7 @@ const orderSchema = z.object({
   refunded_cents: z.number(),
   refund_if_cancelled: z.number().nullable(),
   is_gift: z.boolean(),
+  catering_request_id: z.string().nullable().optional(),
   gift_from: z.string().nullable(),
   gift_email: z.string().nullable(),
   gift_message: z.string().nullable(),
@@ -134,6 +135,17 @@ export default async function OrderPage({
         <span className="text-muted">Order {order.code}</span>
       </div>
       <p className="mt-1 font-semibold">{orderStatusLabel(order.status)}</p>
+      {order.catering_request_id && (
+        <p className="mt-1 text-sm">
+          {order.plan_name}.{" "}
+          <Link
+            href={`/account/catering/${order.catering_request_id}`}
+            className="font-semibold text-brand underline"
+          >
+            Your request and the quote
+          </Link>
+        </p>
+      )}
       {done === "reported" && (
         <p role="status" className="mt-3 rounded-xl bg-brand-soft p-3 text-sm">
           Thanks for telling us. We&apos;ve passed it to the kitchen, which decides under its own policy and
@@ -292,6 +304,7 @@ export default async function OrderPage({
               refundPending={order.refund_pending}
               today={vancouverDate()}
               maxDate={vancouverDate(60)}
+              catering={!!order.catering_request_id}
             />
           </div>
         </section>

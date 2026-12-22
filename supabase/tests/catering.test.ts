@@ -61,8 +61,8 @@ async function listedKitchen(owner: string, name: string, catering = true) {
   return id;
 }
 
-const REQUEST = `select public.create_catering_request('surrey', ${EVENT}, '18:00', 40, '{veg,jain}', 80000,
-  'Birthday dinner, buffet style') as id`;
+const REQUEST = `select public.create_catering_request('surrey', ${EVENT}, '18:00', 40, '{veg,jain}',
+  'Birthday dinner, buffet style', 80000) as id`;
 const request = (userId = customerId) => as(userId, async () => (await one(REQUEST)).id as string);
 const QUOTE = `select public.send_catering_quote($1, $2, 5000, 'Paneer tikka, dal makhani, jeera rice, naan, gulab jamun',
   ${EVENT} - 1) as id`;
@@ -115,7 +115,7 @@ describe("requests", () => {
         errorCode(
           db,
           `select public.create_catering_request($1, (now() at time zone 'America/Vancouver')::date + $2::int,
-             '18:00', $3, '{}', null, null)`,
+             '18:00', $3, '{}', null)`,
           [city, days, guests],
         ),
       );
@@ -291,6 +291,12 @@ describe("booking", () => {
     expect(await one("select status from public.catering_quotes where id = $1", [q])).toEqual({
       status: "declined",
     });
+    // The kitchen that declined can't quote again; the others can still be accepted.
+    expect(await as(ownerId, () => errorCode(db, QUOTE, [id, 50000]))).toBe(FAILED);
+    expect(
+      (await as(ownerId, () => rows("select can_quote from public.kitchen_catering_requests()")))[0],
+    ).toEqual({ can_quote: false });
+    expect(await accept(other)).toBeTruthy();
   });
 
   it("a booking is one event: it can't be skipped, paused or moved, and its day can't be closed", async () => {
