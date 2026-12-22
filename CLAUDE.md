@@ -33,6 +33,9 @@ Three surfaces, one backend: customer app (mobile-first PWA), vendor portal, adm
   service, privacy of customer details and their own taxes, and for refunds, chargebacks, dispute fees and
   negative balances they cause. New-kitchen protections (reserve, new-kitchen period, first-payout delay, daily
   order limit) have platform defaults and per-kitchen overrides in admin (`vendor_terms()`).
+- A problem with a meal is between the customer and the kitchen, under the kitchen's own policy (founder,
+  2026-12-22). The kitchen answers each one: a refund (our commission share is refunded with it) or no refund with a
+  note. Tiffin Picks doesn't decide or pay problem refunds. A kitchen gets no payout while a problem is unanswered.
 - Not in the MVP: unverified vendors, cash on delivery, loyalty, in-app chat, native apps.
 
 ## Stack
@@ -181,21 +184,23 @@ pnpm exec supabase migration new <name>
   it can still be ordered. `place_order()` also refuses cities where ordering is not open (`city_orders_open()`);
   the order form offers open cities only, and kitchen pages show Order buttons only when one of their cities is
   open.
-- Issues (milestone 6, `20270108000000_issues`): on `/account/orders/<id>` a customer can report a problem with a
-  meal that went out, up to 7 days later, once per meal (`report_issue()`; kind, description, optional photo checked
-  by its bytes and stored in the private `issue-photos` bucket under `<customer id>/`). Customers, the kitchen and
-  admins read issues; only functions write them. Admins decide at `/admin/issues/<id>` (`resolve_issue()`: refund at
-  most what is left on the order, and who is responsible). The server then refunds on Stripe from the platform
-  (idempotency key `issue-<id>`, metadata `borne_by=platform`, so the webhook leaves the kitchen's ledger alone).
-  **Kitchen responsible:** an explicit transfer reversal takes the full amount back from the kitchen
-  (`src/server/stripe/kitchen-money.ts` `takeBack`, key `issue-reversal-<id>`). A refund's own `reverse_transfer`
-  is not used, because Stripe reverses only in proportion and leaves our commission share on us. **Tiffin Picks
-  responsible** (goodwill, or customer fraud when the kitchen delivered properly): the refund only. Admins can also
-  take money back from a kitchen or pay it (`takeBack` / `credit`: transfer reversals across its recent transfers,
-  or a transfer; the form carries a one-time key), e.g. for a chargeback or dispute fee the kitchen caused. Every
-  such movement is recorded by `record_kitchen_money()` (service role, once per Stripe object, audited), so **a
-  kitchen's ledger matches its Stripe balance** and the payout run pays only what is really there. `dispute` and
-  `dispute_fee` ledger entries are records only: the platform pays disputes until an admin takes the money back.
+- Problems with a meal (milestone 6, `20270108000000_issues`; kitchens answer since `20270119000000`): on
+  `/account/orders/<id>` a customer can report a problem with a meal that went out, up to 7 days later, once per meal
+  (`report_issue()`; kind, description, optional photo checked by its bytes and stored in the private `issue-photos`
+  bucket under `<customer id>/`). The kitchen's owner is emailed. A meal the kitchen marks failed opens a problem too
+  (trigger `deliveries_failed_open_issue`, kind `missing`). Customers, the kitchen and admins read problems; only
+  functions write them. **The kitchen answers** at `/kitchen/problems` (`answer_issue()`, owner only): a refund up
+  to that meal's price (total / meals, and never more than is left on the order) or no refund with a note. The
+  server refunds on Stripe with `reverse_transfer` and `refund_application_fee` (key `issue-<id>`), so our commission
+  share goes out with the refund and the rest comes off the kitchen's next payout; the webhook records both in the
+  ledger. The customer is emailed the answer (key `issue-answered/<id>`), with their options: talk to the kitchen,
+  cancel the rest, or pick another kitchen. While a kitchen has an unanswered problem, `kitchen_payable()` returns
+  `payable_cents` 0 (`open_issues` says how many), so no payout is drafted or approved. Admins only read problems
+  (`/admin/issues`). They can still take money back from a kitchen or pay it (`src/server/stripe/kitchen-money.ts`
+  `takeBack` / `credit`: transfer reversals across its recent transfers, or a transfer; the form carries a one-time
+  key), e.g. for a chargeback or dispute fee. Every such movement is recorded by `record_kitchen_money()` (service
+  role, once per Stripe object, audited), so **a kitchen's ledger matches its Stripe balance** and the payout run pays
+  only what is really there. `dispute` and `dispute_fee` ledger entries are records only.
 - Reviews (milestone 6, `20270109000000_reviews`): once a meal of an order was delivered, the customer rates it
   on `/account/orders/<id>` (taste, portion, on time, 1 to 5, optional comment; one review per order, saving again
   updates it; `review_my_order()`). Reviews are public without names, only "a customer in <city>" and the month:
@@ -206,8 +211,8 @@ pnpm exec supabase migration new <name>
   `kitchen_payable(vendor)` (owner, admins, server): **balance** = ledger kinds that move the kitchen's Stripe money
   (charge, application_fee, refund, application_fee_refund, transfer_reversal, adjustment, payout; disputes are
   records only, `lib/marketplace/earnings.ts` `BALANCE_KINDS` mirrors it); **held** = for each paid order, what was
-  paid for meals not delivered yet (net per meal x meals not delivered; failed meals stay held until an admin
-  refunds or credits them; nothing once every meal is delivered); **reserve** = `reserve_bps` of the rest while
+  paid for meals not delivered yet (net per meal x meals not settled; a meal is settled once delivered, or once it
+  failed and the kitchen answered its problem; nothing once every meal is settled); **reserve** = `reserve_bps` of the rest while
   the kitchen is new; **payable** = balance - held - reserve, 0 before the first-payout date (first delivered meal +
   `first_payout_delay_days`). The daily `payout-run` job (`prepare_payouts()`) drafts a payout for each kitchen
   with Stripe payouts enabled whose weekday it is and whose last draft or payout is at least 6, 13 or 27 days old

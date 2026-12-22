@@ -3,7 +3,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { actAs, connect, createUser, errorCode, INSUFFICIENT_PRIVILEGE } from "./helpers";
 
 // Problems with a meal (milestone 6): customers report on their own meals once they have gone out; the
-// kitchen sees reports on its orders; only admins decide, refund and adjust a kitchen's payout.
+// kitchen sees reports on its orders and answers them (founder, 2026-12-22); admins can adjust a kitchen's payout.
 
 let db: pg.Client;
 let adminId: string;
@@ -114,40 +114,59 @@ describe("reporting", () => {
   });
 });
 
-describe("deciding", () => {
-  it("admins refund up to what is left on the order and say who is responsible", async () => {
+describe("the kitchen answers", () => {
+  const ANSWER = "select * from public.answer_issue($1, $2, $3)";
+
+  it("refunds up to that meal's price, and the customer sees the answer", async () => {
     const { id } = await as(customerId, () => one(REPORT, [deliveryIds[0]]));
-    expect(
-      await as(adminId, () => errorCode(db, "select * from public.resolve_issue($1, 5000, true, '')", [id])),
-    ).toBe(FAILED);
-    const r = await as(adminId, () =>
-      one("select * from public.resolve_issue($1, 2000, true, 'Sour dal')", [id]),
-    );
-    expect(r).toEqual({ payment_intent: "pi_issue", refund_cents: 2000, kitchen_at_fault: true });
-    expect(await one("select status, resolution_note from public.issues where id = $1", [id])).toEqual({
-      status: "resolved",
-      resolution_note: "Sour dal",
+    expect(await as(ownerId, () => errorCode(db, ANSWER, [id, 2001, "Sorry"]))).toBe(FAILED);
+    expect(await as(ownerId, () => one(ANSWER, [id, 2000, "Sorry about the dal"]))).toEqual({
+      payment_intent: "pi_issue",
+      refund_cents: 2000,
     });
     expect(
-      await as(adminId, () => errorCode(db, "select * from public.resolve_issue($1, 0, false, '')", [id])),
-    ).toBe(FAILED);
+      await as(customerId, () =>
+        one("select status, refund_cents, resolution_note from public.issues where id = $1", [id]),
+      ),
+    ).toEqual({ status: "resolved", refund_cents: 2000, resolution_note: "Sorry about the dal" });
+    expect(await as(ownerId, () => errorCode(db, ANSWER, [id, 0, "Changed my mind"]))).toBe(FAILED);
+    expect(await rows("select action from public.audit_log where target_id = $1", [id])).toContainEqual({
+      action: "issue.answered",
+    });
   });
 
-  it("an issue with no refund and no fault is rejected", async () => {
+  it("no refund needs a note for the customer", async () => {
     const { id } = await as(customerId, () => one(REPORT, [deliveryIds[0]]));
-    await as(adminId, () =>
-      db.query("select * from public.resolve_issue($1, 0, false, 'Delivered on time')", [id]),
-    );
+    expect(await as(ownerId, () => errorCode(db, ANSWER, [id, 0, ""]))).toBe(FAILED);
+    await as(ownerId, () => db.query(ANSWER, [id, 0, "Delivered hot, photo attached"]));
     expect((await one("select status from public.issues where id = $1", [id])).status).toBe("rejected");
   });
 
-  it("only admins decide issues", async () => {
+  it("only that kitchen's owner answers; admins and customers can't", async () => {
     const { id } = await as(customerId, () => one(REPORT, [deliveryIds[0]]));
-    for (const who of [customerId, ownerId]) {
-      expect(
-        await as(who, () => errorCode(db, "select * from public.resolve_issue($1, 100, true, '')", [id])),
-      ).toBe(INSUFFICIENT_PRIVILEGE);
+    for (const who of [customerId, adminId, await createUser(db, "vendor")]) {
+      expect(await as(who, () => errorCode(db, ANSWER, [id, 100, "Refund"]))).toBe(NOT_FOUND);
     }
+  });
+
+  it("a meal marked failed becomes a problem for the kitchen to answer, once", async () => {
+    await db.query(
+      "update public.deliveries set status = 'failed', failure_reason = 'Car broke down' where id = $1",
+      [deliveryIds[1]],
+    );
+    await db.query("update public.deliveries set status = 'failed' where id = $1", [deliveryIds[1]]);
+    expect(
+      await rows("select kind, description, status, customer_id from public.issues where delivery_id = $1", [
+        deliveryIds[1],
+      ]),
+    ).toEqual([
+      {
+        kind: "missing",
+        description: "Not delivered. The kitchen's reason: Car broke down",
+        status: "open",
+        customer_id: customerId,
+      },
+    ]);
   });
 });
 

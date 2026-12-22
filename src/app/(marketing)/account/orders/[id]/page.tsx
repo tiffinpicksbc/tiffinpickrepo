@@ -136,7 +136,8 @@ export default async function OrderPage({
       <p className="mt-1 font-semibold">{orderStatusLabel(order.status)}</p>
       {done === "reported" && (
         <p role="status" className="mt-3 rounded-xl bg-brand-soft p-3 text-sm">
-          Thanks for telling us. We&apos;ll look into it and email you, usually within a day.
+          Thanks for telling us. We&apos;ve passed it to the kitchen, which decides under its own policy and
+          answers you by email.
         </p>
       )}
       {done === "skipped" && (

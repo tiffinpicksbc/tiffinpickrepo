@@ -71,7 +71,8 @@ export function ReportIssueForm({ orderId, deliveryId }: { orderId: string; deli
         {pending ? "Sending…" : "Send report"}
       </Button>
       <p className="text-sm text-muted">
-        We look into every report, usually within a day. If something made you unwell, get medical help first.
+        Your report goes to the kitchen, which decides what to do under its own policy and answers you by
+        email. If something made you unwell, get medical help first.
       </p>
     </form>
   );
