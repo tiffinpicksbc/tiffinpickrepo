@@ -231,6 +231,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"service_cities": {
+                  Row: {
+                    "city": string,"opened_at": string | null,"orders_open": boolean,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "city": string,"opened_at"?: string | null,"orders_open"?: boolean,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "city"?: string,"opened_at"?: string | null,"orders_open"?: boolean,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"stripe_events": {
                   Row: {
                     "account": string | null,"id": string,"livemode": boolean,"processed_at": string | null,"received_at": string,"type": string
@@ -451,6 +465,9 @@ isOneToOne: false
 "checkout_preview":
 { Args: { "p_plan": string,"p_starts_on": string }; Returns: Json
                            },
+"city_orders_open":
+{ Args: { "p_city": string }; Returns: boolean
+                           },
 "create_my_kitchen":
 { Args: { "p_base_city": string,"p_business_name": string,"p_phone": string }; Returns: string
                            },
@@ -505,6 +522,9 @@ isOneToOne: false
               "code": string,"created_at": string,"id": string,"kitchen_name": string,"kitchen_slug": string,"meals": number,"meals_left": number,"next_delivery": string,"plan_name": string,"refunded_cents": number,"starts_on": string,"status": Database["public"]['Enums']["order_status"],"total_cents": number
             }[]
                            },
+"open_cities":
+{ Args: Record<PropertyKey, never>; Returns: string[]
+                           },
 "owns_vendor":
 { Args: { "p_vendor": string }; Returns: boolean
                            },
@@ -535,6 +555,9 @@ isOneToOne: false
 { Args: { "p_from": string,"p_meals": number,"p_order"?: string,"p_vendor": string }; Returns: {
               "deliver_on": string,"window_end": string,"window_start": string
             }[]
+                           },
+"set_city_orders_open":
+{ Args: { "p_city": string,"p_open": boolean }; Returns: boolean
                            },
 "skip_my_meal":
 { Args: { "p_delivery": string }; Returns: string

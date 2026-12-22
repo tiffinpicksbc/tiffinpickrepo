@@ -11,6 +11,8 @@ import { ALLERGENS, allergenLabel } from "@/lib/constants/allergens";
 import { CITIES, shortCityLabel } from "@/lib/constants/cities";
 import { labelFor, PICKABLE_DIETS } from "@/lib/constants/options";
 import {
+  andList,
+  cardOpensSoon,
   filterKitchens,
   LIVE_SORTS,
   MAX_PER_MEAL_CHOICES,
@@ -18,7 +20,7 @@ import {
   type LiveKitchen,
 } from "@/lib/marketplace/listing";
 import { ISO_WEEKDAYS } from "@/lib/validation/menu";
-import { liveKitchens } from "@/server/kitchens";
+import { liveKitchens, openCities } from "@/server/kitchens";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -53,7 +55,7 @@ export default async function KitchensPage({ searchParams }: { searchParams: Sea
 }
 
 async function Results({ searchParams }: { searchParams: SearchParams }) {
-  const [params, all] = await Promise.all([searchParams, liveKitchens()]);
+  const [params, all, open] = await Promise.all([searchParams, liveKitchens(), openCities()]);
   if (all.length === 0) return <NoKitchensYet />;
 
   const city = pick(params.city, (v) => cityValues.has(v));
@@ -205,6 +207,19 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
         </p>
       )}
 
+      {city && !open.includes(city) && (
+        <p role="status" className="mt-6 rounded-2xl border border-line bg-cream p-4">
+          <span className="font-semibold">Ordering opens soon in {shortCityLabel(city)}.</span>{" "}
+          <span className="text-muted">
+            You can browse and compare kitchens now.{" "}
+            <Link href="/#join" className="font-semibold text-brand underline-offset-4 hover:underline">
+              Join the waitlist
+            </Link>{" "}
+            to hear when it opens.
+          </span>
+        </p>
+      )}
+
       <section aria-labelledby="results-heading" className="mt-10">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           <h2 id="results-heading" className="text-xl font-bold">
@@ -229,7 +244,7 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
           <ul className="mt-5 grid gap-x-6 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
             {kitchens.map((k) => (
               <li key={k.slug} className="flex">
-                <LiveKitchenCard kitchen={k} />
+                <LiveKitchenCard kitchen={k} opensSoon={cardOpensSoon(k.cities, open, city || undefined)} />
               </li>
             ))}
           </ul>
@@ -260,11 +275,6 @@ function NoKitchensYet() {
       </ButtonLink>
     </section>
   );
-}
-
-/** "A", "A and B", "A, B and C". */
-function andList(items: readonly string[]) {
-  return items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
 }
 
 function FilterSelect({ id, label, children }: { id: string; label: string; children: React.ReactNode }) {
