@@ -109,6 +109,32 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"kitchen_waitlist": {
+                  Row: {
+                    "created_at": string,"customer_id": string,"id": string,"left_at": string | null,"notified_at": string | null,"plan_id": string,"vendor_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"customer_id": string,"id"?: string,"left_at"?: string | null,"notified_at"?: string | null,"plan_id": string,"vendor_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"customer_id"?: string,"id"?: string,"left_at"?: string | null,"notified_at"?: string | null,"plan_id"?: string,"vendor_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "kitchen_waitlist_plan_id_fkey"
+      columns: ["plan_id"]
+isOneToOne: false
+      referencedRelation: "plans"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "kitchen_waitlist_vendor_id_fkey"
+      columns: ["vendor_id"]
+isOneToOne: false
+      referencedRelation: "vendors"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"ledger_entries": {
                   Row: {
                     "amount_cents": number,"created_at": string,"currency": string,"id": string,"kind": Database["public"]['Enums']["ledger_kind"],"note": string | null,"order_id": string | null,"stripe_object_id": string | null,"vendor_id": string
@@ -647,6 +673,9 @@ isOneToOne: false
 "job_health_counts":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"join_kitchen_waitlist":
+{ Args: { "p_plan": string }; Returns: string
+                           },
 "kitchen_health":
 { Args: { "p_from": string,"p_to": string }; Returns: {
               "business_name": string,"complaints": number,"listed": boolean,"meals_delivered": number,"meals_failed": number,"meals_on_time": number,"orders": number,"rating": number,"refunds_cents": number,"reviews": number,"vendor_id": string
@@ -671,6 +700,12 @@ isOneToOne: false
 { Args: { "p_slug": string }; Returns: {
               "city": string,"comment": string,"created_at": string,"on_time": number,"portion": number,"taste": number
             }[]
+                           },
+"kitchen_waitlist_count":
+{ Args: { "p_vendor": string }; Returns: number
+                           },
+"leave_kitchen_waitlist":
+{ Args: { "p_vendor": string }; Returns: undefined
                            },
 "ledger_for_charges":
 { Args: { "p_charges": (string)[],"p_payment_intents": (string)[] }; Returns: {
@@ -820,6 +855,11 @@ isOneToOne: false
 "vendor_terms":
 { Args: { "p_vendor": string }; Returns: {
               "commission_bps": number,"commission_is_default": boolean,"first_payout_delay_days": number,"new_kitchen_daily_order_limit": number,"new_kitchen_days": number,"new_kitchen_until": string,"payout_frequency": Database["public"]['Enums']["payout_frequency"],"payout_weekday": number,"protections_are_default": boolean,"reserve_bps": number
+            }[]
+                           },
+"waitlist_openings":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "customer_email": string,"kitchen_name": string,"kitchen_slug": string,"plan_id": string,"plan_name": string,"waitlist_id": string
             }[]
                            }
           }
