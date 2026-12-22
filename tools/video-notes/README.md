@@ -65,6 +65,10 @@ Clear speech comes out close to word for word. Where the sound is too unclear, t
 uv run pytest
 ```
 
+## Browser trial
+
+`browser/` holds a trial where the visitor's own device does the work. See `browser/README.md`.
+
 ## Moving to its own site later
 
 This folder needs nothing from the rest of the repository.
@@ -84,7 +88,8 @@ git push <new-repository-url> video-notes-only:main
 
 Needed before strangers can use it, and deliberately not built yet:
 
-- A job queue, rate limits and a spending cap. Each video uses real computing time.
+- A waiting line and a simple limit per visitor, so one person can't block everyone else. The browser
+  trial needs much less of this.
 - Automatic deletion of videos and results.
 - No browser sign-ins: `browser` must stay unset on a server.
 - Network rules that stop the server reaching private addresses. `is_public()` checks only the first

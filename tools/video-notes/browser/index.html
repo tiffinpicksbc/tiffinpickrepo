@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Video Notes browser trial</title>
+<style>
+  :root { color-scheme: light dark; --bg:#f6f7f5; --card:#fff; --ink:#1b211d; --soft:#59635c; --line:#d5dbd6; --go:#17634a; --go-ink:#fff; --bad:#a3271c; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#131714; --card:#1c221e; --ink:#eaefeb; --soft:#a5b0a8; --line:#36403a; --go:#79d1ae; --go-ink:#0c2219; --bad:#ff9d91; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui,sans-serif; }
+  main { max-width:860px; margin:0 auto; padding:40px 16px 64px; }
+  h1 { margin:0 0 4px; font-size:28px; letter-spacing:-.02em; }
+  h2 { font-size:18px; margin:32px 0 12px; }
+  p { margin:0; }
+  .soft { color:var(--soft); }
+  form { display:flex; gap:8px; margin-top:24px; }
+  label { display:block; }
+  input[type=url], input[type=text], select, textarea { font:inherit; color:inherit; background:var(--card); border:1px solid var(--line); border-radius:8px; padding:11px 12px; }
+  #url { flex:1; min-width:0; }
+  button { font:inherit; font-weight:600; border-radius:8px; padding:11px 18px; cursor:pointer; border:1px solid var(--line); background:var(--card); color:var(--ink); white-space:nowrap; }
+  button.main { background:var(--go); color:var(--go-ink); border-color:var(--go); }
+  button:disabled { opacity:.55; cursor:default; }
+  :focus-visible { outline:3px solid var(--go); outline-offset:2px; }
+  details { margin-top:16px; }
+  summary { cursor:pointer; color:var(--soft); }
+  .help { display:grid; gap:16px; padding:16px 0 0; }
+  .help select, .help input { margin-top:6px; max-width:100%; }
+  #status { margin-top:24px; min-height:24px; }
+  #status.bad { color:var(--bad); }
+  .actions { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
+  textarea { width:100%; height:380px; font:14px/1.55 ui-monospace,monospace; resize:vertical; }
+  #shots { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:12px; padding:0; margin:0; list-style:none; }
+  #shots img { width:100%; display:block; border-radius:6px; border:1px solid var(--line); }
+  #shots span { font-size:14px; color:var(--soft); }
+  h1 small { font-size:16px; font-weight:400; letter-spacing:0; color:var(--soft); }
+  .pick { margin-top:16px; }
+  .pick input { margin-top:6px; max-width:100%; }
+  #speed { font:14px/1.6 ui-monospace,monospace; white-space:pre-wrap; overflow-wrap:anywhere; margin:0 0 12px; }
+  @media (max-width:520px) { form { flex-direction:column; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Video Notes <small>browser trial</small></h1>
+  <p class="soft">Paste a link to any video. Your own device does the listening and reading.</p>
+
+  <form id="form">
+    <input id="url" type="text" inputmode="url" aria-label="Video link" placeholder="Instagram, YouTube, TikTok, or any other video link" autocomplete="off" required autofocus>
+    <button class="main" id="go">Get notes</button>
+  </form>
+
+  <label class="pick">Or add a video file<br><input id="file" type="file" accept="video/*"></label>
+
+  <details>
+    <summary>Trial options</summary>
+    <div class="help">
+      <label>Speech model<br>
+        <select id="model">
+          <option value="onnx-community/whisper-base">Base (about 80 MB)</option>
+          <option value="onnx-community/whisper-small">Small, more accurate (about 250 MB)</option>
+        </select>
+      </label>
+      <label>Run on<br>
+        <select id="device">
+          <option value="wasm">Processor</option>
+          <option value="webgpu">Graphics chip (experimental, larger download)</option>
+        </select>
+      </label>
+    </div>
+  </details>
+
+  <p id="status" role="status"></p>
+
+  <section id="result" hidden>
+    <h2 id="title"></h2>
+    <div class="actions">
+      <button class="main" id="copy">Copy notes</button>
+      <button id="copyImage">Copy screenshots as one image</button>
+    </div>
+    <textarea id="notes" aria-label="Notes, which you can edit before copying" spellcheck="false"></textarea>
+    <h2>Screenshots</h2>
+    <ul id="shots"></ul>
+    <h2>Speed on this device</h2>
+    <pre id="speed"></pre>
+    <button id="copySpeed">Copy speed report</button>
+  </section>
+</main>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
