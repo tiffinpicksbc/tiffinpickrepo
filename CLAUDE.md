@@ -144,7 +144,7 @@ pnpm exec supabase migration new <name>
   milestone adds security-definer functions or validated server code for its changes.
   `platform_settings.change_cutoff_hours` (12) closes changes and skips before a window. Local seed has SAMPLE
   orders TP-SAMPLE1 (active) and TP-SAMPLE2 (awaiting the kitchen) for `sample-customer-1@example.invalid`.
-- City switches (`20270102000000_city_switches`): ordering opens one city at a time. `service_cities` has one row
+- City switches (`20270105000000_city_switches`): ordering opens one city at a time. `service_cities` has one row
   per service city (kept in step with `CITIES` by a database test), all closed to start; admins switch them at
   `/admin/cities` through `set_city_orders_open()` (audited; no one writes the table directly). Anyone can call
   `open_cities()` and `city_orders_open(city)`; **checkout must call `city_orders_open()` for the delivery city**
