@@ -144,6 +144,14 @@ pnpm exec supabase migration new <name>
   milestone adds security-definer functions or validated server code for its changes.
   `platform_settings.change_cutoff_hours` (12) closes changes and skips before a window. Local seed has SAMPLE
   orders TP-SAMPLE1 (active) and TP-SAMPLE2 (awaiting the kitchen) for `sample-customer-1@example.invalid`.
+- Error logs: use `logError(event, fields)` from `src/lib/log.ts`, never bare `console.error`. It writes one JSON
+  line (`{"level":"error","event":...}`) that Workers Logs can filter and Workers Issues picks up. Pass ids and
+  error codes only; values under personal keys (email, phone, address, contact, token, ip…) are dropped and
+  emails or phone numbers in text are masked.
+- Performance budgets (`tests/performance/vitals.spec.ts`, Playwright project `performance`, part of
+  `pnpm test:e2e`): `/`, `/kitchens` and the SAMPLE Surrey kitchen page on a Pixel 7 with slow 4G and a 4x slower
+  CPU, measured on the built Worker: LCP ≤ 2.5 s, CLS ≤ 0.1, total blocking time ≤ 400 ms, JavaScript ≤ 800 KB.
+  Tighten budgets as the site gets faster; never loosen one to make a change pass without the founder.
 - Admin flow: `requireAdmin()` decides what to render. Reads go through RLS (`is_admin()`). Exports are
   logged in `audit_log`.
 
