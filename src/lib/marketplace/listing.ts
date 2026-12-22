@@ -142,6 +142,27 @@ export function windowLabel(days: readonly { start: string; end: string }[]): st
   return days.every((d) => d.start === days[0].start && d.end === days[0].end) ? first : "Varies by day";
 }
 
+/** "A", "A and B", "A, B and C". */
+export function andList(items: readonly string[]) {
+  return items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
+}
+
+/**
+ * Ordering opens city by city (`open_cities()`); browsing shows kitchens everywhere. Returns the cities, among
+ * those a kitchen delivers to, where ordering is not open yet.
+ */
+export function citiesOpeningSoon(cities: readonly string[], openCities: readonly string[]): string[] {
+  return cities.filter((c) => !openCities.includes(c));
+}
+
+/**
+ * Whether a kitchen card says "Ordering opens soon": when no city is picked, and the kitchen delivers to no city
+ * where ordering is open. (With a city picked, the results say it once for that city instead.)
+ */
+export function cardOpensSoon(cities: readonly string[], openCities: readonly string[], pickedCity?: string) {
+  return !pickedCity && citiesOpeningSoon(cities, openCities).length === cities.length;
+}
+
 export const kitchenHref = (slug: string) => `/kitchens/${slug}`;
 export const liveCompareHref = (slugs: readonly string[]) =>
   slugs.length ? `/kitchens/compare?k=${slugs.join(",")}` : "/kitchens/compare";

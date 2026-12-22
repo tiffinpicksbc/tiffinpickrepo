@@ -197,6 +197,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"service_cities": {
+                  Row: {
+                    "city": string,"opened_at": string | null,"orders_open": boolean,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "city": string,"opened_at"?: string | null,"orders_open"?: boolean,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "city"?: string,"opened_at"?: string | null,"orders_open"?: boolean,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"stripe_events": {
                   Row: {
                     "account": string | null,"id": string,"livemode": boolean,"processed_at": string | null,"received_at": string,"type": string
@@ -398,6 +412,9 @@ isOneToOne: false
 "all_dish_diets":
 { Args: { "p_values": (string)[] }; Returns: boolean
                            },
+"city_orders_open":
+{ Args: { "p_city": string }; Returns: boolean
+                           },
 "create_my_kitchen":
 { Args: { "p_base_city": string,"p_business_name": string,"p_phone": string }; Returns: string
                            },
@@ -424,11 +441,17 @@ isOneToOne: false
               "about": string,"allergens_contains": (string)[],"allergens_may_contain": (string)[],"base_city": string,"business_name": string,"cities": (string)[],"delivery_fee_cents": number,"diets": (string)[],"dish_names": (string)[],"lowest_per_meal_cents": number,"min_order_cents": number,"slug": string,"trial_price_cents": number,"weekdays": (number)[]
             }[]
                            },
+"open_cities":
+{ Args: Record<PropertyKey, never>; Returns: string[]
+                           },
 "owns_vendor":
 { Args: { "p_vendor": string }; Returns: boolean
                            },
 "review_kitchen":
 { Args: { "p_decision": Database["public"]['Enums']["vendor_status"],"p_note": string,"p_vendor": string }; Returns: undefined
+                           },
+"set_city_orders_open":
+{ Args: { "p_city": string,"p_open": boolean }; Returns: boolean
                            },
 "slugify":
 { Args: { "p_text": string }; Returns: string

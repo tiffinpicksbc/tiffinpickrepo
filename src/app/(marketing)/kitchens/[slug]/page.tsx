@@ -11,9 +11,16 @@ import { ButtonLink } from "@/components/ui/button";
 import { allergenLabel } from "@/lib/constants/allergens";
 import { shortCityLabel } from "@/lib/constants/cities";
 import { labelFor } from "@/lib/constants/options";
-import { clockLabel, weekdaysLabel, windowLabel, type KitchenPage } from "@/lib/marketplace/listing";
+import {
+  andList,
+  citiesOpeningSoon,
+  clockLabel,
+  weekdaysLabel,
+  windowLabel,
+  type KitchenPage,
+} from "@/lib/marketplace/listing";
 import { formatCents, ISO_WEEKDAYS, PLAN_KINDS } from "@/lib/validation/menu";
-import { liveKitchen } from "@/server/kitchens";
+import { liveKitchen, openCities } from "@/server/kitchens";
 
 type Params = Promise<{ slug: string }>;
 
@@ -56,8 +63,9 @@ function kitchenAllergens(k: KitchenPage) {
 }
 
 export default async function LiveKitchenPage({ params }: { params: Params }) {
-  const kitchen = await load((await params).slug);
+  const [kitchen, open] = await Promise.all([load((await params).slug), openCities()]);
   if (!kitchen) notFound();
+  const soon = citiesOpeningSoon(kitchen.cities, open);
   const lowest = Math.min(...kitchen.plans.map((p) => Math.round(p.price_cents / p.meals)));
   const dishById = new Map(kitchen.dishes.map((d) => [d.id, d]));
   const upcoming = kitchen.menu.slice(0, 7);
@@ -110,6 +118,14 @@ export default async function LiveKitchenPage({ params }: { params: Params }) {
               </div>
             ))}
           </dl>
+          {soon.length > 0 && (
+            <p className="-mt-6 text-sm">
+              <span className="font-semibold">
+                Ordering opens soon in {andList(soon.map(shortCityLabel))}.
+              </span>{" "}
+              <span className="text-muted">We&apos;re opening ordering one city at a time.</span>
+            </p>
+          )}
           {new Set(kitchen.days.map((d) => `${d.start}-${d.end}`)).size > 1 && (
             <ul className="-mt-6 text-sm text-muted">
               {kitchen.days.map((d) => (
