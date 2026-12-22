@@ -210,7 +210,7 @@ export default function KitchenDashboardDemo() {
                 <p className="mt-2 text-xs text-muted">Change it any time before the order cut-off.</p>
                 <div className="mt-3 rounded-lg bg-cream p-3 text-sm">
                   <p className="text-xs font-semibold text-muted uppercase">Allergens customers see</p>
-                  <AllergenList kitchen={kitchen} className="mt-1" />
+                  <AllergenList allergens={kitchen.allergens} className="mt-1" />
                 </div>
               </section>
 

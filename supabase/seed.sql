@@ -75,3 +75,56 @@ from public.vendors v,
     ('monthly', 'SAMPLE Monthly lunch', 'Dal, sabzi, 4 rotis, rice and salad', 20, 24000)
   ) as p(kind, name, meal, meals, price)
 where v.business_name = 'SAMPLE Surrey Home Kitchen';
+
+-- Local only: pretend Stripe has turned payouts on for the approved sample kitchen so it is listed, and add a
+-- second listed SAMPLE kitchen so browse and compare have something to show.
+update public.vendors set payouts_enabled = true, about = 'SAMPLE: Punjabi home food, rotis made fresh every morning.'
+where business_name = 'SAMPLE Surrey Home Kitchen';
+
+insert into auth.users (id, aud, role, email, instance_id)
+values ('00000000-0000-4000-8000-00000000a003', 'authenticated', 'authenticated', 'sample-kitchen-3@example.invalid',
+        '00000000-0000-0000-0000-000000000000');
+update public.profiles set role = 'vendor' where id = '00000000-0000-4000-8000-00000000a003';
+
+insert into public.vendors
+  (owner_id, business_name, base_city, phone, status, about, permit_checked_at, permit_expires_on,
+   agreement_version, agreement_accepted_at, submitted_at, first_approved_at, payouts_enabled,
+   delivery_fee_cents, min_order_cents)
+values
+  ('00000000-0000-4000-8000-00000000a003', 'SAMPLE Burnaby Veg Tiffin', 'burnaby', '+16045550103', 'approved',
+   'SAMPLE: pure vegetarian Gujarati thali, Jain on request.', now(), current_date + 365, 'draft-2026-12-22', now(),
+   now(), now(), true, 0, 2500);
+
+insert into public.vendor_zones (vendor_id, city)
+select id, city from public.vendors, unnest(array['burnaby', 'vancouver', 'new_westminster']) as city
+where business_name = 'SAMPLE Burnaby Veg Tiffin';
+
+insert into public.vendor_delivery_days (vendor_id, weekday, window_start, window_end)
+select id, d, '12:00', '14:00' from public.vendors, generate_series(1, 6) as d
+where business_name = 'SAMPLE Burnaby Veg Tiffin';
+
+insert into public.menu_items (vendor_id, name, description, diets, allergens_contains, allergens_may_contain, sort_order)
+select v.id, m.name, null, m.diets, m.contains, m.may_contain, m.sort_order
+from public.vendors v,
+  (values
+    ('SAMPLE Gujarati dal', '{veg,jain}'::text[], '{}'::text[], '{peanuts}'::text[], 1),
+    ('SAMPLE Sev tameta', '{veg}', '{}', '{peanuts}', 2),
+    ('SAMPLE Rotli (3)', '{veg,jain}', '{wheat}', '{}', 3)
+  ) as m(name, diets, contains, may_contain, sort_order)
+where v.business_name = 'SAMPLE Burnaby Veg Tiffin';
+
+insert into public.plans (vendor_id, kind, name, what_is_in_a_meal, meals, price_cents)
+select v.id, p.kind::public.plan_kind, p.name, p.meal, p.meals, p.price
+from public.vendors v,
+  (values
+    ('trial', 'SAMPLE Trial thali', 'Dal, shaak, 3 rotlis, rice', 1, 1200),
+    ('weekly', 'SAMPLE Six-day thali', 'Dal, shaak, 3 rotlis, rice', 6, 6900)
+  ) as p(kind, name, meal, meals, price)
+where v.business_name = 'SAMPLE Burnaby Veg Tiffin';
+
+-- This week's menu for both listed sample kitchens: every dish on each of the next seven days.
+insert into public.vendor_menu_days (vendor_id, served_on, menu_item_id)
+select m.vendor_id, (now() at time zone 'America/Vancouver')::date + n, m.id
+from public.menu_items m
+join public.vendors v on v.id = m.vendor_id and v.business_name in ('SAMPLE Surrey Home Kitchen', 'SAMPLE Burnaby Veg Tiffin')
+cross join generate_series(0, 6) as n;

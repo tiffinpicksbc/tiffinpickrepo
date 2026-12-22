@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { CustomerWaitlistForm } from "@/components/forms/customer-waitlist-form";
 import { JsonLd } from "@/components/json-ld";
 import { CAMPUSES } from "@/lib/constants/campuses";
 import { CITIES, cityAreas, cityFromSlug, citySlug, REGIONS, shortCityLabel } from "@/lib/constants/cities";
 import { site } from "@/lib/site";
+import { liveKitchens } from "@/server/kitchens";
 
 // One page per service city, for people searching "tiffin service in <city>". These pages make no claim that
 // kitchens are already there: they explain the launch and collect waitlist sign-ups for that city.
@@ -132,20 +134,9 @@ export default async function CityPage({ params }: { params: Params }) {
             ))}
           </ul>
 
-          <Link
-            href={`/demo?city=${city.value}`}
-            className="mt-8 flex items-center justify-between gap-4 rounded-2xl border border-line p-5 hover:border-ink"
-          >
-            <span>
-              <span className="block font-semibold">See how it will work</span>
-              <span className="block text-sm text-muted">
-                A preview of the site, with made-up sample kitchens.
-              </span>
-            </span>
-            <span aria-hidden="true" className="text-xl">
-              →
-            </span>
-          </Link>
+          <Suspense fallback={<DemoLink city={city.value} />}>
+            <KitchensHere city={city.value} name={name} />
+          </Suspense>
         </section>
 
         <section
@@ -194,5 +185,44 @@ export default async function CityPage({ params }: { params: Params }) {
         </ul>
       </section>
     </div>
+  );
+}
+
+/** Live kitchens delivering to the city, once there are any; until then, the demo. */
+async function KitchensHere({ city, name }: { city: string; name: string }) {
+  const count = (await liveKitchens()).filter((k) => k.cities.includes(city)).length;
+  if (count === 0) return <DemoLink city={city} />;
+  return (
+    <Link
+      href={`/kitchens?city=${city}`}
+      className="mt-8 flex items-center justify-between gap-4 rounded-2xl border border-brand bg-brand-soft p-5 hover:border-ink"
+    >
+      <span>
+        <span className="block font-semibold">
+          {count} {count === 1 ? "kitchen delivers" : "kitchens deliver"} to {name}
+        </span>
+        <span className="block text-sm text-muted">See their plans, prices and menus.</span>
+      </span>
+      <span aria-hidden="true" className="text-xl">
+        →
+      </span>
+    </Link>
+  );
+}
+
+function DemoLink({ city }: { city: string }) {
+  return (
+    <Link
+      href={`/demo?city=${city}`}
+      className="mt-8 flex items-center justify-between gap-4 rounded-2xl border border-line p-5 hover:border-ink"
+    >
+      <span>
+        <span className="block font-semibold">See how it will work</span>
+        <span className="block text-sm text-muted">A preview of the site, with made-up sample kitchens.</span>
+      </span>
+      <span aria-hidden="true" className="text-xl">
+        →
+      </span>
+    </Link>
   );
 }

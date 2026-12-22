@@ -241,14 +241,14 @@ isOneToOne: false
                   ]
                 },"vendors": {
                   Row: {
-                    "about": string | null,"agreement_accepted_at": string | null,"agreement_version": string | null,"base_city": string,"business_name": string,"commission_bps": number | null,"created_at": string,"currency": string,"daily_capacity": number | null,"deleted_at": string | null,"delivery_fee_cents": number,"first_approved_at": string | null,"first_payout_delay_days": number | null,"id": string,"min_order_cents": number,"new_kitchen_daily_order_limit": number | null,"new_kitchen_days": number | null,"owner_id": string,"payout_frequency": Database["public"]['Enums']["payout_frequency"] | null,"payout_weekday": number | null,"payouts_enabled": boolean,"permit_checked_at": string | null,"permit_checked_by": string | null,"permit_expires_on": string | null,"phone": string,"reserve_bps": number | null,"review_note": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"status": Database["public"]['Enums']["vendor_status"],"stripe_account_id": string | null,"stripe_details_due": boolean,"stripe_payout_failed_at": string | null,"submitted_at": string | null,"terms_note": string | null,"updated_at": string,"vendor_is_live": boolean | null
+                    "about": string | null,"agreement_accepted_at": string | null,"agreement_version": string | null,"base_city": string,"business_name": string,"commission_bps": number | null,"created_at": string,"currency": string,"daily_capacity": number | null,"deleted_at": string | null,"delivery_fee_cents": number,"first_approved_at": string | null,"first_payout_delay_days": number | null,"id": string,"min_order_cents": number,"new_kitchen_daily_order_limit": number | null,"new_kitchen_days": number | null,"owner_id": string,"payout_frequency": Database["public"]['Enums']["payout_frequency"] | null,"payout_weekday": number | null,"payouts_enabled": boolean,"permit_checked_at": string | null,"permit_checked_by": string | null,"permit_expires_on": string | null,"phone": string,"reserve_bps": number | null,"review_note": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"slug": string,"status": Database["public"]['Enums']["vendor_status"],"stripe_account_id": string | null,"stripe_details_due": boolean,"stripe_payout_failed_at": string | null,"submitted_at": string | null,"terms_note": string | null,"updated_at": string,"vendor_is_listed": boolean | null,"vendor_is_live": boolean | null
                   }
-                  ComputedFields: "vendor_is_live"
+                  ComputedFields: "vendor_is_listed" | "vendor_is_live"
                   Insert: {
-                    "about"?: string | null,"agreement_accepted_at"?: string | null,"agreement_version"?: string | null,"base_city": string,"business_name": string,"commission_bps"?: number | null,"created_at"?: string,"currency"?: string,"daily_capacity"?: number | null,"deleted_at"?: string | null,"delivery_fee_cents"?: number,"first_approved_at"?: string | null,"first_payout_delay_days"?: number | null,"id"?: string,"min_order_cents"?: number,"new_kitchen_daily_order_limit"?: number | null,"new_kitchen_days"?: number | null,"owner_id": string,"payout_frequency"?: Database["public"]['Enums']["payout_frequency"] | null,"payout_weekday"?: number | null,"payouts_enabled"?: boolean,"permit_checked_at"?: string | null,"permit_checked_by"?: string | null,"permit_expires_on"?: string | null,"phone": string,"reserve_bps"?: number | null,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: Database["public"]['Enums']["vendor_status"],"stripe_account_id"?: string | null,"stripe_details_due"?: boolean,"stripe_payout_failed_at"?: string | null,"submitted_at"?: string | null,"terms_note"?: string | null,"updated_at"?: string
+                    "about"?: string | null,"agreement_accepted_at"?: string | null,"agreement_version"?: string | null,"base_city": string,"business_name": string,"commission_bps"?: number | null,"created_at"?: string,"currency"?: string,"daily_capacity"?: number | null,"deleted_at"?: string | null,"delivery_fee_cents"?: number,"first_approved_at"?: string | null,"first_payout_delay_days"?: number | null,"id"?: string,"min_order_cents"?: number,"new_kitchen_daily_order_limit"?: number | null,"new_kitchen_days"?: number | null,"owner_id": string,"payout_frequency"?: Database["public"]['Enums']["payout_frequency"] | null,"payout_weekday"?: number | null,"payouts_enabled"?: boolean,"permit_checked_at"?: string | null,"permit_checked_by"?: string | null,"permit_expires_on"?: string | null,"phone": string,"reserve_bps"?: number | null,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"slug": string,"status"?: Database["public"]['Enums']["vendor_status"],"stripe_account_id"?: string | null,"stripe_details_due"?: boolean,"stripe_payout_failed_at"?: string | null,"submitted_at"?: string | null,"terms_note"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "about"?: string | null,"agreement_accepted_at"?: string | null,"agreement_version"?: string | null,"base_city"?: string,"business_name"?: string,"commission_bps"?: number | null,"created_at"?: string,"currency"?: string,"daily_capacity"?: number | null,"deleted_at"?: string | null,"delivery_fee_cents"?: number,"first_approved_at"?: string | null,"first_payout_delay_days"?: number | null,"id"?: string,"min_order_cents"?: number,"new_kitchen_daily_order_limit"?: number | null,"new_kitchen_days"?: number | null,"owner_id"?: string,"payout_frequency"?: Database["public"]['Enums']["payout_frequency"] | null,"payout_weekday"?: number | null,"payouts_enabled"?: boolean,"permit_checked_at"?: string | null,"permit_checked_by"?: string | null,"permit_expires_on"?: string | null,"phone"?: string,"reserve_bps"?: number | null,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: Database["public"]['Enums']["vendor_status"],"stripe_account_id"?: string | null,"stripe_details_due"?: boolean,"stripe_payout_failed_at"?: string | null,"submitted_at"?: string | null,"terms_note"?: string | null,"updated_at"?: string
+                    "about"?: string | null,"agreement_accepted_at"?: string | null,"agreement_version"?: string | null,"base_city"?: string,"business_name"?: string,"commission_bps"?: number | null,"created_at"?: string,"currency"?: string,"daily_capacity"?: number | null,"deleted_at"?: string | null,"delivery_fee_cents"?: number,"first_approved_at"?: string | null,"first_payout_delay_days"?: number | null,"id"?: string,"min_order_cents"?: number,"new_kitchen_daily_order_limit"?: number | null,"new_kitchen_days"?: number | null,"owner_id"?: string,"payout_frequency"?: Database["public"]['Enums']["payout_frequency"] | null,"payout_weekday"?: number | null,"payouts_enabled"?: boolean,"permit_checked_at"?: string | null,"permit_checked_by"?: string | null,"permit_expires_on"?: string | null,"phone"?: string,"reserve_bps"?: number | null,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"slug"?: string,"status"?: Database["public"]['Enums']["vendor_status"],"stripe_account_id"?: string | null,"stripe_details_due"?: boolean,"stripe_payout_failed_at"?: string | null,"submitted_at"?: string | null,"terms_note"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -338,14 +338,28 @@ isOneToOne: false
 "is_service_city":
 { Args: { "p_city": string }; Returns: boolean
                            },
+"live_kitchen":
+{ Args: { "p_slug": string }; Returns: Json
+                           },
+"live_kitchens":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "about": string,"allergens_contains": (string)[],"allergens_may_contain": (string)[],"base_city": string,"business_name": string,"cities": (string)[],"delivery_fee_cents": number,"diets": (string)[],"dish_names": (string)[],"lowest_per_meal_cents": number,"min_order_cents": number,"slug": string,"trial_price_cents": number,"weekdays": (number)[]
+            }[]
+                           },
 "owns_vendor":
 { Args: { "p_vendor": string }; Returns: boolean
                            },
 "review_kitchen":
 { Args: { "p_decision": Database["public"]['Enums']["vendor_status"],"p_note": string,"p_vendor": string }; Returns: undefined
                            },
+"slugify":
+{ Args: { "p_text": string }; Returns: string
+                           },
 "submit_my_kitchen":
 { Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"vendor_is_listed":
+{ Args: { "v": Omit<Database["public"]['Tables']["vendors"]['Row'], Database["public"]['Tables']["vendors"]['ComputedFields']> }; Returns: boolean
                            },
 "vendor_is_live":
 { Args: { "v": Omit<Database["public"]['Tables']["vendors"]['Row'], Database["public"]['Tables']["vendors"]['ComputedFields']> }; Returns: boolean

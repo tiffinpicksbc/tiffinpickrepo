@@ -62,13 +62,18 @@ export function SiteFooter() {
           <h2 className="font-semibold">For customers</h2>
           <ul className="mt-3 space-y-2 text-muted">
             <li>
-              <Link href="/demo" className="hover:text-ink hover:underline">
+              <Link href="/kitchens" className="hover:text-ink hover:underline">
                 Browse kitchens
               </Link>
             </li>
             <li>
-              <Link href="/demo/compare" className="hover:text-ink hover:underline">
+              <Link href="/kitchens/compare" className="hover:text-ink hover:underline">
                 Compare kitchens
+              </Link>
+            </li>
+            <li>
+              <Link href="/demo" className="hover:text-ink hover:underline">
+                Demo with sample kitchens
               </Link>
             </li>
             <li>

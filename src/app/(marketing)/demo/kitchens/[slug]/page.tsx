@@ -99,7 +99,7 @@ export default async function DemoKitchenPage({ params }: { params: Params }) {
               Allergens
             </h2>
             <div className="mt-4 rounded-2xl border border-line p-4">
-              <AllergenList kitchen={kitchen} />
+              <AllergenList allergens={kitchen.allergens} />
               <AllergenNotice className="mt-3 border-t border-line pt-3" />
             </div>
             <p className="mt-2 text-sm text-muted">At launch, kitchens will list allergens for every dish.</p>
