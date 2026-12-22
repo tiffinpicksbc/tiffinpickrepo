@@ -96,6 +96,15 @@ async function renewalReminders(db: Db): Promise<JobResult> {
   });
 }
 
+/** Drafts today's payouts for kitchens whose schedule is due; admins approve them at /admin/payouts. */
+async function payoutRun(db: Db): Promise<JobResult> {
+  return onceToday(db, "payout-run", async () => {
+    const { data, error } = await db.rpc("prepare_payouts");
+    if (error) throw new Error(`prepare_payouts failed: ${error.code}`);
+    return { drafted: data };
+  });
+}
+
 /** The database answers, with counts only. Always answers; today's first answer is recorded. */
 async function health(db: Db): Promise<JobResult> {
   const { data: counts, error } = await db.rpc("job_health_counts");
@@ -110,6 +119,7 @@ async function health(db: Db): Promise<JobResult> {
 const JOBS: Record<string, (db: Db) => Promise<JobResult>> = {
   "permit-reminders": permitReminders,
   "renewal-reminders": renewalReminders,
+  "payout-run": payoutRun,
   health,
 };
 

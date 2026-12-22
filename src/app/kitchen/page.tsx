@@ -143,6 +143,11 @@ async function Portal({ searchParams }: { searchParams: SearchParams }) {
               },
               { href: "/kitchen/prep", label: "Prep sheet", detail: "Meals to cook" },
               { href: "/kitchen/deliveries", label: "Deliveries", detail: "Drop-offs by area" },
+              {
+                href: "/kitchen/earnings",
+                label: "Earnings and payouts",
+                detail: "What you've earned",
+              },
               { href: "/kitchen/reviews", label: "Reviews", detail: "What customers say" },
             ].map((item) => (
               <li key={item.href}>
