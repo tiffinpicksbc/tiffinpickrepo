@@ -196,7 +196,7 @@ pnpm exec supabase migration new <name>
   on `/account/orders/<id>` (taste, portion, on time, 1 to 5, optional comment; one review per order, saving again
   updates it; `review_my_order()`). Reviews are public without names, only "a customer in <city>" and the month:
   `kitchen_reviews(slug)` on the kitchen page and `kitchen_ratings()` (averages) on browse cards, both listed
-  kitchens and visible reviews only, callable by anon. Kitchens read their own reviews; admins hide one with a
+  kitchens and visible reviews only, callable by anon. Kitchens read their own reviews at `/kitchen/reviews`; admins hide one with a
   reason, or show it again, on `/admin/kitchens/<id>` (`set_review_hidden()`, audited).
 - Admin metrics (milestone 6, `20270111000000_admin_metrics`, `/admin/metrics?days=7|30|90`): totals
   (`admin_metrics(from, to)`: orders, customers, sales, commission, refunded, meals delivered / on time / failed,

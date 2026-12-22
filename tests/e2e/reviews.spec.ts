@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { paidOrder, signInWithKitchen } from "./kitchen-orders-fixture";
 import { expectAccessible, resetRateLimits, signInWithLink, sql } from "./support";
 
 test.beforeEach(resetRateLimits);
@@ -55,4 +56,22 @@ test("a customer rates a delivered order; it shows on the kitchen page until an 
 
   await page.goto("/kitchens/sample-surrey-home-kitchen");
   await expect(page.getByText(comment)).toHaveCount(0);
+});
+
+test("a kitchen reads its reviews, with hidden ones marked as such", async ({ page }) => {
+  const { kitchenId } = await signInWithKitchen(page);
+  const order = await paidOrder(kitchenId, { status: "active", customer: "Ravi", days: [-2] });
+  await sql(
+    `insert into public.reviews (order_id, vendor_id, customer_id, taste, portion, on_time, comment, city, hidden_at,
+       hidden_reason)
+     select id, vendor_id, customer_id, 4, 3, 5, 'Rotis were soft', delivery_city, now(), 'Test'
+     from public.orders where id = $1`,
+    [order.id],
+  );
+  await page.goto("/kitchen");
+  await page.getByRole("link", { name: /Reviews/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Reviews" })).toBeVisible();
+  await expect(page.getByText("Rotis were soft")).toBeVisible();
+  await expect(page.getByText(/Hidden by Tiffin Picks/)).toBeVisible();
+  await expectAccessible(page);
 });
