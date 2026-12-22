@@ -1,0 +1,78 @@
+import { randomUUID } from "node:crypto";
+import type { Page } from "@playwright/test";
+import { signInWithLink, sql } from "./support";
+
+// Test data for the kitchen orders tests: an approved kitchen owned by a freshly signed-in user, with paid
+// orders built like the SAMPLE seed orders (TP-SAMPLE2 waits for the kitchen; TP-SAMPLE1 is active).
+
+const today = "(now() at time zone 'America/Vancouver')::date";
+
+/** Signs a new owner in and gives them an approved kitchen (capacity in meals a day). */
+export async function signInWithKitchen(page: Page, capacity = 10) {
+  const owner = await signInWithLink(page, { next: "/kitchen" });
+  await sql("update public.profiles set role = 'vendor' where id = $1", [owner.id]);
+  const name = `E2E Orders Kitchen ${Date.now()}${Math.floor(Math.random() * 1000)}`;
+  const [{ id }] = await sql(
+    `insert into public.vendors (owner_id, business_name, slug, base_city, phone, status, permit_checked_at,
+       permit_expires_on, first_approved_at, daily_capacity)
+     values ($1, $2, $3, 'surrey', '+16045550177', 'approved', now(), current_date + 365, now(), $4) returning id`,
+    [owner.id, name, `e2e-orders-${randomUUID().slice(0, 8)}`, capacity],
+  );
+  await sql(
+    `insert into public.vendor_delivery_days (vendor_id, weekday, window_start, window_end)
+     select $1, d, '11:30', '13:30' from generate_series(1, 7) d`,
+    [id],
+  );
+  return { ownerId: owner.id, kitchenId: id as string, name };
+}
+
+/**
+ * A paid order with one meal on each of `days` (0 = today, Vancouver time). Returns its id and code.
+ * `paymentIntent` makes it look paid through Stripe (the test Worker has no Stripe keys).
+ */
+export async function paidOrder(
+  kitchenId: string,
+  opts: {
+    status: "awaiting_kitchen" | "active";
+    customer: string;
+    city?: string;
+    address?: string;
+    days?: number[];
+    paymentIntent?: string;
+  },
+) {
+  const customerId = randomUUID();
+  await sql(
+    `insert into auth.users (id, aud, role, email, instance_id)
+     values ($1, 'authenticated', 'authenticated', $2, '00000000-0000-0000-0000-000000000000')`,
+    [customerId, `e2e-customer-${customerId}@example.invalid`],
+  );
+  const days = opts.days ?? [1];
+  const [order] = await sql(
+    `insert into public.orders (customer_id, vendor_id, catering_quote_id, status, plan_name, plan_kind,
+       what_is_in_a_meal, meals, customer_name, delivery_phone, delivery_city, delivery_address, delivery_notes,
+       starts_on, subtotal_cents, delivery_fee_cents, total_cents, commission_bps, commission_cents, paid_at,
+       stripe_payment_intent_id)
+     values ($1, $2, gen_random_uuid(), $3, 'Weekday lunch', 'weekly', 'Dal, sabzi, 4 rotis, rice', $4, $5,
+       '+16045550199', $6, $7, 'Ring the side door', ${today} + $8::int, 6500, $9, 6500 + $9, 1500, 975, now(), $10)
+     returning id, code`,
+    [
+      customerId,
+      kitchenId,
+      opts.status,
+      days.length,
+      opts.customer,
+      opts.city ?? "surrey",
+      opts.address ?? "456 Fraser Hwy, Surrey",
+      Math.min(...days),
+      300 * days.length,
+      opts.paymentIntent ?? null,
+    ],
+  );
+  await sql(
+    `insert into public.deliveries (order_id, vendor_id, deliver_on, window_start, window_end)
+     select $1, $2, ${today} + d, '11:30', '13:30' from unnest($3::int[]) d`,
+    [order.id, kitchenId, days],
+  );
+  return order as { id: string; code: string };
+}

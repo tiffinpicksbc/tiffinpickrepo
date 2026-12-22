@@ -98,6 +98,11 @@ async function Portal({ searchParams }: { searchParams: SearchParams }) {
     }),
   );
 
+  const { count: newOrders } = await supabase
+    .from("orders")
+    .select("id", { count: "exact", head: true })
+    .eq("vendor_id", kitchen.id)
+    .eq("status", "awaiting_kitchen");
   const listed = await liveKitchen(kitchen.slug);
   const missing = [
     kitchen.status !== "approved" && "approval from our team",
@@ -120,6 +125,38 @@ async function Portal({ searchParams }: { searchParams: SearchParams }) {
       <StatusBanner kitchen={kitchen} />
 
       {terms && <YourTerms terms={terms} />}
+
+      {(kitchen.status === "approved" || newOrders !== 0) && (
+        <section
+          aria-labelledby="orders-heading"
+          className="rounded-2xl border border-line bg-surface p-5 sm:p-6"
+        >
+          <h2 id="orders-heading" className="text-xl font-bold">
+            Orders
+          </h2>
+          <ul className="mt-2 divide-y divide-line">
+            {[
+              {
+                href: "/kitchen/orders",
+                label: "Orders",
+                detail: newOrders ? `${newOrders} new to accept` : "No new orders",
+              },
+            ].map((item) => (
+              <li key={item.href}>
+                <Link
+                  href={item.href}
+                  className="flex min-h-12 items-center justify-between gap-3 py-3 font-semibold hover:text-brand"
+                >
+                  <span>{item.label}</span>
+                  <span className="text-sm font-normal text-muted">
+                    {item.detail} <span aria-hidden="true">→</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section
         aria-labelledby="listing-heading"

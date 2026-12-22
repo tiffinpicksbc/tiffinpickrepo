@@ -144,6 +144,17 @@ pnpm exec supabase migration new <name>
   milestone adds security-definer functions or validated server code for its changes.
   `platform_settings.change_cutoff_hours` (12) closes changes and skips before a window. Local seed has SAMPLE
   orders TP-SAMPLE1 (active) and TP-SAMPLE2 (awaiting the kitchen) for `sample-customer-1@example.invalid`.
+- Kitchen orders (milestone 5, `20270101100000_kitchen_orders`, `/kitchen/orders`): new paid orders
+  (`awaiting_kitchen`) with what the kitchen earns (total less `commission_cents`), then active, paused and past
+  orders, and how full the next 14 days are (meals against `vendors.daily_capacity`, orders against the new-kitchen
+  daily limit from `vendor_terms()`; shown, not enforced here). `accept_order()` → `active` (approved
+  kitchens only). `decline_order(reason)` → `declined`, scheduled meals `cancelled`, `decline_refund_status`
+  `pending` (or `not_needed` without a Stripe payment); declining again changes nothing. The server then refunds in
+  full (`server/kitchen/decline-refund.ts`: `reverse_transfer`, `refund_application_fee`, idempotency key
+  `decline-<orderId>`, an already-refunded charge is recorded rather than refunded) and records it with
+  `record_decline_refund()` (service role) → `requested`. A pending refund can be retried from the past orders list;
+  the ledger entry comes from Stripe's `charge.refunded` webhook, never from here.
+  The migration also holds the dispatch functions and the `delivery-photos` bucket used by the delivery list.
 - Admin flow: `requireAdmin()` decides what to render. Reads go through RLS (`is_admin()`). Exports are
   logged in `audit_log`.
 

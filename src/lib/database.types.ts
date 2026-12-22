@@ -111,14 +111,14 @@ isOneToOne: false
                   ]
                 },"orders": {
                   Row: {
-                    "catering_quote_id": string | null,"code": string,"commission_bps": number,"commission_cents": number,"created_at": string,"currency": string,"customer_id": string,"customer_name": string,"delivery_address": string,"delivery_city": string,"delivery_fee_cents": number,"delivery_notes": string | null,"delivery_phone": string,"id": string,"meals": number,"paid_at": string | null,"plan_id": string | null,"plan_kind": Database["public"]['Enums']["plan_kind"] | null,"plan_name": string | null,"refunded_cents": number,"starts_on": string,"status": Database["public"]['Enums']["order_status"],"stripe_checkout_session_id": string | null,"stripe_payment_intent_id": string | null,"subtotal_cents": number,"tax_cents": number,"total_cents": number,"updated_at": string,"vendor_id": string,"what_is_in_a_meal": string | null
+                    "accepted_at": string | null,"catering_quote_id": string | null,"code": string,"commission_bps": number,"commission_cents": number,"created_at": string,"currency": string,"customer_id": string,"customer_name": string,"decline_reason": string | null,"decline_refund_id": string | null,"decline_refund_status": string | null,"declined_at": string | null,"delivery_address": string,"delivery_city": string,"delivery_fee_cents": number,"delivery_notes": string | null,"delivery_phone": string,"id": string,"meals": number,"paid_at": string | null,"plan_id": string | null,"plan_kind": Database["public"]['Enums']["plan_kind"] | null,"plan_name": string | null,"refunded_cents": number,"starts_on": string,"status": Database["public"]['Enums']["order_status"],"stripe_checkout_session_id": string | null,"stripe_payment_intent_id": string | null,"subtotal_cents": number,"tax_cents": number,"total_cents": number,"updated_at": string,"vendor_id": string,"what_is_in_a_meal": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "catering_quote_id"?: string | null,"code"?: string,"commission_bps": number,"commission_cents": number,"created_at"?: string,"currency"?: string,"customer_id": string,"customer_name": string,"delivery_address": string,"delivery_city": string,"delivery_fee_cents": number,"delivery_notes"?: string | null,"delivery_phone": string,"id"?: string,"meals": number,"paid_at"?: string | null,"plan_id"?: string | null,"plan_kind"?: Database["public"]['Enums']["plan_kind"] | null,"plan_name"?: string | null,"refunded_cents"?: number,"starts_on": string,"status"?: Database["public"]['Enums']["order_status"],"stripe_checkout_session_id"?: string | null,"stripe_payment_intent_id"?: string | null,"subtotal_cents": number,"tax_cents"?: number,"total_cents": number,"updated_at"?: string,"vendor_id": string,"what_is_in_a_meal"?: string | null
+                    "accepted_at"?: string | null,"catering_quote_id"?: string | null,"code"?: string,"commission_bps": number,"commission_cents": number,"created_at"?: string,"currency"?: string,"customer_id": string,"customer_name": string,"decline_reason"?: string | null,"decline_refund_id"?: string | null,"decline_refund_status"?: string | null,"declined_at"?: string | null,"delivery_address": string,"delivery_city": string,"delivery_fee_cents": number,"delivery_notes"?: string | null,"delivery_phone": string,"id"?: string,"meals": number,"paid_at"?: string | null,"plan_id"?: string | null,"plan_kind"?: Database["public"]['Enums']["plan_kind"] | null,"plan_name"?: string | null,"refunded_cents"?: number,"starts_on": string,"status"?: Database["public"]['Enums']["order_status"],"stripe_checkout_session_id"?: string | null,"stripe_payment_intent_id"?: string | null,"subtotal_cents": number,"tax_cents"?: number,"total_cents": number,"updated_at"?: string,"vendor_id": string,"what_is_in_a_meal"?: string | null
                   }
                   Update: {
-                    "catering_quote_id"?: string | null,"code"?: string,"commission_bps"?: number,"commission_cents"?: number,"created_at"?: string,"currency"?: string,"customer_id"?: string,"customer_name"?: string,"delivery_address"?: string,"delivery_city"?: string,"delivery_fee_cents"?: number,"delivery_notes"?: string | null,"delivery_phone"?: string,"id"?: string,"meals"?: number,"paid_at"?: string | null,"plan_id"?: string | null,"plan_kind"?: Database["public"]['Enums']["plan_kind"] | null,"plan_name"?: string | null,"refunded_cents"?: number,"starts_on"?: string,"status"?: Database["public"]['Enums']["order_status"],"stripe_checkout_session_id"?: string | null,"stripe_payment_intent_id"?: string | null,"subtotal_cents"?: number,"tax_cents"?: number,"total_cents"?: number,"updated_at"?: string,"vendor_id"?: string,"what_is_in_a_meal"?: string | null
+                    "accepted_at"?: string | null,"catering_quote_id"?: string | null,"code"?: string,"commission_bps"?: number,"commission_cents"?: number,"created_at"?: string,"currency"?: string,"customer_id"?: string,"customer_name"?: string,"decline_reason"?: string | null,"decline_refund_id"?: string | null,"decline_refund_status"?: string | null,"declined_at"?: string | null,"delivery_address"?: string,"delivery_city"?: string,"delivery_fee_cents"?: number,"delivery_notes"?: string | null,"delivery_phone"?: string,"id"?: string,"meals"?: number,"paid_at"?: string | null,"plan_id"?: string | null,"plan_kind"?: Database["public"]['Enums']["plan_kind"] | null,"plan_name"?: string | null,"refunded_cents"?: number,"starts_on"?: string,"status"?: Database["public"]['Enums']["order_status"],"stripe_checkout_session_id"?: string | null,"stripe_payment_intent_id"?: string | null,"subtotal_cents"?: number,"tax_cents"?: number,"total_cents"?: number,"updated_at"?: string,"vendor_id"?: string,"what_is_in_a_meal"?: string | null
                   }
                   Relationships: [
                     {
@@ -389,7 +389,10 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "accept_vendor_agreement":
+            "accept_order":
+{ Args: { "p_order": string }; Returns: undefined
+                           },
+"accept_vendor_agreement":
 { Args: { "p_version": string }; Returns: undefined
                            },
 "all_allergens":
@@ -398,9 +401,43 @@ isOneToOne: false
 "all_dish_diets":
 { Args: { "p_values": (string)[] }; Returns: boolean
                            },
+"complete_order_if_done":
+{ Args: { "p_order": string }; Returns: undefined
+                           },
 "create_my_kitchen":
 { Args: { "p_base_city": string,"p_business_name": string,"p_phone": string }; Returns: string
                            },
+"decline_order":
+{ Args: { "p_order": string,"p_reason": string }; Returns: undefined
+                           },
+"dispatch_delivery":
+{ Args: { "p_courier": string,"p_delivery": string,"p_eta_from": string,"p_eta_to": string }; Returns: undefined
+                           },
+"dispatchable_delivery":
+{ Args: { "p_delivery": string }; Returns: {
+              "courier_name": string | null,
+"created_at": string,
+"deliver_on": string,
+"delivered_at": string | null,
+"delivered_photo_path": string | null,
+"dispatched_at": string | null,
+"eta_from": string | null,
+"eta_to": string | null,
+"failure_reason": string | null,
+"id": string,
+"order_id": string,
+"status": Database["public"]['Enums']["delivery_status"],
+"updated_at": string,
+"vendor_id": string,
+"window_end": string,
+"window_start": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "deliveries"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "hit_rate_limit":
 { Args: { "p_key": string,"p_max": number,"p_window_seconds": number }; Returns: boolean
                            },
@@ -424,8 +461,17 @@ isOneToOne: false
               "about": string,"allergens_contains": (string)[],"allergens_may_contain": (string)[],"base_city": string,"business_name": string,"cities": (string)[],"delivery_fee_cents": number,"diets": (string)[],"dish_names": (string)[],"lowest_per_meal_cents": number,"min_order_cents": number,"slug": string,"trial_price_cents": number,"weekdays": (number)[]
             }[]
                            },
+"mark_delivered":
+{ Args: { "p_delivery": string,"p_photo_path": string }; Returns: undefined
+                           },
+"mark_delivery_failed":
+{ Args: { "p_delivery": string,"p_reason": string }; Returns: undefined
+                           },
 "owns_vendor":
 { Args: { "p_vendor": string }; Returns: boolean
+                           },
+"record_decline_refund":
+{ Args: { "p_order": string,"p_refund_id": string }; Returns: undefined
                            },
 "review_kitchen":
 { Args: { "p_decision": Database["public"]['Enums']["vendor_status"],"p_note": string,"p_vendor": string }; Returns: undefined
