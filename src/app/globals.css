@@ -55,3 +55,245 @@ body {
 .scroll-row::-webkit-scrollbar {
   display: none;
 }
+
+/* Landing: how an order travels (components/landing/order-journey.tsx). One 12-second loop: the tiffin moves
+   along the rail and each step lights up as it arrives. Phones: a vertical rail beside fixed-height steps.
+   Wider screens: a horizontal rail across four columns. */
+.journey {
+  padding-left: 2.5rem;
+}
+.journey-steps {
+  display: grid;
+  gap: 0;
+}
+.journey-step {
+  position: relative;
+  display: flex;
+  gap: 1rem;
+  height: 8.5rem;
+}
+.journey-icon {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 9999px;
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 2px var(--color-steel);
+}
+.journey-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: var(--color-brand-soft);
+  box-shadow: inset 0 0 0 2px var(--color-brand);
+  opacity: 0;
+}
+.journey-check {
+  position: absolute;
+  right: -0.2rem;
+  bottom: -0.2rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.2rem;
+  height: 1.2rem;
+  border-radius: 9999px;
+  background: var(--color-brand);
+  opacity: 0;
+}
+.journey-rail {
+  position: absolute;
+  top: 1.5rem;
+  left: 4rem; /* padding + half an icon */
+  width: 2px;
+  height: 25.5rem; /* three steps of 8.5rem */
+  background: var(--color-steel);
+  z-index: 0;
+}
+.journey-steps {
+  position: relative;
+  z-index: 1;
+}
+.journey-mover {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+/* The tiffin rides beside the line: left of the icons on phones, above them on wider screens. */
+.journey-mover svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  translate: calc(-100% - 1.75rem) -50%;
+}
+
+@media (min-width: 640px) {
+  .journey-steps {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1.5rem;
+  }
+  .journey-step {
+    flex-direction: column;
+    height: auto;
+  }
+  .journey {
+    padding-left: 0;
+    padding-top: 2.75rem;
+  }
+  .journey-rail {
+    top: 4.25rem; /* padding + half an icon */
+    left: 1.5rem;
+    width: calc(75% + 1.125rem); /* first icon centre to last icon centre */
+    height: 2px;
+  }
+  .journey-mover svg {
+    translate: -50% calc(-100% - 1.75rem);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .journey-mover {
+    animation: journey-move-y 12s ease-in-out infinite;
+  }
+  .journey-step[data-step="1"] :is(.journey-ring, .journey-check) {
+    animation: journey-on-1 12s linear infinite;
+  }
+  .journey-step[data-step="2"] :is(.journey-ring, .journey-check) {
+    animation: journey-on-2 12s linear infinite;
+  }
+  .journey-step[data-step="3"] :is(.journey-ring, .journey-check) {
+    animation: journey-on-3 12s linear infinite;
+  }
+  .journey-step[data-step="4"] :is(.journey-ring, .journey-check) {
+    animation: journey-on-4 12s linear infinite;
+  }
+  @media (min-width: 640px) {
+    .journey-mover {
+      animation-name: journey-move-x;
+    }
+  }
+}
+
+/* Without motion, every step is shown as done and the tiffin rests at the door. */
+@media (prefers-reduced-motion: reduce) {
+  .journey-ring,
+  .journey-check {
+    opacity: 1;
+  }
+  .journey-mover {
+    display: none;
+  }
+}
+
+@keyframes journey-move-y {
+  0%,
+  8% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  28%,
+  36% {
+    transform: translateY(33.333%);
+  }
+  53%,
+  61% {
+    transform: translateY(66.667%);
+  }
+  78%,
+  92% {
+    transform: translateY(100%);
+    opacity: 1;
+  }
+  97% {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+}
+@keyframes journey-move-x {
+  0%,
+  8% {
+    transform: translateX(0);
+    opacity: 1;
+  }
+  28%,
+  36% {
+    transform: translateX(33.333%);
+  }
+  53%,
+  61% {
+    transform: translateX(66.667%);
+  }
+  78%,
+  92% {
+    transform: translateX(100%);
+    opacity: 1;
+  }
+  97% {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(0);
+    opacity: 0;
+  }
+}
+@keyframes journey-on-1 {
+  0%,
+  2% {
+    opacity: 0;
+  }
+  5%,
+  94% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes journey-on-2 {
+  0%,
+  27% {
+    opacity: 0;
+  }
+  30%,
+  94% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes journey-on-3 {
+  0%,
+  52% {
+    opacity: 0;
+  }
+  55%,
+  94% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes journey-on-4 {
+  0%,
+  77% {
+    opacity: 0;
+  }
+  80%,
+  94% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}

@@ -324,7 +324,9 @@ eta_to)` (Vancouver times; defaults to the delivery window), `mark_delivered(pho
 - Look and feel (design pass, 2026-12-22): white pages, one brand green (`brand`), turmeric only in the logo and
   notices, tiffin steel (`steel`, `steel-dark`) for rules and outlines. Type: Mukta for text (`font-sans`) and Rozha One
   for big headings (`font-display`), both from Indian type foundries. The landing hero's one illustration is the
-  stacked steel tiffin (`components/landing/tiffin-carrier.tsx`). Avoid the template tells: cream backgrounds,
+  stacked steel tiffin (`components/landing/tiffin-carrier.tsx`). "How it works" is `OrderJourney` (`components/landing/order-journey.tsx`): a
+  small tiffin travels order → kitchen accepts → scheduled → door in CSS only (no animation library, no JavaScript),
+  and stops for reduced motion. Keep its wording true to the real order flow. Avoid the template tells: cream backgrounds,
   numbered circles, decorative pills, all-caps labels, eyebrow labels above headings, "A · B · C" strings in customer
   pages (write a phrase instead), big-number stat tiles, and icons in tinted squares.
 - Small, typed components. No dead code, no unused dependencies.

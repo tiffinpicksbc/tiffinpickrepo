@@ -6,6 +6,7 @@ import { CityOptions } from "@/components/forms/form-parts";
 import { CustomerWaitlistForm } from "@/components/forms/customer-waitlist-form";
 import { JsonLd } from "@/components/json-ld";
 import { Faq, FAQ, faqJsonLd } from "@/components/landing/faq";
+import { OrderJourney } from "@/components/landing/order-journey";
 import { TiffinCarrier } from "@/components/landing/tiffin-carrier";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Select } from "@/components/ui/field";
@@ -23,21 +24,6 @@ import {
   type DemoKitchen,
 } from "@/lib/demo/kitchens";
 import { site } from "@/lib/site";
-
-const steps = [
-  {
-    title: "Compare kitchens near you",
-    body: "See price per meal, plans, menus, diet options and delivery days side by side.",
-  },
-  {
-    title: "Pick a plan that fits",
-    body: "Start with a trial meal, then choose weekly or monthly. Pause or skip when your schedule changes.",
-  },
-  {
-    title: "The kitchen delivers to you",
-    body: "Local kitchens cook fresh and deliver to your door, at home, at work or near campus.",
-  },
-] as const;
 
 const reasons = [
   { title: "Permit checked", body: "We list a kitchen only after checking its food permit documents." },
@@ -229,16 +215,7 @@ export default function HomePage() {
         <h2 id="how-heading" className="font-display text-4xl leading-tight">
           How it works
         </h2>
-        <ol className="mt-8 grid gap-x-10 gap-y-6 sm:grid-cols-3">
-          {steps.map((s, i) => (
-            <li key={s.title} className="border-t-2 border-steel pt-4">
-              <h3 className="text-lg font-semibold">
-                <span className="text-steel-dark">{i + 1}.</span> {s.title}
-              </h3>
-              <p className="mt-1 text-muted">{s.body}</p>
-            </li>
-          ))}
-        </ol>
+        <OrderJourney />
         <p className="mt-10 max-w-3xl text-lg">
           {reasons.map((r) => (
             <span key={r.title}>
