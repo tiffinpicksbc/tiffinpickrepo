@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { FormMessage, value } from "@/components/forms/form-parts";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { shortCityLabel } from "@/lib/constants/cities";
 import { initialFormState } from "@/server/actions/form-state";
 import { placeOrder } from "@/server/actions/checkout";
@@ -45,11 +46,9 @@ export function OrderForm({ planId, cities, defaults, minDate, maxDate, totalLab
         error={e.phone}
       >
         {(d) => (
-          <Input
+          <PhoneInput
             id="order-phone"
             name="phone"
-            type="tel"
-            autoComplete="tel"
             required
             defaultValue={v("phone")}
             aria-invalid={!!e.phone}

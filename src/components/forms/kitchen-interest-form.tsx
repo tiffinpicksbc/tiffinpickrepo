@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { ChoiceGroup, Field, Input, Select } from "@/components/ui/field";
 import type { CityOption } from "@/lib/constants/cities";
 import { HEALTH_AUTHORITIES, type HealthAuthorityId } from "@/lib/constants/health-authorities";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { PERMIT_STATUSES } from "@/lib/constants/options";
 import { KITCHEN_CONSENT_TEXT } from "@/lib/validation/consent";
 import { initialFormState } from "@/server/actions/form-state";
@@ -78,13 +79,11 @@ export function KitchenInterestForm({ cities }: { cities: readonly PermitCity[] 
             />
           )}
         </Field>
-        <Field id="k-phone" label="Phone" error={e.phone}>
+        <Field id="k-phone" label="Phone" hint="10 digits, like 604-555-0123." error={e.phone}>
           {(d) => (
-            <Input
+            <PhoneInput
               id="k-phone"
               name="phone"
-              type="tel"
-              autoComplete="tel"
               required
               defaultValue={value(state, "phone")}
               aria-invalid={!!e.phone}

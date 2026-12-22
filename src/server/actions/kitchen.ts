@@ -3,6 +3,7 @@
 import { isServiceCity } from "@/server/cities";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { VENDOR_AGREEMENT_VERSION } from "@/lib/legal/vendor-agreement";
 import { formDataToObject, fieldErrors } from "@/lib/validation/waitlist";
 import {
@@ -45,6 +46,9 @@ export async function saveKitchenDetails(_prev: FormState, form: FormData): Prom
         : FAILED;
     }
     if (d.about) await supabase.from("vendors").update({ about: d.about }).eq("owner_id", session.user.id);
+    revalidatePath("/kitchen");
+    // On to the next sign-up step.
+    redirect("/kitchen?step=documents");
   } else {
     const { error } = await supabase
       .from("vendors")
@@ -139,7 +143,8 @@ export async function acceptVendorAgreement(_prev: FormState, form: FormData): P
   });
   if (error) return FAILED;
   revalidatePath("/kitchen");
-  return { status: "success", message: "Agreement accepted." };
+  // Back to the portal, which opens the next step.
+  redirect("/kitchen?agreed=1");
 }
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars -- useActionState passes the previous state.
