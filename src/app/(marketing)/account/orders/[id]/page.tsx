@@ -7,6 +7,7 @@ import { cn } from "@/lib/cn";
 import { shortCityLabel } from "@/lib/constants/cities";
 import { clockLabel } from "@/lib/marketplace/listing";
 import { deliveryStatusLabel, etaLabel, orderStatusLabel, phoneLabel } from "@/lib/marketplace/orders";
+import { ISSUE_STATUS_LABELS, issueKindLabel } from "@/lib/validation/issues";
 import { formatCents } from "@/lib/validation/menu";
 import { requireCustomer } from "@/server/account/auth";
 
@@ -85,6 +86,11 @@ export default async function OrderPage({
   const parsed = orderSchema.safeParse(data);
   if (!parsed.success) notFound();
   const order = parsed.data;
+  const { data: issues } = await supabase
+    .from("issues")
+    .select("id, delivery_id, kind, status, refund_cents, resolution_note, created_at")
+    .eq("order_id", order.id);
+  const issueByMeal = new Map((issues ?? []).map((i) => [i.delivery_id, i]));
 
   return (
     <div className="mx-auto max-w-3xl px-4 pt-8 pb-16">
@@ -96,6 +102,11 @@ export default async function OrderPage({
         <span className="text-muted">Order {order.code}</span>
       </div>
       <p className="mt-1 font-semibold">{orderStatusLabel(order.status)}</p>
+      {done === "reported" && (
+        <p role="status" className="mt-3 rounded-xl bg-brand-soft p-3 text-sm">
+          Thanks for telling us. We&apos;ll look into it and email you, usually within a day.
+        </p>
+      )}
       {done === "skipped" && (
         <p role="status" className="mt-3 rounded-xl bg-brand-soft p-3 text-sm">
           Skipped. That meal now comes at the end of your plan.
@@ -143,6 +154,25 @@ export default async function OrderPage({
                   )}
                   {d.status === "failed" && d.failure_reason && (
                     <p className="mt-1 text-sm text-muted">Kitchen&apos;s note: {d.failure_reason}</p>
+                  )}
+                  {issueByMeal.has(d.id) ? (
+                    <p className="mt-1 text-sm">
+                      Problem reported ({issueKindLabel(issueByMeal.get(d.id)!.kind).toLowerCase()}):{" "}
+                      {ISSUE_STATUS_LABELS[issueByMeal.get(d.id)!.status]}
+                      {issueByMeal.get(d.id)!.refund_cents
+                        ? `, ${formatCents(issueByMeal.get(d.id)!.refund_cents!)} refunded`
+                        : ""}
+                      .
+                    </p>
+                  ) : (
+                    ["out_for_delivery", "delivered", "failed"].includes(d.status) && (
+                      <Link
+                        href={`/account/orders/${order.id}/report?meal=${d.id}`}
+                        className="mt-1 inline-block text-sm font-semibold text-brand underline"
+                      >
+                        Report a problem
+                      </Link>
+                    )
                   )}
                   {d.changeable && (
                     <SkipMealButton orderId={order.id} deliveryId={d.id} label={dayLabel(d.deliver_on)} />
