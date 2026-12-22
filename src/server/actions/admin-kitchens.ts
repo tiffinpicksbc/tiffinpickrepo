@@ -5,6 +5,10 @@ import { documentReviewSchema, kitchenDecisionSchema } from "@/lib/validation/ki
 import { fieldErrors, formDataToObject } from "@/lib/validation/waitlist";
 import { adminOrNull } from "@/server/admin/auth";
 import type { FormState } from "@/server/actions/form-state";
+import { logError } from "@/lib/log";
+import { site } from "@/lib/site";
+import { sendEmail } from "@/server/email";
+import { createServiceClient } from "@/server/supabase/service";
 
 const NOT_ADMIN: FormState = { status: "error", message: "Your session has ended. Please sign in again." };
 
@@ -75,4 +79,36 @@ export async function decideKitchen(_prev: FormState, form: FormData): Promise<F
   revalidatePath("/admin/kitchens");
   revalidatePath(`/admin/kitchens/${d.vendorId}`);
   return { status: "success", message: "Decision saved." };
+}
+
+/** Admin: undo a kitchen's leaving. It is listed again; meals already refunded stay cancelled. */
+export async function cancelKitchenLeaving(form: FormData) {
+  const vendorId = String(form.get("vendorId") ?? "");
+  const admin = await adminOrNull();
+  if (!admin || !/^[0-9a-f-]{36}$/.test(vendorId)) return;
+  const { error } = await admin.supabase.rpc("admin_cancel_kitchen_leaving", { p_vendor: vendorId });
+  if (error) {
+    logError("admin_cancel_kitchen_leaving failed", { vendorId, code: error.code });
+    return;
+  }
+  const db = createServiceClient();
+  const { data: kitchen } = await db
+    .from("vendors")
+    .select("owner_id, business_name")
+    .eq("id", vendorId)
+    .single();
+  const { data: owner } = kitchen ? await db.auth.admin.getUserById(kitchen.owner_id) : { data: null };
+  if (kitchen && owner?.user?.email) {
+    await sendEmail({
+      to: owner.user.email,
+      subject: `${kitchen.business_name} is staying on Tiffin Picks`,
+      idempotencyKey: `kitchen-stays/${vendorId}/${Date.now()}`,
+      text: [
+        `As you asked, ${kitchen.business_name} is no longer leaving Tiffin Picks. Customers can find and order from you again.`,
+        "Meals that were cancelled and refunded when you chose to leave stay cancelled. If you want catering requests, switch them back on in Catering.",
+        `Your kitchen: ${site.url}/kitchen`,
+      ].join("\n\n"),
+    });
+  }
+  revalidatePath(`/admin/kitchens/${vendorId}`);
 }

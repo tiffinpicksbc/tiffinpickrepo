@@ -9,13 +9,15 @@ import { leaveTiffinPicks } from "@/server/actions/kitchen-leaving";
 
 /** Last delivery day, an optional reason and a confirmation. */
 export function LeaveForm({
-  today,
+  minDay,
   maxDay,
   suggested,
+  notice,
 }: {
-  today: string;
+  minDay: string;
   maxDay: string;
   suggested: string;
+  notice: number;
 }) {
   const [state, action, pending] = useActionState(leaveTiffinPicks, initialFormState);
   const e = state.errors ?? {};
@@ -25,7 +27,7 @@ export function LeaveForm({
       <Field
         id="last-day"
         label="Last delivery day"
-        hint="You deliver every meal up to and including this day."
+        hint={`At least ${notice} days from today. You deliver every meal up to and including this day.`}
         error={e.lastDay}
       >
         {(d) => (
@@ -34,7 +36,7 @@ export function LeaveForm({
             name="lastDay"
             type="date"
             required
-            min={today}
+            min={minDay}
             max={maxDay}
             defaultValue={(value(state, "lastDay") as string | undefined) ?? suggested}
             aria-invalid={!!e.lastDay}

@@ -294,7 +294,7 @@ pnpm exec supabase migration new <name>
   orders have no window (null). Admins read requests at `/admin/catering`. Public page:
   `/catering`.
 - Kitchens leaving (founder, 2026-12-22, `20270123000000_kitchen_leaving`): at `/kitchen/leave` (linked at the
-  bottom of the portal home) the owner picks a last delivery day, today to 60 days out (`leave_tiffin_picks()`).
+  bottom of the portal home) the owner picks a last delivery day, at least `platform_settings.leaving_notice_days` (7, founder) and at most 60 days out (`leave_tiffin_picks()`).
   At once: `vendors.leaving_on` is set and `vendor_is_listed()` is false (no new orders, catering requests or
   quotes), sent quotes are withdrawn, waitlist places closed. Every paid open order keeps its meals up to the last
   day; later meals are cancelled (`orders.exit_cancelled_meals`, no longer owed or refunded again on cancel) and
@@ -303,7 +303,7 @@ pnpm exec supabase migration new <name>
   (`server/kitchen/leaving.ts`, `reverse_transfer` and `refund_application_fee`, key `kitchen-left-<order>`, stores
   `exit_refund_id`; "Retry refunds" on the page) and emails each customer once (key `kitchen-leaving/<order>`,
   `exit_notified_at`). Customers see a notice on the order page; admins see the day and reason on the kitchen page.
-  Payouts carry on. Coming back or changing the day goes through hello@ (no self-serve undo yet).
+  Payouts carry on. Kitchens ask hello@ to stay or change the day; an admin presses "Undo leaving" on the kitchen page (`admin_cancel_kitchen_leaving()`, `20270124000000`, audited, emails the owner): it is listed again, and meals already refunded stay cancelled.
 - City switches (`20270105000000_city_switches`): ordering opens one city at a time. `service_cities` has one row
   per service city (kept in step with `CITIES` by a database test), all closed to start; admins switch them at
   `/admin/cities` through `set_city_orders_open()` (audited; no one writes the table directly). Anyone can call
