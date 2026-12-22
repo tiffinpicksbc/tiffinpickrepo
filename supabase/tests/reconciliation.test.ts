@@ -114,10 +114,11 @@ describe("the job's book-keeping functions", () => {
   it("give a kitchen's ledger balance without dispute records, and each charge's books", async () => {
     await db.query("set local role service_role");
     expect(
-      await one("select balance_cents::int as b from public.kitchen_ledger_balances() where vendor_id = $1", [
-        kitchenId,
-      ]),
-    ).toEqual({ b: 2550 });
+      await one(
+        "select balance_cents::int as b, rounding_allowance_cents::int as r from public.kitchen_ledger_balances() where vendor_id = $1",
+        [kitchenId],
+      ),
+    ).toEqual({ b: 2550, r: 0 });
     expect(
       (
         await db.query(

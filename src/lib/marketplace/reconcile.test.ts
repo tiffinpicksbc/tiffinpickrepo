@@ -34,6 +34,21 @@ describe("compareKitchens", () => {
   });
 });
 
+describe("compareKitchens rounding", () => {
+  it("allows 1 cent per refund for Stripe's proportional rounding, and no more", () => {
+    const ledger = [{ vendor_id: "v1", balance_cents: 1000, rounding_allowance_cents: 2 }];
+    expect(compareKitchens(ledger, new Map([["v1", 998]]))).toEqual([]);
+    expect(compareKitchens(ledger, new Map([["v1", 1002]]))).toEqual([]);
+    expect(compareKitchens(ledger, new Map([["v1", 997]]))).toHaveLength(1);
+    expect(
+      compareKitchens(
+        [{ vendor_id: "v1", balance_cents: 1000, rounding_allowance_cents: 0 }],
+        new Map([["v1", 999]]),
+      ),
+    ).toHaveLength(1);
+  });
+});
+
 describe("compareCharges", () => {
   const books = [
     { charge_id: "ch_ok", order_id: "o1", vendor_id: "v1", recorded: true, refunded_cents: 500 },

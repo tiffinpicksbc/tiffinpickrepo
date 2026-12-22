@@ -683,7 +683,7 @@ isOneToOne: false
                            },
 "kitchen_ledger_balances":
 { Args: Record<PropertyKey, never>; Returns: {
-              "balance_cents": number,"stripe_account_id": string,"vendor_id": string
+              "balance_cents": number,"rounding_allowance_cents": number,"stripe_account_id": string,"vendor_id": string
             }[]
                            },
 "kitchen_payable":
