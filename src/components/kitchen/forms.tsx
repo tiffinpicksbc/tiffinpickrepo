@@ -8,6 +8,7 @@ import { FormMessage, value } from "@/components/forms/form-parts";
 import { CityOptions } from "@/components/forms/form-parts";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { DOCUMENT_KINDS } from "@/lib/validation/kitchen";
 import { initialFormState, type FormState } from "@/server/actions/form-state";
 import {
@@ -85,13 +86,11 @@ export function KitchenDetailsForm({
             />
           )}
         </Field>
-        <Field id="kd-phone" label="Phone" error={e.phone}>
+        <Field id="kd-phone" label="Phone" hint="10 digits, like 604-555-0123." error={e.phone}>
           {(d) => (
-            <Input
+            <PhoneInput
               id="kd-phone"
               name="phone"
-              type="tel"
-              autoComplete="tel"
               required
               defaultValue={v("phone")}
               aria-invalid={!!e.phone}

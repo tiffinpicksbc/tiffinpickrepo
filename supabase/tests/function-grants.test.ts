@@ -86,6 +86,7 @@ it("signed-in users can call only these privileged functions, each of which chec
     "my_catering_request",
     "my_order",
     "my_orders",
+    "my_terms_accepted",
     "open_cities",
     "order_rules",
     "owns_vendor",

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { signInWithKitchen } from "./kitchen-orders-fixture";
 import { expectAccessible, resetRateLimits, signInWithLink, sql } from "./support";
 
 test.beforeEach(resetRateLimits);
@@ -23,16 +24,28 @@ test("a kitchen signs up, uploads its permit, is reviewed and approved", async (
   const owner = await signInWithLink(page, { next: "/kitchen" });
   await expect(page.getByRole("heading", { name: "Set up your kitchen" })).toBeVisible();
 
-  // Step 1: details.
+  const progress = page.getByRole("navigation", { name: "Kitchen sign-up" });
+  await expect(progress.getByRole("listitem")).toHaveText([
+    "Your kitchen (current step)",
+    "Permit",
+    "Terms",
+    "Review",
+    "Get paid",
+  ]);
+
+  // Your kitchen. The phone box stops at 10 digits and drops the country code.
   await page.getByLabel("Kitchen name").fill(name);
-  await page.getByLabel("Phone").fill("604 555 0177");
+  await page.getByLabel("Phone").fill("+1 604 555 017799");
+  await expect(page.getByLabel("Phone")).toHaveValue("604-555-0177");
   await page.getByLabel("Where is your kitchen?").selectOption("surrey");
   await page.getByRole("button", { name: "Create my kitchen" }).click();
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+
+  // Permit: the wizard moves on by itself. A file that is not really a PDF is refused; real files are accepted.
+  await expect(page.getByRole("heading", { level: 2, name: "Permit and FOODSAFE" })).toBeVisible();
+  await expect(progress.locator('[aria-current="step"]')).toHaveText("Permit (current step)");
   await expect(page.getByText("Permits in your city come from Fraser Health.")).toBeVisible();
   await expectAccessible(page);
-
-  // Step 2: a file that is not really a PDF is refused; real files are accepted.
   await page.getByLabel("Expiry date").fill(nextYear);
   await page
     .getByLabel("File")
@@ -57,11 +70,29 @@ test("a kitchen signs up, uploads its permit, is reviewed and approved", async (
   await page.getByRole("button", { name: "Upload" }).click();
   await expect(page.getByRole("listitem").filter({ hasText: "foodsafe.jpg" })).toBeVisible();
 
-  // Step 3 and 4: agreement, then submit.
-  await expect(page.getByRole("button", { name: "Send for review" })).toBeDisabled();
-  await page.getByLabel("I have read the agreement above").check();
-  await page.getByRole("button", { name: "Accept agreement" }).click();
-  await expect(page.getByText(/^Accepted on /)).toBeVisible();
+  // Back works, then on to the terms: one short part at a time, each with I agree.
+  await page.getByRole("link", { name: "Your kitchen", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 2, name: "Your kitchen" })).toBeVisible();
+  await page.getByRole("link", { name: "Next: Permit" }).click();
+  await page.getByRole("link", { name: "Next: Terms" }).click();
+  await expect(page.getByText("Part 1 of 8")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 3, name: "What you earn" })).toBeVisible();
+  await expect(
+    page.getByText("We keep 15% of the food price of each order.", { exact: false }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Back" })).toHaveCount(0);
+  await expectAccessible(page);
+  await page.getByRole("button", { name: "I agree" }).click();
+  await expect(page.getByRole("heading", { level: 3, name: "While you're new" })).toBeVisible();
+  await page.getByRole("button", { name: "Back" }).click();
+  await expect(page.getByRole("heading", { level: 3, name: "What you earn" })).toBeVisible();
+  for (let part = 1; part < 8; part++) await page.getByRole("button", { name: "I agree" }).click();
+  await expect(page.getByText("Part 8 of 8")).toBeVisible();
+  await page.getByRole("button", { name: "I agree" }).click();
+
+  // Review, then send.
+  await expect(page.getByRole("heading", { level: 2, name: "Send for review" })).toBeVisible();
+  await expect(progress.locator('[aria-current="step"]')).toHaveText("Review (current step)");
   await page.getByRole("button", { name: "Send for review" }).click();
   await expect(page.getByText("We're checking your documents.")).toBeVisible();
 
@@ -141,4 +172,46 @@ test("payout setup only answers the signed-in kitchen, from our own site", async
   const dashboard = await request.post("/kitchen/payouts/dashboard", { maxRedirects: 0 });
   expect(dashboard.status()).toBe(303);
   expect(dashboard.headers().location).toBe("/kitchen#payouts");
+});
+
+test("when an admin changes a kitchen's terms, it reads and agrees to them again", async ({ page }) => {
+  test.slow();
+  const { kitchenId } = await signInWithKitchen(page);
+  await sql(
+    "update public.vendors set agreement_version = 'x', agreement_accepted_at = now(), agreement_terms = public.vendor_terms_snapshot(id) where id = $1",
+    [kitchenId],
+  );
+  await page.goto("/kitchen");
+  await expect(page.getByText("Your terms changed.")).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Your terms" })).toContainText("You agreed to these on");
+
+  await sql("update public.vendors set commission_bps = 1200 where id = $1", [kitchenId]);
+  await page.reload();
+  await expect(page.getByRole("alert").filter({ hasText: "Your terms changed." })).toBeVisible();
+  await page.getByRole("link", { name: "Read your terms" }).first().click();
+  await expect(
+    page.getByText("We keep 12% of the food price of each order.", { exact: false }),
+  ).toBeVisible();
+  for (let part = 1; part < 8; part++) await page.getByRole("button", { name: "I agree" }).click();
+  await page.getByRole("button", { name: "I agree" }).click();
+  await expect(page).toHaveURL(/\/kitchen\?agreed=1$/);
+  await expect(page.getByText("Your terms changed.")).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Your terms" })).toContainText("12% commission");
+});
+
+test("a test kitchen skips the permit upload", async ({ page }) => {
+  const owner = await signInWithLink(page, { next: "/kitchen" });
+  await page.getByLabel("Kitchen name").fill(`E2E Test Kitchen ${Date.now()}`);
+  await page.getByLabel("Phone").fill("6045550188");
+  await page.getByLabel("Where is your kitchen?").selectOption("surrey");
+  await page.getByRole("button", { name: "Create my kitchen" }).click();
+  await expect(page.getByRole("heading", { level: 2, name: "Permit and FOODSAFE" })).toBeVisible();
+  await sql("update public.vendors set is_test = true where owner_id = $1", [owner.id]);
+  await page.reload();
+  await expect(page.getByText("This is a test kitchen, so no documents are needed.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Upload" })).toHaveCount(0);
+  await page.getByRole("link", { name: "Next: Terms" }).click();
+  for (let part = 1; part <= 8; part++) await page.getByRole("button", { name: "I agree" }).click();
+  await page.getByRole("button", { name: "Send for review" }).click();
+  await expect(page.getByText("We're checking your documents.")).toBeVisible();
 });

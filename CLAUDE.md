@@ -112,6 +112,16 @@ pnpm exec supabase migration new <name>
   Admins review at `/admin/kitchens/<id>`: documents through 5-minute signed URLs, then `review_kitchen()`,
   which approves only with an accepted unexpired permit and FOODSAFE and records the permit check.
   `vendor_is_live()` also needs Stripe payouts enabled. Local Supabase and CI must run `storage-api`.
+  Sign-up is a wizard (founder, 2026-12-22): while a kitchen is draft, rejected or submitted, `/kitchen` shows one step
+  at a time (`?step=details|documents|terms|review|payouts`, Back and Next links, `Stepper` on top; Get paid opens once
+  sent). Terms are read one short part at a time with "I agree" and Back (`TermsWalkthrough`): the kitchen's own money
+  terms and new-kitchen protections from `vendor_terms()`, then each agreement section; the last "I agree" calls
+  `accept_vendor_agreement()`, which stores a copy of the terms in force (`vendors.agreement_terms`,
+  `20270131000000_kitchen_terms_and_test_onboarding`). If an admin later changes that kitchen's terms, the copy no
+  longer matches (`my_terms_accepted()` is false): `vendor_is_listed()` is false (orders already placed carry on) and the
+  portal asks the owner to read and agree again. Test kitchens skip the permit upload: `submit_my_kitchen()` and
+  `review_kitchen()` need no documents for them, and `vendor_is_live()` needs no permit check (they never show
+  "permit checked"). Phone boxes (`PhoneInput`) format as typed and stop at 10 digits.
 - Stripe Connect, configuration locked with Stripe (2026-12-22): Accounts v2 `recipient`, Express dashboard,
   `fees_collector` and `losses_collector` = application, **destination charges** (PaymentIntent on the platform,
   `transfer_data.destination`, `application_fee_amount`, never `on_behalf_of`; refunds with `reverse_transfer`),
@@ -390,7 +400,8 @@ eta_to)` (Vancouver times; defaults to the delivery window), `mark_delivered(pho
   last frame shown still for reduced motion. Never put our name on the car: kitchens deliver, we don't. "How it works" is `OrderJourney` (`components/landing/order-journey.tsx`): a
   small tiffin travels order → kitchen accepts → scheduled → door in CSS only (no animation library, no JavaScript),
   and stops for reduced motion. Keep its wording true to the real order flow. Avoid the template tells: cream backgrounds,
-  numbered circles, decorative pills, all-caps labels, eyebrow labels above headings, "A · B · C" strings in customer
+  numbered circles (except the founder's `Stepper`, `components/ui/stepper.tsx`, for anything with steps: ticked
+  circles done, filled current, grey upcoming, joined by lines, labels under), decorative pills, all-caps labels, eyebrow labels above headings, "A · B · C" strings in customer
   pages (write a phrase instead), big-number stat tiles, and icons in tinted squares.
 - Small, typed components. No dead code, no unused dependencies.
 - Server-only code lives in `src/server/` and imports `server-only`. The Supabase **service-role key is
