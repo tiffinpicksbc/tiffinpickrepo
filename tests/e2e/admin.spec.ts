@@ -94,6 +94,13 @@ test.describe("commission and payouts", () => {
     await page.getByLabel("Commission (%)").fill("12.5");
     await page.getByLabel("Payout day").selectOption({ label: "Friday" });
     await page.getByLabel("Why these terms?").fill("Launch offer");
+    // Protections: a smaller reserve and no daily limit for this kitchen; out-of-range values are refused.
+    await page.getByLabel("First payout delay (days)").fill("90");
+    await page.getByRole("button", { name: "Save kitchen terms" }).click();
+    await expect(page.getByText("Enter a number of days from 0 to 60.")).toBeVisible();
+    await page.getByLabel("First payout delay (days)").fill("");
+    await page.getByLabel("Reserve held back (%)").fill("5");
+    await page.getByLabel("Daily order limit while new").fill("0");
     await page.getByRole("button", { name: "Save kitchen terms" }).click();
     await expect(page.getByRole("status")).toHaveText("Kitchen terms saved.");
     await expectAccessible(page);
@@ -109,7 +116,13 @@ test.describe("commission and payouts", () => {
       [adminId, kitchenId],
     );
     expect(audit).toHaveLength(1);
-    expect(audit[0].metadata.after).toMatchObject({ commission_bps: 1250, payout_weekday: 5 });
+    expect(audit[0].metadata.after).toMatchObject({
+      commission_bps: 1250,
+      payout_weekday: 5,
+      reserve_bps: 500,
+      first_payout_delay_days: null,
+      new_kitchen_daily_order_limit: 0,
+    });
 
     // Clearing the field puts the kitchen back on the default.
     await page.getByRole("link", { name: `Edit terms for ${name}` }).click();

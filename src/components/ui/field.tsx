@@ -43,8 +43,19 @@ export function Input({ className, ...props }: ComponentProps<"input">) {
   return <input className={cn(control, className)} {...props} />;
 }
 
+/**
+ * React resets a form after its action runs, and a <select> resets to the default it was first rendered with.
+ * Keying it on defaultValue rebuilds it when the default changes (for example, to the values just submitted
+ * when the server sends the form back with an error), so the choice is not lost.
+ */
 export function Select({ className, ...props }: ComponentProps<"select">) {
-  return <select className={cn(control, "appearance-auto", className)} {...props} />;
+  return (
+    <select
+      key={props.defaultValue === undefined ? undefined : String(props.defaultValue)}
+      className={cn(control, "appearance-auto", className)}
+      {...props}
+    />
+  );
 }
 
 export function Textarea({ className, ...props }: ComponentProps<"textarea">) {
