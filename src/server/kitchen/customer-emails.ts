@@ -81,3 +81,53 @@ export async function emailOutForDelivery(deliveryId: string) {
       .join("\n\n"),
   });
 }
+
+const longDay = (iso: string) =>
+  new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-CA", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+
+/**
+ * The kitchen closed a date: each customer whose meal that day was moved (skip_meals_on_closed_date()) is told
+ * once, with the new date. Returns how many meals were moved.
+ */
+export async function emailKitchenClosed(vendorId: string, closedOn: string): Promise<number> {
+  const db = createServiceClient();
+  const { data: moved } = await db
+    .from("deliveries")
+    .select("id, order_id, orders(code, customer_id, vendors(business_name))")
+    .eq("vendor_id", vendorId)
+    .eq("deliver_on", closedOn)
+    .eq("kitchen_closed", true);
+  for (const d of moved ?? []) {
+    if (!d.orders) continue;
+    const to = await customerEmail(db, d.orders.customer_id);
+    if (!to) continue;
+    const { data: last } = await db
+      .from("deliveries")
+      .select("deliver_on")
+      .eq("order_id", d.order_id)
+      .eq("status", "scheduled")
+      .order("deliver_on", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    const kitchen = d.orders.vendors?.business_name ?? "Your kitchen";
+    await sendEmail({
+      to,
+      subject: `Order ${d.orders.code}: no delivery on ${longDay(closedOn)}`,
+      idempotencyKey: `kitchen-closed/${d.id}`,
+      text: [
+        `${kitchen} is closed on ${longDay(closedOn)}, so there is no meal that day.`,
+        last
+          ? `You don't lose it: it's added at the end of your plan, now on ${longDay(last.deliver_on)}.`
+          : "You don't lose it: it's added at the end of your plan.",
+        `See your meals: ${site.url}/account/orders/${d.order_id}`,
+        FOOTER,
+      ].join("\n\n"),
+    });
+  }
+  return moved?.length ?? 0;
+}

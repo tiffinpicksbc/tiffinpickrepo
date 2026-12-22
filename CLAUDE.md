@@ -196,7 +196,7 @@ pnpm exec supabase migration new <name>
   on `/account/orders/<id>` (taste, portion, on time, 1 to 5, optional comment; one review per order, saving again
   updates it; `review_my_order()`). Reviews are public without names, only "a customer in <city>" and the month:
   `kitchen_reviews(slug)` on the kitchen page and `kitchen_ratings()` (averages) on browse cards, both listed
-  kitchens and visible reviews only, callable by anon. Kitchens read their own reviews; admins hide one with a
+  kitchens and visible reviews only, callable by anon. Kitchens read their own reviews at `/kitchen/reviews`; admins hide one with a
   reason, or show it again, on `/admin/kitchens/<id>` (`set_review_hidden()`, audited).
 - Payouts (milestone 6, `20270110000000_payouts`): kitchen payouts are manual on Stripe; we decide them.
   `kitchen_payable(vendor)` (owner, admins, server): **balance** = ledger kinds that move the kitchen's Stripe money
@@ -212,15 +212,19 @@ pnpm exec supabase migration new <name>
   creates the payout there with key `payout-<id>`, then `record_payout()` writes the ledger) or **Skip** with a
   reason. A bank failure (`payout.failed` on the connected account) calls `record_payout_failed()`, which puts
   the amount back on the ledger. Kitchens see `/kitchen/earnings`: payable now, payouts, every ledger entry.
-  kitchens and visible reviews only, callable by anon. Kitchens read their own reviews at `/kitchen/reviews`; admins hide one with a
-  reason, or show it again, on `/admin/kitchens/<id>` (`set_review_hidden()`, audited).
 - Admin metrics (milestone 6, `20270111000000_admin_metrics`, `/admin/metrics?days=7|30|90`): totals
   (`admin_metrics(from, to)`: orders, customers, sales, commission, refunded, meals delivered / on time / failed,
   problems), kitchen health (`kitchen_health(from, to)`: per approved kitchen, on-time rate, failures, money taken
   back for refunds it caused, problems, rating) and demand against coverage (`city_coverage()`: waitlist customers,
   listed kitchens delivering there, ordering open, orders in 30 days). Admins only; counts and totals, no personal
   data. "On time" = the kitchen marked it delivered before the window ended (Vancouver time).
-- Scheduled jobs (`20270104000000_scheduled_jobs`): `.github/workflows/jobs.yml` calls
+- Holidays skipped automatically (`20270112000000_holiday_skips`): when a kitchen adds a closed date, a trigger
+  (`skip_meals_on_closed_date()`) skips every scheduled meal of an awaiting or active order that day, marks it
+  `kitchen_closed`, and adds it back at the end of the plan with `top_up_meals()` (next open day, not closed, under
+  capacity). `addClosedDate` then emails each moved customer once (`emailKitchenClosed`, key
+  `kitchen-closed/<delivery id>`); the order page shows "Kitchen closed, moved to the end". Reopening a date moves
+  nothing back.
+- Scheduled jobs (`20270104000000_scheduled_jobs`, workflow "Scheduled jobs"): `.github/workflows/jobs.yml` calls
   `POST https://tiffinpicks.ca/api/jobs/<name>` with `Authorization: Bearer <JOBS_SECRET>` (daily
   `permit-reminders`, `health` every 6 hours, or by hand). The route answers 503 while `JOBS_SECRET` is unset, 401
   for a wrong token (compared in constant time, `lib/jobs/auth.ts`), 404 for an unknown job. `JOBS_SECRET` is a
