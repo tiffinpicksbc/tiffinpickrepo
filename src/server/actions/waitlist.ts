@@ -11,6 +11,7 @@ import {
 import { HONEYPOT_FIELD, type FormState } from "@/server/actions/form-state";
 import { allowRequest } from "@/server/rate-limit";
 import { createServiceClient } from "@/server/supabase/service";
+import { logError } from "@/lib/log";
 
 const UNIQUE_VIOLATION = "23505";
 const RATE_LIMITED = "Too many attempts from your connection. Please try again in a few minutes.";
@@ -54,7 +55,7 @@ export async function joinCustomerWaitlist(_prev: FormState, form: FormData): Pr
 
   // Same reply for a repeat sign-up, so the form never reveals who is on the list.
   if (error && error.code !== UNIQUE_VIOLATION) {
-    console.error("customer waitlist insert failed", error.code);
+    logError("customer waitlist insert failed", { code: error.code });
     return { status: "error", message: FAILED, values: raw };
   }
   return { status: "success" };
@@ -87,7 +88,7 @@ export async function submitKitchenInterest(_prev: FormState, form: FormData): P
     });
 
   if (error && error.code !== UNIQUE_VIOLATION) {
-    console.error("kitchen interest insert failed", error.code);
+    logError("kitchen interest insert failed", { code: error.code });
     return { status: "error", message: FAILED, values: raw };
   }
   return { status: "success" };

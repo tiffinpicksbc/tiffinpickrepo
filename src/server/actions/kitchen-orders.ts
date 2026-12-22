@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { declineSchema, orderIdSchema } from "@/lib/marketplace/kitchen-orders";
+import { logError } from "@/lib/log";
 import { fieldErrors, formDataToObject } from "@/lib/validation/waitlist";
 import type { FormState } from "@/server/actions/form-state";
 import { kitchenOrNull } from "@/server/kitchen/auth";
@@ -17,7 +18,7 @@ const FAILED: FormState = { status: "error", message: "Something went wrong. Ple
 function refusal(error: { code?: string; message: string }): FormState {
   if (error.code === "P0001") return { status: "error", message: `${error.message}.` };
   if (error.code === "42501") return { status: "error", message: "We couldn't find that order." };
-  console.error("kitchen order action failed", error.code, error.message);
+  logError("kitchen order action failed", { error });
   return FAILED;
 }
 

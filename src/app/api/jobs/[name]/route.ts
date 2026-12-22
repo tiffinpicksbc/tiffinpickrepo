@@ -1,6 +1,7 @@
 import { checkJobAuth } from "@/lib/jobs/auth";
 import { serverEnv } from "@/server/env";
 import { isJob, runJob } from "@/server/jobs/run";
+import { logError } from "@/lib/log";
 
 /**
  * Scheduled jobs: `POST /api/jobs/<name>` with `Authorization: Bearer <JOBS_SECRET>`.
@@ -17,7 +18,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ nam
     const { status, body } = await runJob(name);
     return json(status, body);
   } catch (error) {
-    console.error("scheduled job failed", name, error instanceof Error ? error.message : error);
+    logError("scheduled job failed", { job: name, error });
     return json(500, { job: name, error: "Job failed" });
   }
 }

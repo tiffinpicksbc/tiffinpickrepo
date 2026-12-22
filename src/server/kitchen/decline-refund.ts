@@ -1,5 +1,6 @@
 import "server-only";
 import Stripe from "stripe";
+import { logError } from "@/lib/log";
 import { createServiceClient } from "@/server/supabase/service";
 import { stripe, stripeReady } from "@/server/stripe/client";
 
@@ -42,7 +43,7 @@ export async function refundDeclinedOrder(orderId: string): Promise<RefundOutcom
         .catch(() => null);
       refundId = existing?.data[0]?.id;
     } else {
-      console.error("decline refund failed", orderId, e instanceof Error ? e.message : e);
+      logError("decline refund failed", { orderId, error: e });
     }
   }
   if (!refundId) return "pending";
@@ -50,7 +51,7 @@ export async function refundDeclinedOrder(orderId: string): Promise<RefundOutcom
   const { error } = await db.rpc("record_decline_refund", { p_order: orderId, p_refund_id: refundId });
   if (error) {
     // Stripe has the refund; the next call records it (same idempotency key, same refund).
-    console.error("recording decline refund failed", orderId, error.message);
+    logError("recording decline refund failed", { orderId, error });
     return "pending";
   }
   return "requested";

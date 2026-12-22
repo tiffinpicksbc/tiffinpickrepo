@@ -199,6 +199,14 @@ pnpm exec supabase migration new <name>
   leaked key (add a `.gitleaks.toml` allowlist entry, with a comment saying why, only for sample values that are
   not secrets). Dependabot (`.github/dependabot.yml`) opens npm updates weekly and GitHub Actions updates monthly,
   minor and patch grouped.
+- Error logs: use `logError(event, fields)` from `src/lib/log.ts`, never bare `console.error`. It writes one JSON
+  line (`{"level":"error","event":...}`) that Workers Logs can filter and Workers Issues picks up. Pass ids and
+  error codes only; values under personal keys (email, phone, address, contact, token, ip…) are dropped and
+  emails or phone numbers in text are masked.
+- Performance budgets (`tests/performance/vitals.spec.ts`, Playwright project `performance`, part of
+  `pnpm test:e2e`): `/`, `/kitchens` and the SAMPLE Surrey kitchen page on a Pixel 7 with slow 4G and a 4x slower
+  CPU, measured on the built Worker: LCP ≤ 2.5 s, CLS ≤ 0.1, total blocking time ≤ 400 ms, JavaScript ≤ 800 KB.
+  Tighten budgets as the site gets faster; never loosen one to make a change pass without the founder.
 - Kitchen orders (milestone 5, `20270107000000_kitchen_orders`, `/kitchen/orders`): new paid orders
   (`awaiting_kitchen`) with what the kitchen earns (total less `commission_cents`), then active, paused and past
   orders, and how full the next 14 days are (meals against `vendors.daily_capacity`, orders against the new-kitchen
