@@ -88,9 +88,12 @@ export default function HomePage() {
       <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 pt-8 pb-14 sm:pt-14 lg:grid-cols-[1.1fr_1fr] lg:gap-14">
         <div>
           <h1 className="font-display text-[2.6rem] leading-[1.05] text-balance sm:text-6xl lg:text-[4.1rem]">
-            Dal, sabzi, rotis and rice, from a kitchen near you
+            Home-style Indian tiffin from kitchens near you
           </h1>
-          <p className="mt-5 max-w-xl text-lg leading-snug text-muted">
+          <p className="mt-4 text-xl font-semibold">
+            Dal, sabzi, rotis and rice, cooked fresh and brought to you.
+          </p>
+          <p className="mt-3 max-w-xl text-lg leading-snug text-muted">
             Compare home tiffin kitchens across Metro Vancouver and the Fraser Valley by price, menu and
             delivery days. We check every kitchen&apos;s food permit before it&apos;s listed. Made for
             students, open to everyone.
