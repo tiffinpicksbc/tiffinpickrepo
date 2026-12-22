@@ -123,6 +123,62 @@ export function OrderForm({ planId, cities, defaults, minDate, maxDate, totalLab
           />
         )}
       </Field>
+      <fieldset className="space-y-4 rounded-2xl border border-line p-4">
+        <legend className="px-1 font-semibold">Sending it as a gift?</legend>
+        <label className="flex items-start gap-2">
+          <input type="checkbox" name="gift" defaultChecked={v("gift") === "on"} className="mt-1 size-4" />
+          <span>
+            This is a gift. <span className="text-muted">Use their name, phone and address above.</span>
+          </span>
+        </label>
+        <Field
+          id="order-gift-from"
+          label="From"
+          hint="Your name, as the recipient knows you."
+          error={e.giftFrom}
+        >
+          {(d) => (
+            <Input
+              id="order-gift-from"
+              name="giftFrom"
+              autoComplete="name"
+              defaultValue={v("giftFrom")}
+              aria-invalid={!!e.giftFrom}
+              aria-describedby={d}
+            />
+          )}
+        </Field>
+        <Field
+          id="order-gift-email"
+          label="Their email"
+          optional
+          hint="We'll tell them a gift is on the way once you've paid."
+          error={e.giftEmail}
+        >
+          {(d) => (
+            <Input
+              id="order-gift-email"
+              name="giftEmail"
+              type="email"
+              defaultValue={v("giftEmail")}
+              aria-invalid={!!e.giftEmail}
+              aria-describedby={d}
+            />
+          )}
+        </Field>
+        <Field id="order-gift-message" label="Message" optional error={e.giftMessage}>
+          {(d) => (
+            <Textarea
+              id="order-gift-message"
+              name="giftMessage"
+              rows={2}
+              defaultValue={v("giftMessage")}
+              aria-invalid={!!e.giftMessage}
+              aria-describedby={d}
+            />
+          )}
+        </Field>
+      </fieldset>
       <Button type="submit" disabled={pending} className="w-full">
         {pending ? "Opening secure payment…" : `Continue to payment · ${totalLabel}`}
       </Button>
