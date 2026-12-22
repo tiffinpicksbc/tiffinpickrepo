@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { logError } from "@/lib/log";
 import { deliveryIdSchema, dispatchSchema, failSchema } from "@/lib/marketplace/kitchen-orders";
 import { detectDocumentType, MAX_DOCUMENT_BYTES } from "@/lib/validation/kitchen";
 import { fieldErrors, formDataToObject } from "@/lib/validation/waitlist";
@@ -19,7 +20,7 @@ const BUCKET = "delivery-photos";
 function refusal(error: { code?: string; message: string }): FormState {
   if (error.code === "P0001") return { status: "error", message: `${error.message}.` };
   if (error.code === "42501") return { status: "error", message: "We couldn't find that meal." };
-  console.error("dispatch action failed", error.code, error.message);
+  logError("dispatch action failed", { error });
   return FAILED;
 }
 
@@ -79,7 +80,7 @@ export async function markDelivered(_prev: FormState, form: FormData): Promise<F
       .from(BUCKET)
       .upload(path, bytes, { contentType: type.mime, upsert: false });
     if (upload.error) {
-      console.error("delivery photo upload failed", upload.error.message);
+      logError("delivery photo upload failed", { deliveryId: parsed.data.deliveryId, error: upload.error });
       return FAILED;
     }
   }
