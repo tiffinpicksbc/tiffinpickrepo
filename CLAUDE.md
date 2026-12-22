@@ -187,6 +187,10 @@ pnpm exec supabase migration new <name>
   before taking an order. Browse still shows kitchens everywhere and says "Ordering opens soon" where a city is
   not open (`openCities()` in `src/server/kitchens.ts`, helpers in `lib/marketplace/listing.ts`; a failed lookup
   counts as closed). The local seed opens Surrey only (SAMPLE).
+- Reliability: CI's "Secret scan" job runs a pinned, checksum-verified gitleaks over every commit and fails on a
+  leaked key (add a `.gitleaks.toml` allowlist entry, with a comment saying why, only for sample values that are
+  not secrets). Dependabot (`.github/dependabot.yml`) opens npm updates weekly and GitHub Actions updates monthly,
+  minor and patch grouped.
 - Admin flow: `requireAdmin()` decides what to render. Reads go through RLS (`is_admin()`). Exports are
   logged in `audit_log`.
 
