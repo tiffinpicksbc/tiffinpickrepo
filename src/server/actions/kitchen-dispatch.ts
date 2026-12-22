@@ -6,6 +6,7 @@ import { detectDocumentType, MAX_DOCUMENT_BYTES } from "@/lib/validation/kitchen
 import { fieldErrors, formDataToObject } from "@/lib/validation/waitlist";
 import type { FormState } from "@/server/actions/form-state";
 import { kitchenOrNull } from "@/server/kitchen/auth";
+import { emailOutForDelivery } from "@/server/kitchen/customer-emails";
 
 // Dispatch: out for delivery, delivered (with an optional drop-off photo) and failed. Each runs as the signed-in
 // owner through dispatch_delivery(), mark_delivered() and mark_delivery_failed(), which check ownership, the
@@ -47,7 +48,7 @@ export async function dispatchDelivery(_prev: FormState, form: FormData): Promis
     p_eta_to: d.etaTo,
   });
   if (error) return refusal(error);
-  // TODO(milestone 5): email the customer once the shared email helper (src/server/email.ts) is on main.
+  await emailOutForDelivery(d.deliveryId);
   return done("Marked out for delivery.");
 }
 
