@@ -8,6 +8,7 @@ import { shortCityLabel } from "@/lib/constants/cities";
 import { DIETS } from "@/lib/constants/options";
 import {
   CATERING_REQUEST_STATUS_LABELS,
+  cancelWindowLabel,
   eventDateLabel,
   QUOTE_STATUS_LABELS,
   timeLabel,
@@ -44,6 +45,7 @@ const requestSchema = z.object({
       total_cents: z.number(),
       menu: z.string(),
       valid_until: z.string(),
+      cancel_hours: z.number(),
       status: z.string(),
       acceptable: z.boolean(),
     }),
@@ -154,6 +156,10 @@ export default async function CateringRequestPage({
                     : `You can accept it until ${eventDateLabel(q.valid_until)}.`}
                 </p>
                 <p className="mt-2 whitespace-pre-wrap">{q.menu}</p>
+                <p className="mt-2 text-sm">
+                  Free cancellation up to {cancelWindowLabel(q.cancel_hours)} before the delivery, for a full
+                  refund.
+                </p>
                 {q.acceptable && (
                   <AcceptQuoteForm
                     quoteId={q.id}

@@ -286,8 +286,12 @@ pnpm exec supabase migration new <name>
   chargebacks). Trigger `orders_catering_follow`: paid books the request and declines the other quotes; a kitchen
   declining reopens the request and brings the other quotes back; cancelling after payment closes it. A catering
   delivery is never skipped, paused or moved (`deliveries_catering_fixed`), and a kitchen can't close a day it has a
-  catering booking on. Customer cancellation follows the plan rule (full refund up to `change_cutoff_hours` before
-  the delivery) until the founder sets a catering rule. Admins read requests at `/admin/catering`. Public page:
+  catering booking on. Cancellation (`20270122000000`, founder): each kitchen sets its free-cancellation window
+  at `/kitchen/catering` (`vendors.catering_cancel_hours`, 12 hours to 14 days; null means
+  `platform_settings.default_catering_cancel_hours`, 24). It is copied onto the quote when sent and onto the order
+  (`orders.cancel_cutoff_hours`) when accepted, so later changes never touch a booking. Until then cancelling refunds
+  in full; after, `cancel_my_order()` refuses (`order_cancellable()`) and the customer talks to the kitchen. Plan
+  orders have no window (null). Admins read requests at `/admin/catering`. Public page:
   `/catering`.
 - City switches (`20270105000000_city_switches`): ordering opens one city at a time. `service_cities` has one row
   per service city (kept in step with `CITIES` by a database test), all closed to start; admins switch them at

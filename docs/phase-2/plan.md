@@ -132,8 +132,8 @@ wait on the founder:
 
 ### Catering (milestone 7, 2026-12-22)
 
-Built: requests, quotes, booking and payment through the same checkout, kitchen and admin pages. Open questions for
-the founder: catering cancellation (today the plan rule applies: a full refund up to 12 hours before), how far ahead
+Built: requests, quotes, booking and payment through the same checkout, kitchen and admin pages. Cancellation: each
+kitchen sets its window, default 24 hours (founder). Open questions: how far ahead
 an event must be (3 days, a setting), and whether customers should see a kitchen's rating on its quote.
 
 ## Kitchen accountability (founder, 2026-12-22)

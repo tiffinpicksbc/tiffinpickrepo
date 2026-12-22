@@ -66,6 +66,10 @@ test("a customer asks for catering, a kitchen quotes without seeing who asked, t
   await kitchenPage.goto("/kitchen/catering");
   await expect(kitchenPage.getByText("You're not getting catering requests.")).toBeVisible();
   await kitchenPage.getByRole("button", { name: "Get catering requests" }).click();
+  await expect(kitchenPage.getByLabel("Free cancellation")).toHaveValue("24");
+  await kitchenPage.getByLabel("Free cancellation").selectOption("48");
+  await kitchenPage.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(kitchenPage.getByLabel("Free cancellation")).toHaveValue("48");
   const item = kitchenPage.getByRole("listitem").filter({ hasText: details });
   await expect(item).toBeVisible();
   await expect(item).toContainText("40 guests");
@@ -91,6 +95,9 @@ test("a customer asks for catering, a kitchen quotes without seeing who asked, t
   await expect(page.getByRole("link", { name }).first()).toBeVisible();
   await expect(page.getByText("$720 for the food and $40 delivery, about $18 a guest.")).toBeVisible();
   await expect(page.getByText(/Paneer tikka, dal makhani/)).toBeVisible();
+  await expect(
+    page.getByText("Free cancellation up to 2 days before the delivery, for a full refund."),
+  ).toBeVisible();
   await expectAccessible(page);
   await page.getByLabel("Name for the delivery").fill("Asha Patel");
   await page.getByLabel("Phone").fill("604 555 0123");

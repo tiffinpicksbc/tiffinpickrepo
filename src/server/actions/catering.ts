@@ -8,6 +8,7 @@ import { site } from "@/lib/site";
 import { checkoutSessionParams, type CheckoutOrder } from "@/lib/stripe/checkout";
 import {
   acceptQuoteSchema,
+  CANCEL_WINDOWS,
   cateringQuoteSchema,
   cateringRequestSchema,
   eventDateLabel,
@@ -144,6 +145,18 @@ export async function setOffersCatering(form: FormData) {
     .from("vendors")
     .update({ offers_catering: form.get("on") === "true" })
     .eq("id", own.kitchen.id);
+  revalidatePath("/kitchen/catering");
+}
+
+/** Hours a kitchen can pick for free cancellation of a catering booking (12 hours to 14 days). */
+const CANCEL_HOURS = new Set<number>(CANCEL_WINDOWS.map((w) => w.hours));
+
+/** Kitchen: how long before the delivery a customer can still cancel a catering booking for a full refund. */
+export async function setCateringCancelHours(form: FormData) {
+  const hours = Number(form.get("hours"));
+  const own = await kitchenOrNull();
+  if (!own?.kitchen || !CANCEL_HOURS.has(hours)) return;
+  await own.supabase.from("vendors").update({ catering_cancel_hours: hours }).eq("id", own.kitchen.id);
   revalidatePath("/kitchen/catering");
 }
 

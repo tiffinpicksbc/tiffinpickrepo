@@ -4,12 +4,14 @@ import { Suspense } from "react";
 import { CateringQuoteForm } from "@/components/kitchen/catering-quote-form";
 import { KitchenSubpage, Panel } from "@/components/kitchen/subpage";
 import { Button } from "@/components/ui/button";
+import { Select } from "@/components/ui/field";
 import { shortCityLabel } from "@/lib/constants/cities";
 import { DIETS } from "@/lib/constants/options";
 import { addDays } from "@/lib/marketplace/kitchen-orders";
-import { eventDateLabel, QUOTE_STATUS_LABELS, timeLabel } from "@/lib/validation/catering";
+import { CANCEL_WINDOWS, eventDateLabel, QUOTE_STATUS_LABELS, timeLabel } from "@/lib/validation/catering";
 import { centsToField, formatCents } from "@/lib/validation/menu";
-import { setOffersCatering, withdrawCateringQuote } from "@/server/actions/catering";
+import { setCateringCancelHours, setOffersCatering, withdrawCateringQuote } from "@/server/actions/catering";
+import { createServiceClient } from "@/server/supabase/service";
 import { requireMyKitchen } from "@/server/kitchen/auth";
 
 export const metadata: Metadata = { title: "Catering" };
@@ -31,6 +33,11 @@ async function Catering({ searchParams }: { searchParams: SearchParams }) {
   const { quoted: justQuoted } = await searchParams;
   const { supabase, kitchen } = await requireMyKitchen();
   const { data } = await supabase.rpc("kitchen_catering_requests");
+  const { data: settings } = await createServiceClient()
+    .from("platform_settings")
+    .select("default_catering_cancel_hours")
+    .single();
+  const cancelHours = kitchen.catering_cancel_hours ?? settings?.default_catering_cancel_hours ?? 24;
   const all = data ?? [];
   const toQuote = all.filter((r) => r.can_quote && (!r.quote_id || r.quote_status !== "sent"));
   const quoted = all.filter((r) => r.quote_id && !(r.can_quote && r.quote_status !== "sent"));
@@ -56,6 +63,34 @@ async function Catering({ searchParams }: { searchParams: SearchParams }) {
           <Button type="submit" variant={kitchen.offers_catering ? "secondary" : "primary"}>
             {kitchen.offers_catering ? "Stop catering requests" : "Get catering requests"}
           </Button>
+        </form>
+        <form action={setCateringCancelHours} className="mt-5 border-t border-line pt-5">
+          <label htmlFor="cancel-hours" className="block font-semibold">
+            Free cancellation
+          </label>
+          <p id="cancel-hours-hint" className="text-sm text-muted">
+            Customers can cancel a booking for a full refund until this long before the delivery; after that
+            they can&apos;t cancel online. Shown on your quotes. A change applies to quotes you send from now
+            on.
+          </p>
+          <div className="mt-2 flex flex-wrap items-center gap-3">
+            <Select
+              id="cancel-hours"
+              name="hours"
+              aria-describedby="cancel-hours-hint"
+              defaultValue={String(cancelHours)}
+              className="w-auto"
+            >
+              {CANCEL_WINDOWS.map((w) => (
+                <option key={w.hours} value={w.hours}>
+                  Up to {w.label} before
+                </option>
+              ))}
+            </Select>
+            <Button type="submit" variant="secondary">
+              Save
+            </Button>
+          </div>
         </form>
       </Panel>
 

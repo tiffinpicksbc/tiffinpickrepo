@@ -105,3 +105,21 @@ export function eventDateLabel(isoDate: string): string {
     timeZone: "UTC",
   });
 }
+
+/** Free-cancellation windows a kitchen can pick, in hours. The database allows 12 hours to 14 days. */
+export const CANCEL_WINDOWS = [
+  { hours: 12, label: "12 hours" },
+  { hours: 24, label: "24 hours" },
+  { hours: 48, label: "2 days" },
+  { hours: 72, label: "3 days" },
+  { hours: 96, label: "4 days" },
+  { hours: 168, label: "1 week" },
+  { hours: 336, label: "2 weeks" },
+] as const;
+
+/** "24 hours", "3 days", "1 week" for a window in hours. */
+export function cancelWindowLabel(hours: number): string {
+  const known = CANCEL_WINDOWS.find((w) => w.hours === hours);
+  if (known) return known.label;
+  return hours % 24 === 0 ? `${hours / 24} days` : `${hours} hours`;
+}

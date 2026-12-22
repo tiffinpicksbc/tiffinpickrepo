@@ -16,6 +16,7 @@ import {
   orderStatusLabel,
   phoneLabel,
 } from "@/lib/marketplace/orders";
+import { cancelWindowLabel } from "@/lib/validation/catering";
 import { ISSUE_STATUS_LABELS, issueKindLabel } from "@/lib/validation/issues";
 import { formatCents } from "@/lib/validation/menu";
 import { requireCustomer } from "@/server/account/auth";
@@ -49,6 +50,7 @@ const orderSchema = z.object({
   refund_if_cancelled: z.number().nullable(),
   is_gift: z.boolean(),
   catering_request_id: z.string().nullable().optional(),
+  cancel_cutoff_hours: z.number().nullable().optional(),
   gift_from: z.string().nullable(),
   gift_email: z.string().nullable(),
   gift_message: z.string().nullable(),
@@ -135,6 +137,18 @@ export default async function OrderPage({
         <span className="text-muted">Order {order.code}</span>
       </div>
       <p className="mt-1 font-semibold">{orderStatusLabel(order.status)}</p>
+      {order.cancel_cutoff_hours &&
+        ["awaiting_kitchen", "active"].includes(order.status) &&
+        order.refund_if_cancelled === null && (
+          <p className="mt-2 text-sm">
+            Free cancellation closed {cancelWindowLabel(order.cancel_cutoff_hours)} before the delivery. For
+            any change, call the kitchen at{" "}
+            <a className="font-semibold text-brand underline" href={`tel:${order.kitchen_phone}`}>
+              {phoneLabel(order.kitchen_phone)}
+            </a>
+            .
+          </p>
+        )}
       {order.catering_request_id && (
         <p className="mt-1 text-sm">
           {order.plan_name}.{" "}
