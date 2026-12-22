@@ -80,17 +80,18 @@ export function LiveKitchenCard({
         {rating && (
           <>
             <span className="font-semibold text-ink">{rating.overall.toFixed(1)}</span>/5 ({rating.reviews}{" "}
-            {rating.reviews === 1 ? "review" : "reviews"}) ·{" "}
+            {rating.reviews === 1 ? "review" : "reviews"}),{" "}
           </>
         )}
-        {shortCityLabel(kitchen.base_city)} · {weekdaysLabel(kitchen.weekdays)}
+        from {shortCityLabel(kitchen.base_city)}, delivers {weekdaysLabel(kitchen.weekdays)}
       </p>
       <p className="mt-0.5 text-sm text-muted">
-        {kitchen.trial_price_cents !== null ? `Trial ${formatCents(kitchen.trial_price_cents)}` : "No trial"}{" "}
-        ·{" "}
+        {kitchen.trial_price_cents !== null
+          ? `Trial meal ${formatCents(kitchen.trial_price_cents)}`
+          : "No trial"}
         {kitchen.delivery_fee_cents === 0
-          ? "Free delivery"
-          : `${formatCents(kitchen.delivery_fee_cents)} delivery`}
+          ? ", free delivery"
+          : `, ${formatCents(kitchen.delivery_fee_cents)} delivery`}
       </p>
       {opensSoon && <p className="mt-0.5 text-sm font-semibold">Ordering opens soon</p>}
       <div className="mt-2">

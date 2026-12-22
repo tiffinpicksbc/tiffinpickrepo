@@ -44,7 +44,7 @@ const many = (value: unknown) => [value].flat().filter((v): v is string => typeo
 export default async function KitchensPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <div className="mx-auto max-w-6xl px-4 pt-6 pb-28">
-      <h1 className="text-2xl font-bold tracking-tight sm:text-4xl">Find tiffin that delivers to you</h1>
+      <h1 className="font-display text-4xl leading-tight sm:text-5xl">Find tiffin that delivers to you</h1>
       <p className="mt-1 text-muted">
         Every kitchen here has had its food permit checked by our team. Kitchens cook and deliver their own
         food.

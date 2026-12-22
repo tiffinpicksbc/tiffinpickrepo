@@ -15,9 +15,13 @@
   --color-turmeric: #e8a317;
   --color-turmeric-soft: #fdf3dc;
   --color-danger: #b42318;
+  /* Tiffin steel: rules and outlines. steel-dark on white 4.9:1. */
+  --color-steel: #c8ced2;
+  --color-steel-dark: #5f6a71;
   --color-success: #1d6b3a;
 
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-mukta), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-rozha), Georgia, serif;
 }
 
 html {
@@ -37,7 +41,6 @@ body {
   color: var(--color-ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
-  font-feature-settings: "cv11", "ss01";
 }
 
 :focus-visible {
