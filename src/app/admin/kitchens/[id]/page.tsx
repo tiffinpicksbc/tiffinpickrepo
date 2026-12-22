@@ -56,6 +56,12 @@ async function Review({ params }: { params: Params }) {
         <p className="mt-1 text-muted">
           {shortCityLabel(k.base_city)} · {k.phone} · {vendorStatusLabel(k.status)}
         </p>
+        {k.leaving_on && (
+          <p role="note" className="mt-2 rounded-xl border border-line p-3 text-sm">
+            Leaving Tiffin Picks: last delivery day {k.leaving_on}, asked on{" "}
+            {k.leaving_requested_at?.slice(0, 10)}.{k.leaving_reason && <> Reason: {k.leaving_reason}</>}
+          </p>
+        )}
       </div>
 
       <dl className="grid gap-3 rounded-2xl border border-line bg-surface p-5 text-sm sm:grid-cols-2">

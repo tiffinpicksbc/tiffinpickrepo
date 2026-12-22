@@ -71,6 +71,7 @@ it("signed-in users can call only these privileged functions, each of which chec
     "kitchen_reviews",
     "kitchen_waitlist_count",
     "leave_kitchen_waitlist",
+    "leave_tiffin_picks",
     "live_kitchen",
     "live_kitchens",
     "mark_delivered",
