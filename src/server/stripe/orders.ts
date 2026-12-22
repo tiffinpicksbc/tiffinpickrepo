@@ -1,7 +1,7 @@
 import "server-only";
 import type Stripe from "stripe";
 import { site } from "@/lib/site";
-import { eventDateLabel, timeLabel } from "@/lib/validation/catering";
+import { cancelWindowLabel, eventDateLabel, timeLabel } from "@/lib/validation/catering";
 import { formatCents } from "@/lib/validation/menu";
 import { logError } from "@/lib/log";
 import { sendEmail } from "@/server/email";
@@ -224,7 +224,7 @@ export async function sendOrderConfirmation(orderId: string, to: string) {
   const { data: order } = await db
     .from("orders")
     .select(
-      "code, plan_name, meals, total_cents, catering_quote_id, vendors(business_name), deliveries(deliver_on, window_end)",
+      "code, plan_name, meals, total_cents, catering_quote_id, cancel_cutoff_hours, vendors(business_name), deliveries(deliver_on, window_end)",
     )
     .eq("id", orderId)
     .single();
@@ -249,7 +249,7 @@ export async function sendOrderConfirmation(orderId: string, to: string) {
         `Thanks for booking. You paid ${formatCents(order.total_cents)} for ${order.plan_name ?? "catering"} from ${kitchen}${first ? `, for ${first}${by ? ` by ${timeLabel(by)}` : ""}` : ""}.`,
         `${kitchen} confirms the booking. If it can't take it, you get a full refund and can pick another quote.`,
         `Follow your booking: ${site.url}/account/orders/${orderId}`,
-        `Your booking is with ${kitchen}, which cooks and delivers the food. If something is wrong, report it on your booking page: ${kitchen} decides what to do under its own policy and answers you. You can cancel up to 12 hours before the delivery for a full refund.`,
+        `Your booking is with ${kitchen}, which cooks and delivers the food. If something is wrong, report it on your booking page: ${kitchen} decides what to do under its own policy and answers you. You can cancel up to ${cancelWindowLabel(order.cancel_cutoff_hours ?? 24)} before the delivery for a full refund; after that, talk to the kitchen.`,
         "Tiffin Picks brings customers and local kitchens together.",
       ].join("\n\n"),
     });
