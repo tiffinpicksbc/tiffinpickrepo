@@ -1,4 +1,4 @@
-name: Scheduled jobs 
+name: Scheduled jobs
 
 # Calls the live site's protected job routes: POST https://tiffinpicks.ca/api/jobs/<name> with
 # `Authorization: Bearer <JOBS_SECRET>`. Each job records its run once per Vancouver day (job_runs), so a retry
@@ -14,7 +14,7 @@ on:
       job:
         description: Job to run
         type: choice
-        options: [health, permit-reminders, renewal-reminders]
+        options: [health, permit-reminders, renewal-reminders, payout-run]
         default: health
 
 permissions: {}
@@ -33,7 +33,7 @@ jobs:
       JOBS_SECRET: ${{ secrets.JOBS_SECRET }}
       JOBS: >-
         ${{ github.event_name == 'workflow_dispatch' && inputs.job
-        || github.event.schedule == '17 14 * * *' && 'permit-reminders renewal-reminders health'
+        || github.event.schedule == '17 14 * * *' && 'permit-reminders renewal-reminders payout-run health'
         || 'health' }}
     steps:
       - name: Call the job routes

@@ -198,6 +198,20 @@ pnpm exec supabase migration new <name>
   `kitchen_reviews(slug)` on the kitchen page and `kitchen_ratings()` (averages) on browse cards, both listed
   kitchens and visible reviews only, callable by anon. Kitchens read their own reviews; admins hide one with a
   reason, or show it again, on `/admin/kitchens/<id>` (`set_review_hidden()`, audited).
+- Payouts (milestone 6, `20270110000000_payouts`): kitchen payouts are manual on Stripe; we decide them.
+  `kitchen_payable(vendor)` (owner, admins, server): **balance** = ledger kinds that move the kitchen's Stripe money
+  (charge, application_fee, refund, application_fee_refund, transfer_reversal, adjustment, payout; disputes are
+  records only, `lib/marketplace/earnings.ts` `BALANCE_KINDS` mirrors it); **held** = for each paid order, what was
+  paid for meals not delivered yet (net per meal x meals not delivered; failed meals stay held until an admin
+  refunds or credits them; nothing once every meal is delivered); **reserve** = `reserve_bps` of the rest while
+  the kitchen is new; **payable** = balance - held - reserve, 0 before the first-payout date (first delivered meal +
+  `first_payout_delay_days`). The daily `payout-run` job (`prepare_payouts()`) drafts a payout for each kitchen
+  with Stripe payouts enabled whose weekday it is and whose last draft or payout is at least 6, 13 or 27 days old
+  (weekly, biweekly, monthly). Admins check drafts at `/admin/payouts`: **Approve** (`approve_payout()` returns the
+  amount, never more than payable now; the server caps it at the Stripe balance available on the kitchen's account,
+  creates the payout there with key `payout-<id>`, then `record_payout()` writes the ledger) or **Skip** with a
+  reason. A bank failure (`payout.failed` on the connected account) calls `record_payout_failed()`, which puts
+  the amount back on the ledger. Kitchens see `/kitchen/earnings`: payable now, payouts, every ledger entry.
 - Scheduled jobs (`20270104000000_scheduled_jobs`): `.github/workflows/scheduled-jobs.yml` calls
   `POST https://tiffinpicks.ca/api/jobs/<name>` with `Authorization: Bearer <JOBS_SECRET>` (daily
   `permit-reminders`, `health` every 6 hours, or by hand). The route answers 503 while `JOBS_SECRET` is unset, 401

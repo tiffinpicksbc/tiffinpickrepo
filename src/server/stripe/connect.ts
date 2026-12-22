@@ -55,9 +55,17 @@ export async function syncConnectedAccount(accountId: string) {
   return status;
 }
 
-/** A payout to the kitchen's bank failed: record it for admins (the kitchen sees it in Stripe's banner). */
+/**
+ * A payout to the kitchen's bank failed: record it for admins (the kitchen sees it in Stripe's banner). The money
+ * is back in the kitchen's Stripe balance, so record_payout_failed() puts it back on the ledger for the next run.
+ */
 export async function recordPayoutFailure(accountId: string, payoutId: string, failureCode: string | null) {
   const db = createServiceClient();
+  const { error } = await db.rpc("record_payout_failed", {
+    p_stripe_payout: payoutId,
+    p_failure_code: failureCode ?? "",
+  });
+  if (error) throw new Error(`record_payout_failed failed: ${error.code}`);
   const { data: kitchen } = await db
     .from("vendors")
     .update({ stripe_payout_failed_at: new Date().toISOString() })
