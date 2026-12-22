@@ -355,3 +355,59 @@ describe("admin review", () => {
     expect(await errorCode(db, "select public.submit_my_kitchen()")).toBeNull();
   });
 });
+
+describe("terms the kitchen agreed to", () => {
+  it("are copied when the agreement is accepted; changing them needs the owner to accept again before listing", async () => {
+    const vendorId = await createKitchen(ownerId);
+    await as(ownerId, () => db.query("select public.accept_vendor_agreement('draft-2026-12-22')"));
+    expect(
+      (await one("select agreement_terms from public.vendors where id = $1", [vendorId])).agreement_terms,
+    ).toMatchObject({ commission_bps: 1500, daily_order_limit: 25 });
+    expect(await as(ownerId, () => one("select public.my_terms_accepted() as ok"))).toEqual({ ok: true });
+    // Make it listable, then an admin agrees 12% with the kitchen.
+    await db.query(
+      `update public.vendors set status = 'approved', permit_checked_at = now(), permit_expires_on = current_date + 90,
+         payouts_enabled = true, stripe_account_id = 'acct_terms' where id = $1`,
+      [vendorId],
+    );
+    await db.query("insert into public.vendor_zones values ($1, 'surrey')", [vendorId]);
+    await db.query("insert into public.vendor_delivery_days values ($1, 1, '11:30', '13:30')", [vendorId]);
+    await db.query("insert into public.menu_items (vendor_id, name, diets) values ($1, 'Dal', '{veg}')", [
+      vendorId,
+    ]);
+    await db.query(
+      `insert into public.plans (vendor_id, kind, name, what_is_in_a_meal, meals, price_cents)
+       values ($1, 'weekly', 'Week', 'Dal', 5, 6000)`,
+      [vendorId],
+    );
+    const listed = async () =>
+      (await one("select public.vendor_is_listed(v) as l from public.vendors v where id = $1", [vendorId])).l;
+    expect(await listed()).toBe(true);
+    await db.query("update public.vendors set commission_bps = 1200 where id = $1", [vendorId]);
+    expect(await listed()).toBe(false);
+    expect(await as(ownerId, () => one("select public.my_terms_accepted() as ok"))).toEqual({ ok: false });
+    await as(ownerId, () => db.query("select public.accept_vendor_agreement('draft-2026-12-22')"));
+    expect(await listed()).toBe(true);
+  });
+});
+
+describe("test kitchens", () => {
+  it("are sent for review and approved without documents, and never get a permit check", async () => {
+    const vendorId = await createKitchen(ownerId);
+    await as(ownerId, () => db.query("select public.accept_vendor_agreement('draft-2026-12-22')"));
+    expect(await as(ownerId, () => errorCode(db, "select public.submit_my_kitchen()"))).toBe(RAISED);
+    await as(adminId, () => db.query("select public.set_kitchen_test($1, true)", [vendorId]));
+    await as(ownerId, () => db.query("select public.submit_my_kitchen()"));
+    await as(adminId, () => db.query("select public.review_kitchen($1, 'approved', null)", [vendorId]));
+    const v = await one(
+      `select status, permit_checked_at, public.vendor_is_live(v) as live from public.vendors v where id = $1`,
+      [vendorId],
+    );
+    expect(v).toEqual({ status: "approved", permit_checked_at: null, live: false });
+    await db.query("update public.vendors set payouts_enabled = true where id = $1", [vendorId]);
+    expect(
+      (await one("select public.vendor_is_live(v) as live from public.vendors v where id = $1", [vendorId]))
+        .live,
+    ).toBe(true);
+  });
+});

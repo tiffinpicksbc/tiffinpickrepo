@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { FormMessage, value } from "@/components/forms/form-parts";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Textarea } from "@/components/ui/field";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { initialFormState } from "@/server/actions/form-state";
 import { acceptCateringQuote } from "@/server/actions/catering";
 
@@ -41,11 +42,9 @@ export function AcceptQuoteForm({
         </Field>
         <Field id={id("phone")} label="Phone" hint="For the kitchen on the day." error={e.phone}>
           {(d) => (
-            <Input
+            <PhoneInput
               id={id("phone")}
               name="phone"
-              type="tel"
-              autoComplete="tel"
               required
               defaultValue={v("phone")}
               aria-invalid={!!e.phone}
