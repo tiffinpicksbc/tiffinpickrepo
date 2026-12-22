@@ -304,6 +304,13 @@ pnpm exec supabase migration new <name>
   `exit_refund_id`; "Retry refunds" on the page) and emails each customer once (key `kitchen-leaving/<order>`,
   `exit_notified_at`). Customers see a notice on the order page; admins see the day and reason on the kitchen page.
   Payouts carry on. Kitchens ask hello@ to stay or change the day; an admin presses "Undo leaving" on the kitchen page (`admin_cancel_kitchen_leaving()`, `20270124000000`, audited, emails the owner): it is listed again, and meals already refunded stay cancelled.
+- Test kitchens (founder, 2026-12-22, `20270125000000_test_kitchens`): admins mark a kitchen as a test kitchen on
+  `/admin/kitchens/<id>` (`set_kitchen_test()`, audited; kitchens can't write `vendors.is_test`). It works like any
+  kitchen but `live_kitchens()` and `city_coverage()` leave it out (no browse, compare, city pages, sitemap); its page
+  works by link only, is `noindex` and says it is a test kitchen instead of "permit checked". `/admin/testing` shows
+  what blocks testing (Stripe keys, an open city, a live test kitchen), the admin's two `+kitchen` / `+customer`
+  email aliases and the steps. Payments stay in Stripe test mode. A test kitchen still matches real catering requests
+  in its cities, so turn it off (or make it real) before launch.
 - City switches (`20270105000000_city_switches`): ordering opens one city at a time. `service_cities` has one row
   per service city (kept in step with `CITIES` by a database test), all closed to start; admins switch them at
   `/admin/cities` through `set_city_orders_open()` (audited; no one writes the table directly). Anyone can call

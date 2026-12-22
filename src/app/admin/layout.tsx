@@ -88,6 +88,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 Cities
               </Link>
             </li>
+            <li>
+              <Link
+                href="/admin/testing"
+                className="block border-b-2 border-transparent py-3 hover:border-ink"
+              >
+                Testing
+              </Link>
+            </li>
           </ul>
         </nav>
       </header>

@@ -112,3 +112,15 @@ export async function cancelKitchenLeaving(form: FormData) {
   }
   revalidatePath(`/admin/kitchens/${vendorId}`);
 }
+
+/** Admin: mark a kitchen as a test kitchen (hidden from browse), or back to a real one. */
+export async function setKitchenTest(form: FormData) {
+  const vendorId = String(form.get("vendorId") ?? "");
+  const test = form.get("test") === "true";
+  const admin = await adminOrNull();
+  if (!admin || !/^[0-9a-f-]{36}$/.test(vendorId)) return;
+  const { error } = await admin.supabase.rpc("set_kitchen_test", { p_vendor: vendorId, p_test: test });
+  if (error) logError("set_kitchen_test failed", { vendorId, code: error.code });
+  revalidatePath(`/admin/kitchens/${vendorId}`);
+  revalidatePath("/admin/testing");
+}
