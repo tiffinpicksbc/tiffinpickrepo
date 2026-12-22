@@ -1,0 +1,120 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { z } from "zod";
+import { OrderForm } from "@/components/account/order-form";
+import { formatCents } from "@/lib/validation/menu";
+import { requireCustomer } from "@/server/account/auth";
+import { liveKitchen } from "@/server/kitchens";
+
+export const metadata: Metadata = { title: "Order", robots: { index: false, follow: false } };
+
+type Params = Promise<{ slug: string }>;
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+const previewSchema = z.object({
+  subtotal_cents: z.number(),
+  delivery_fee_cents: z.number(),
+  total_cents: z.number(),
+  days: z.array(z.string()),
+  can_schedule: z.boolean(),
+});
+
+/** Today's date in Vancouver plus `days`, as YYYY-MM-DD. */
+const vancouverDate = (days = 0) =>
+  new Date(Date.now() + days * 86_400_000).toLocaleDateString("en-CA", { timeZone: "America/Vancouver" });
+
+const dayLabel = (iso: string) =>
+  new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-CA", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+
+export default async function OrderPage({
+  params,
+  searchParams,
+}: {
+  params: Params;
+  searchParams: SearchParams;
+}) {
+  const { slug } = await params;
+  const { plan: planParam } = await searchParams;
+  const kitchen = await liveKitchen(slug);
+  if (!kitchen) notFound();
+  const plan = kitchen.plans.find((p) => p.id === planParam);
+  if (!plan) notFound();
+  const { supabase, user } = await requireCustomer(`/kitchens/${slug}/order?plan=${plan.id}`);
+
+  const { data } = await supabase.rpc("checkout_preview", { p_plan: plan.id, p_starts_on: vancouverDate() });
+  const preview = previewSchema.safeParse(data);
+  if (!preview.success) notFound();
+  const p = preview.data;
+  const meals = `${plan.meals} ${plan.meals === 1 ? "meal" : "meals"}`;
+
+  return (
+    <div className="mx-auto max-w-5xl px-4 pt-8 pb-16">
+      <Link href={`/kitchens/${slug}#plans`} className="text-sm font-semibold text-brand hover:underline">
+        ← {kitchen.business_name}
+      </Link>
+      <h1 className="mt-4 text-3xl font-bold tracking-tight">Your order</h1>
+      <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_22rem]">
+        <section aria-labelledby="details-heading">
+          <h2 id="details-heading" className="sr-only">
+            Delivery details
+          </h2>
+          {p.can_schedule ? (
+            <OrderForm
+              planId={plan.id}
+              cities={kitchen.cities}
+              defaults={{
+                name: (user.user_metadata?.full_name as string | undefined) ?? "",
+                city: kitchen.cities.length === 1 ? kitchen.cities[0] : "",
+                startsOn: p.days[0],
+              }}
+              minDate={vancouverDate()}
+              maxDate={vancouverDate(60)}
+              totalLabel={formatCents(p.total_cents)}
+            />
+          ) : (
+            <p role="status" className="rounded-xl border border-line p-4">
+              {kitchen.business_name} is full for the coming weeks. Please try another plan or kitchen.
+            </p>
+          )}
+        </section>
+        <aside aria-labelledby="summary-heading" className="lg:sticky lg:top-24 lg:self-start">
+          <div className="rounded-2xl border border-line p-5 shadow-sm">
+            <h2 id="summary-heading" className="font-bold">
+              {plan.name}
+            </h2>
+            <p className="text-sm text-muted">
+              {kitchen.business_name} · {meals}
+            </p>
+            <p className="mt-2 text-sm">{plan.what_is_in_a_meal}</p>
+            <dl className="mt-4 space-y-1 text-sm">
+              <div className="flex justify-between">
+                <dt>Food</dt>
+                <dd>{formatCents(p.subtotal_cents)}</dd>
+              </div>
+              <div className="flex justify-between">
+                <dt>Delivery</dt>
+                <dd>{p.delivery_fee_cents === 0 ? "Free" : formatCents(p.delivery_fee_cents)}</dd>
+              </div>
+              <div className="flex justify-between border-t border-line pt-2 font-semibold">
+                <dt>Total</dt>
+                <dd>{formatCents(p.total_cents)}</dd>
+              </div>
+            </dl>
+            {p.can_schedule && (
+              <p className="mt-4 text-sm text-muted">
+                Earliest meals: {p.days.slice(0, 3).map(dayLabel).join(", ")}
+                {p.days.length > 3 && "…"}
+              </p>
+            )}
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
+}
