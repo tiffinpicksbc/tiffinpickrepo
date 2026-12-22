@@ -39,9 +39,9 @@ export type Database = {
                   ]
                 },"deliveries": {
                   Row: {
-                    "courier_name": string | null,"created_at": string,"deliver_on": string,"delivered_at": string | null,"delivered_photo_path": string | null,"dispatched_at": string | null,"eta_from": string | null,"eta_to": string | null,"failure_reason": string | null,"id": string,"order_id": string,"status": Database["public"]['Enums']["delivery_status"],"updated_at": string,"vendor_id": string,"window_end": string,"window_start": string
+                    "courier_name": string | null,"created_at": string,"deliver_on": string,"delivered_at": string | null,"delivered_photo_path": string | null,"dispatched_at": string | null,"eta_from": string | null,"eta_to": string | null,"failure_reason": string | null,"id": string,"order_id": string,"status": Database["public"]['Enums']["delivery_status"],"updated_at": string,"vendor_id": string,"window_end": string,"window_start": string,"meal_changeable": boolean | null
                   }
-                  ComputedFields: never
+                  ComputedFields: "meal_changeable"
                   Insert: {
                     "courier_name"?: string | null,"created_at"?: string,"deliver_on": string,"delivered_at"?: string | null,"delivered_photo_path"?: string | null,"dispatched_at"?: string | null,"eta_from"?: string | null,"eta_to"?: string | null,"failure_reason"?: string | null,"id"?: string,"order_id": string,"status"?: Database["public"]['Enums']["delivery_status"],"updated_at"?: string,"vendor_id": string,"window_end": string,"window_start": string
                   }
@@ -111,14 +111,14 @@ isOneToOne: false
                   ]
                 },"orders": {
                   Row: {
-                    "catering_quote_id": string | null,"code": string,"commission_bps": number,"commission_cents": number,"created_at": string,"currency": string,"customer_id": string,"customer_name": string,"delivery_address": string,"delivery_city": string,"delivery_fee_cents": number,"delivery_notes": string | null,"delivery_phone": string,"id": string,"meals": number,"paid_at": string | null,"plan_id": string | null,"plan_kind": Database["public"]['Enums']["plan_kind"] | null,"plan_name": string | null,"refunded_cents": number,"starts_on": string,"status": Database["public"]['Enums']["order_status"],"stripe_checkout_session_id": string | null,"stripe_payment_intent_id": string | null,"subtotal_cents": number,"tax_cents": number,"total_cents": number,"updated_at": string,"vendor_id": string,"what_is_in_a_meal": string | null
+                    "cancel_refund_cents": number | null,"cancel_refund_id": string | null,"cancelled_at": string | null,"catering_quote_id": string | null,"code": string,"commission_bps": number,"commission_cents": number,"created_at": string,"currency": string,"customer_id": string,"customer_name": string,"delivery_address": string,"delivery_city": string,"delivery_fee_cents": number,"delivery_notes": string | null,"delivery_phone": string,"id": string,"meals": number,"paid_at": string | null,"plan_id": string | null,"plan_kind": Database["public"]['Enums']["plan_kind"] | null,"plan_name": string | null,"refunded_cents": number,"starts_on": string,"status": Database["public"]['Enums']["order_status"],"stripe_checkout_session_id": string | null,"stripe_payment_intent_id": string | null,"subtotal_cents": number,"tax_cents": number,"total_cents": number,"updated_at": string,"vendor_id": string,"what_is_in_a_meal": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "catering_quote_id"?: string | null,"code"?: string,"commission_bps": number,"commission_cents": number,"created_at"?: string,"currency"?: string,"customer_id": string,"customer_name": string,"delivery_address": string,"delivery_city": string,"delivery_fee_cents": number,"delivery_notes"?: string | null,"delivery_phone": string,"id"?: string,"meals": number,"paid_at"?: string | null,"plan_id"?: string | null,"plan_kind"?: Database["public"]['Enums']["plan_kind"] | null,"plan_name"?: string | null,"refunded_cents"?: number,"starts_on": string,"status"?: Database["public"]['Enums']["order_status"],"stripe_checkout_session_id"?: string | null,"stripe_payment_intent_id"?: string | null,"subtotal_cents": number,"tax_cents"?: number,"total_cents": number,"updated_at"?: string,"vendor_id": string,"what_is_in_a_meal"?: string | null
+                    "cancel_refund_cents"?: number | null,"cancel_refund_id"?: string | null,"cancelled_at"?: string | null,"catering_quote_id"?: string | null,"code"?: string,"commission_bps": number,"commission_cents": number,"created_at"?: string,"currency"?: string,"customer_id": string,"customer_name": string,"delivery_address": string,"delivery_city": string,"delivery_fee_cents": number,"delivery_notes"?: string | null,"delivery_phone": string,"id"?: string,"meals": number,"paid_at"?: string | null,"plan_id"?: string | null,"plan_kind"?: Database["public"]['Enums']["plan_kind"] | null,"plan_name"?: string | null,"refunded_cents"?: number,"starts_on": string,"status"?: Database["public"]['Enums']["order_status"],"stripe_checkout_session_id"?: string | null,"stripe_payment_intent_id"?: string | null,"subtotal_cents": number,"tax_cents"?: number,"total_cents": number,"updated_at"?: string,"vendor_id": string,"what_is_in_a_meal"?: string | null
                   }
                   Update: {
-                    "catering_quote_id"?: string | null,"code"?: string,"commission_bps"?: number,"commission_cents"?: number,"created_at"?: string,"currency"?: string,"customer_id"?: string,"customer_name"?: string,"delivery_address"?: string,"delivery_city"?: string,"delivery_fee_cents"?: number,"delivery_notes"?: string | null,"delivery_phone"?: string,"id"?: string,"meals"?: number,"paid_at"?: string | null,"plan_id"?: string | null,"plan_kind"?: Database["public"]['Enums']["plan_kind"] | null,"plan_name"?: string | null,"refunded_cents"?: number,"starts_on"?: string,"status"?: Database["public"]['Enums']["order_status"],"stripe_checkout_session_id"?: string | null,"stripe_payment_intent_id"?: string | null,"subtotal_cents"?: number,"tax_cents"?: number,"total_cents"?: number,"updated_at"?: string,"vendor_id"?: string,"what_is_in_a_meal"?: string | null
+                    "cancel_refund_cents"?: number | null,"cancel_refund_id"?: string | null,"cancelled_at"?: string | null,"catering_quote_id"?: string | null,"code"?: string,"commission_bps"?: number,"commission_cents"?: number,"created_at"?: string,"currency"?: string,"customer_id"?: string,"customer_name"?: string,"delivery_address"?: string,"delivery_city"?: string,"delivery_fee_cents"?: number,"delivery_notes"?: string | null,"delivery_phone"?: string,"id"?: string,"meals"?: number,"paid_at"?: string | null,"plan_id"?: string | null,"plan_kind"?: Database["public"]['Enums']["plan_kind"] | null,"plan_name"?: string | null,"refunded_cents"?: number,"starts_on"?: string,"status"?: Database["public"]['Enums']["order_status"],"stripe_checkout_session_id"?: string | null,"stripe_payment_intent_id"?: string | null,"subtotal_cents"?: number,"tax_cents"?: number,"total_cents"?: number,"updated_at"?: string,"vendor_id"?: string,"what_is_in_a_meal"?: string | null
                   }
                   Relationships: [
                     {
@@ -398,6 +398,14 @@ isOneToOne: false
 "all_dish_diets":
 { Args: { "p_values": (string)[] }; Returns: boolean
                            },
+"cancel_my_order":
+{ Args: { "p_order": string }; Returns: {
+              "payment_intent": string,"refund_cents": number,"refund_id": string
+            }[]
+                           },
+"cancel_refund_cents":
+{ Args: { "o": Omit<Database["public"]['Tables']["orders"]['Row'], Database["public"]['Tables']["orders"]['ComputedFields']> }; Returns: number
+                           },
 "cancel_unpaid_order":
 { Args: { "p_order": string }; Returns: boolean
                            },
@@ -438,10 +446,16 @@ isOneToOne: false
 "mark_order_paid":
 { Args: { "p_amount": number,"p_charge": string,"p_order": string,"p_payment_intent": string,"p_session": string }; Returns: boolean
                            },
+"meal_changeable":
+{ Args: { "d": Omit<Database["public"]['Tables']["deliveries"]['Row'], Database["public"]['Tables']["deliveries"]['ComputedFields']> }; Returns: boolean
+                           },
 "meals_booked":
 { Args: { "p_day": string,"p_vendor": string }; Returns: {
               "meals": number,"orders": number
             }[]
+                           },
+"meals_owed":
+{ Args: { "p_order": string }; Returns: number
                            },
 "my_order":
 { Args: { "p_order": string }; Returns: Json
@@ -454,6 +468,9 @@ isOneToOne: false
 "owns_vendor":
 { Args: { "p_vendor": string }; Returns: boolean
                            },
+"pause_my_order":
+{ Args: { "p_order": string }; Returns: number
+                           },
 "place_order":
 { Args: { "p_address": string,"p_city": string,"p_customer_name": string,"p_notes": string,"p_phone": string,"p_plan": string,"p_starts_on": string }; Returns: string
                            },
@@ -463,19 +480,28 @@ isOneToOne: false
 "record_refund":
 { Args: { "p_amount": number,"p_fee_amount": number,"p_fee_refund": string,"p_payment_intent": string,"p_refund": string,"p_refunded_total": number }; Returns: boolean
                            },
+"resume_my_order":
+{ Args: { "p_from": string,"p_order": string }; Returns: string
+                           },
 "review_kitchen":
 { Args: { "p_decision": Database["public"]['Enums']["vendor_status"],"p_note": string,"p_vendor": string }; Returns: undefined
                            },
 "schedule_meals":
-{ Args: { "p_from": string,"p_meals": number,"p_vendor": string }; Returns: {
+{ Args: { "p_from": string,"p_meals": number,"p_order"?: string,"p_vendor": string }; Returns: {
               "deliver_on": string,"window_end": string,"window_start": string
             }[]
+                           },
+"skip_my_meal":
+{ Args: { "p_delivery": string }; Returns: string
                            },
 "slugify":
 { Args: { "p_text": string }; Returns: string
                            },
 "submit_my_kitchen":
 { Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"top_up_meals":
+{ Args: { "p_from": string,"p_order": string }; Returns: number
                            },
 "vendor_is_listed":
 { Args: { "v": Omit<Database["public"]['Tables']["vendors"]['Row'], Database["public"]['Tables']["vendors"]['ComputedFields']> }; Returns: boolean
