@@ -30,4 +30,9 @@ export const serverEnv = {
       process.env.STRIPE_CONNECT_WEBHOOK_SECRET,
       process.env.STRIPE_THIN_WEBHOOK_SECRET,
     ].filter((s): s is string => !!s),
+  /**
+   * Bearer token the scheduled-jobs workflow sends to /api/jobs/<name>, or null while it is not set (the job
+   * routes then refuse every call). Not declared in cloudflare.config.ts until it is set in Cloudflare.
+   */
+  jobsSecret: () => process.env.JOBS_SECRET || null,
 };

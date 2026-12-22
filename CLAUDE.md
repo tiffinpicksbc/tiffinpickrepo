@@ -144,6 +144,17 @@ pnpm exec supabase migration new <name>
   milestone adds security-definer functions or validated server code for its changes.
   `platform_settings.change_cutoff_hours` (12) closes changes and skips before a window. Local seed has SAMPLE
   orders TP-SAMPLE1 (active) and TP-SAMPLE2 (awaiting the kitchen) for `sample-customer-1@example.invalid`.
+- Scheduled jobs (`20270101000000_scheduled_jobs`): `.github/workflows/scheduled-jobs.yml` calls
+  `POST https://tiffinpicks.ca/api/jobs/<name>` with `Authorization: Bearer <JOBS_SECRET>` (daily
+  `permit-reminders`, `health` every 6 hours, or by hand). The route answers 503 while `JOBS_SECRET` is unset, 401
+  for a wrong token (compared in constant time, `lib/jobs/auth.ts`), 404 for an unknown job. `JOBS_SECRET` is read
+  like the optional Stripe secrets and is **not** declared in `cloudflare.config.ts`, so the local Worker never
+  has it (E2E checks the 503; `route.test.ts` covers the rest). Jobs live in `src/server/jobs/run.ts` and record
+  each run in `job_runs` once per Vancouver day (`start_job_run()` / `finish_job_run()`, service role only;
+  admins read). `permit-reminders`: `queue_permit_reminders()` records reminders 30, 14 and 3 days before an
+  approved kitchen's checked permit expires (`permit_reminders`, once per kitchen, expiry and step) and returns
+  the unsent ones; emails go out once `src/server/email.ts` exists (TODO in `run.ts`). `health`:
+  `job_health_counts()`, counts only. Results never hold personal data.
 - Admin flow: `requireAdmin()` decides what to render. Reads go through RLS (`is_admin()`). Exports are
   logged in `audit_log`.
 
