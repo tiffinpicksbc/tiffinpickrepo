@@ -64,11 +64,20 @@ test("customers see their orders, meals and dispatch details, and nobody else's"
   await expect(meals.getByRole("listitem")).toHaveCount(5);
   await expect(meals.getByRole("listitem").first()).toContainText("Raj is on the way.");
   await expect(meals.getByRole("listitem").first()).toContainText("Out for delivery");
+  // The receipt prints when it scrolls into view: food, delivery, total paid; no tip or tax.
+  await page.getByRole("heading", { name: "Receipt" }).scrollIntoViewIfNeeded();
+  const receipt = page.getByRole("group", { name: "Receipt from SAMPLE Surrey Home Kitchen" });
+  await expect(page.getByRole("button", { name: "Tear off" })).toBeVisible();
+  await expect(receipt).toContainText(/Order TP-\w+5 meals/);
+  await expect(receipt).toContainText("SAMPLE Weekday lunch65.00");
+  await expect(receipt).toContainText("Delivery15.00");
+  await expect(receipt).toContainText("Total paid$80.00");
+  await expect(receipt).not.toContainText(/tip|tax/i);
   await expect(page.getByRole("link", { name: "604-555-0101" }).first()).toHaveAttribute(
     "href",
     "tel:+16045550101",
   );
-  await expect(page.getByText("Total paid")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Plan", exact: true })).toContainText("Total paid");
   await expectAccessible(page);
 
   // Another customer cannot open it.

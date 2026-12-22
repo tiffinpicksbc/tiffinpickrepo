@@ -1,0 +1,48 @@
+import { describe, expect, it } from "vitest";
+import { customerReceipt, kitchenReceipt, receiptDate } from "./receipts";
+
+const order = {
+  code: "TP-1A2B3C",
+  plan_name: "Weekly veg",
+  meals: 5,
+  subtotal_cents: 6000,
+  delivery_fee_cents: 1000,
+  tax_cents: 0,
+  total_cents: 7000,
+  refunded_cents: 0,
+  paid_at: "2026-12-22T22:05:00Z",
+  created_at: "2026-12-22T22:00:00Z",
+};
+
+describe("receipts", () => {
+  it("prints the customer's food, delivery and total, with no tip or tax", () => {
+    const r = customerReceipt({ ...order, kitchen_name: "Asha's Kitchen" });
+    expect(r.items).toEqual([
+      { label: "Weekly veg", cents: 6000 },
+      { label: "Delivery", cents: 1000 },
+    ]);
+    expect(r.total).toEqual({ label: "Total paid", cents: 7000 });
+    expect(r.after).toEqual([]);
+    expect(r.detail).toBe("5 meals");
+    expect(r.date).toBe(receiptDate("2026-12-22T22:05:00Z"));
+  });
+
+  it("shows refunds, and a tax line only when an order has tax", () => {
+    const r = customerReceipt({ ...order, kitchen_name: "K", refunded_cents: 1400, tax_cents: 350 });
+    expect(r.items.at(-1)).toEqual({ label: "Tax", cents: 350 });
+    expect(r.after).toEqual([{ label: "Refunded", cents: -1400 }]);
+  });
+
+  it("gives the kitchen its commission and what it earns", () => {
+    const r = kitchenReceipt({ ...order, customer_name: "Bilal", commission_cents: 900 }, "Asha's Kitchen");
+    expect(r.total).toEqual({ label: "Customer paid", cents: 7000 });
+    expect(r.after).toEqual([
+      { label: "Tiffin Picks commission", cents: -900 },
+      { label: "You earn", cents: 6100, strong: true },
+    ]);
+  });
+
+  it("dates in Vancouver time", () => {
+    expect(receiptDate("2026-12-23T03:30:00Z")).toContain("22");
+  });
+});

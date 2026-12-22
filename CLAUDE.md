@@ -201,6 +201,11 @@ pnpm exec supabase migration new <name>
   kitchen set for that date and their allergens together (`menuByDate()`, `dayAllergens()` in
   `lib/marketplace/orders.ts`, from the kitchen's public 14-day menu, `live_kitchen()`), next to `AllergenNotice` and
   the Skip button. Days without a menu show nothing extra.
+- Receipts (founder, 2026-12-22): `ReceiptPrinter` (`components/ui/receipt-printer.tsx`, framer-motion, the founder's
+  component in our green) prints a paper receipt on `/account/orders/<id>` (when it scrolls into view) and under each
+  order on `/kitchen/orders` ("Receipt"). Lines come from `lib/marketplace/receipts.ts`: customer = plan food, delivery,
+  total paid, refunds; kitchen = the same plus our commission and what it earns. No tip (not part of the model) and a
+  tax line only if an order has tax. framer-motion is used only there; keep it off the budgeted pages.
 - Gifts and renewals (milestone 4, `20270106000000_gifts_and_renewals`): at checkout a customer can mark the
   order a gift (`is_gift`, `gift_from`, optional `gift_email` and `gift_message`); the delivery details are the
   recipient's and the order stays the buyer's. Once paid, the recipient gets one email (`sendGiftNotice`,
