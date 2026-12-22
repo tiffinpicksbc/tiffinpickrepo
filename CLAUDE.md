@@ -316,6 +316,8 @@ eta_to)` (Vancouver times; defaults to the delivery window), `mark_delivered(pho
   never imported into client code** and never prefixed `NEXT_PUBLIC_`.
 - Every table has RLS enabled with explicit policies per role (anon, customer, vendor, admin), and
   each policy has a test.
+- Index every foreign key (`supabase/tests/foreign-key-indexes.test.ts` fails otherwise); only columns kept for the
+  record, like `*_by`, are listed there as exceptions.
 - Grant table privileges explicitly in the migration that creates the table. The hosted project grants
   nothing by default, and local databases are set up the same way (`20261222010000_explicit_privileges`).
 - Money: integer cents plus a `currency` column (`CAD`). Timestamps: `timestamptz`, UTC.
