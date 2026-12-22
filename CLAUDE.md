@@ -277,7 +277,9 @@ pnpm exec supabase migration new <name>
 - Prep sheet and delivery list (`/kitchen/prep`, default tomorrow; `/kitchen/deliveries`, default today; Vancouver
   dates, `?date=`): meals per plan with the day's `vendor_menu_days` dishes, printable (`print:hidden` on the portal
   chrome); drop-offs of accepted orders grouped by city with a `tel:` link and a Google Maps search link (no API
-  key, no tracking). Dispatch, on the day or after only, for active orders: `dispatch_delivery(courier, eta_from,
+  key, no tracking). Meals for the same address (shared houses, roommates; matched ignoring case, spacing and
+  punctuation, units kept apart) sit together as one stop (`sameAddressStops()`); the summary counts stops. Prices
+  do not change for shared addresses (each kitchen sets its own delivery fee). Dispatch, on the day or after only, for active orders: `dispatch_delivery(courier, eta_from,
 eta_to)` (Vancouver times; defaults to the delivery window), `mark_delivered(photo_path)` and
   `mark_delivery_failed(reason)`; the last open meal completes the order. Drop-off photos: private bucket
   `delivery-photos` under `<vendor_id>/`, real image type checked on the server, read through 5-minute signed URLs;

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   addDays,
+  sameAddressStops,
   clockLabel,
   dayLoads,
   declineSchema,
@@ -120,5 +121,30 @@ describe("validation", () => {
     const backwards = dispatchSchema.safeParse({ ...ok, etaFrom: "13:30", etaTo: "13:00" });
     expect(backwards.error?.issues[0].path).toEqual(["etaTo"]);
     expect(dispatchSchema.safeParse({ ...ok, etaFrom: "25:00" }).success).toBe(false);
+  });
+});
+
+describe("sameAddressStops", () => {
+  const meal = (id: string, address: string, city = "surrey") => ({ id, address, city });
+
+  it("puts meals to the same address together, ignoring case, spacing and punctuation", () => {
+    const stops = sameAddressStops([
+      meal("a", "12 Main St., Unit 3"),
+      meal("b", "40 King George Blvd"),
+      meal("c", "12  main st unit 3"),
+      meal("d", "12 Main St, Unit 3", "delta"),
+    ]);
+    expect(stops.map((s) => [s.row.id, s.stop, s.ofStop, s.inStop])).toEqual([
+      ["a", 1, 1, 2],
+      ["c", 1, 2, 2],
+      ["b", 2, 1, 1],
+      ["d", 3, 1, 1],
+    ]);
+  });
+
+  it("keeps different units apart", () => {
+    expect(
+      sameAddressStops([meal("a", "12 Main St Unit 3"), meal("b", "12 Main St Unit 4")]).map((s) => s.stop),
+    ).toEqual([1, 2]);
   });
 });

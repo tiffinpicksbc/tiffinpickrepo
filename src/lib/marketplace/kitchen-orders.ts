@@ -133,3 +133,24 @@ export const deliveryIdSchema = z.object({ deliveryId: z.uuid() });
 /** Prep sheet and delivery list dates: a real YYYY-MM-DD, or the fallback. */
 export const pickDate = (input: unknown, fallback: string) =>
   typeof input === "string" && z.iso.date().safeParse(input).success ? input : fallback;
+
+/** An address reduced for matching: case, spacing and punctuation don't matter ("12 Main St." = "12 main st"). */
+export const addressKey = (address: string, city: string) =>
+  `${city}|${address.toLowerCase().replace(/[.,#]/g, " ").replace(/\s+/g, " ").trim()}`;
+
+/**
+ * Meals going to the same address (shared houses, roommates, offices) put next to each other, in the order the
+ * first of them appears, with their place in the stop: one drop-off instead of several trips.
+ */
+export function sameAddressStops<T extends { city: string; address: string }>(
+  rows: readonly T[],
+): { row: T; stop: number; ofStop: number; inStop: number }[] {
+  const stops = new Map<string, T[]>();
+  for (const row of rows) {
+    const key = addressKey(row.address, row.city);
+    stops.set(key, [...(stops.get(key) ?? []), row]);
+  }
+  return [...stops.values()].flatMap((meals, i) =>
+    meals.map((row, j) => ({ row, stop: i + 1, ofStop: j + 1, inStop: meals.length })),
+  );
+}
