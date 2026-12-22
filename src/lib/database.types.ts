@@ -582,6 +582,11 @@ isOneToOne: false
 "all_dish_diets":
 { Args: { "p_values": (string)[] }; Returns: boolean
                            },
+"answer_issue":
+{ Args: { "p_issue": string,"p_note": string,"p_refund_cents": number }; Returns: {
+              "payment_intent": string,"refund_cents": number
+            }[]
+                           },
 "approve_payout":
 { Args: { "p_payout": string }; Returns: {
               "amount_cents": number,"stripe_account_id": string
@@ -688,7 +693,7 @@ isOneToOne: false
                            },
 "kitchen_payable":
 { Args: { "p_vendor": string }; Returns: {
-              "balance_cents": number,"first_payout_on": string,"held_cents": number,"payable_cents": number,"reserve_cents": number,"reserve_until": string
+              "balance_cents": number,"first_payout_on": string,"held_cents": number,"open_issues": number,"payable_cents": number,"reserve_cents": number,"reserve_until": string
             }[]
                            },
 "kitchen_ratings":
@@ -796,11 +801,6 @@ isOneToOne: false
                            },
 "report_issue":
 { Args: { "p_delivery": string,"p_description": string,"p_kind": Database["public"]['Enums']["issue_kind"],"p_photo_path": string }; Returns: string
-                           },
-"resolve_issue":
-{ Args: { "p_issue": string,"p_kitchen_at_fault": boolean,"p_note": string,"p_refund_cents": number }; Returns: {
-              "kitchen_at_fault": boolean,"payment_intent": string,"refund_cents": number
-            }[]
                            },
 "resolve_reconciliation_finding":
 { Args: { "p_finding": string,"p_note": string }; Returns: undefined

@@ -98,13 +98,32 @@ describe("what a kitchen can be paid", () => {
       "update public.deliveries set status = 'failed' where order_id = $1 and status = 'scheduled'",
       [orderId],
     );
-    expect((await payable()).held_cents).toBe(2550);
+    // Each failed meal is a problem for the kitchen to answer: held, and no payout until it answers.
+    expect(await payable()).toMatchObject({ held_cents: 2550, payable_cents: 0, open_issues: 3 });
+    await db.query("update public.issues set status = 'rejected', resolved_at = now() where order_id = $1", [
+      orderId,
+    ]);
+    // Answered (here, no refund): the failed meals are settled and no longer held.
+    expect(await payable()).toMatchObject({ held_cents: 0, payable_cents: 3400, open_issues: 0 });
     await db.query(
       `insert into public.ledger_entries (vendor_id, order_id, kind, amount_cents, stripe_object_id)
        values ($1, null, 'transfer_reversal', -300, 'trr_1')`,
       [kitchenId],
     );
-    expect((await payable()).payable_cents).toBe(550);
+    expect((await payable()).payable_cents).toBe(3100);
+  });
+
+  it("pays nothing while a customer's problem report is unanswered", async () => {
+    const d = await one(
+      "select d.id, o.customer_id from public.deliveries d join public.orders o on o.id = d.order_id where d.order_id = $1 and d.status = 'delivered' limit 1",
+      [orderId],
+    );
+    await db.query(
+      `insert into public.issues (order_id, delivery_id, customer_id, vendor_id, kind, description)
+       values ($1, $2, $3, $4, 'quality', 'The dal was sour and cold.')`,
+      [orderId, d.id, d.customer_id, kitchenId],
+    );
+    expect(await payable()).toMatchObject({ payable_cents: 0, open_issues: 1 });
   });
 
   it("holds the reserve while the kitchen is new, and pays nothing before the first-payout date", async () => {

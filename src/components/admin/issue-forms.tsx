@@ -1,11 +1,11 @@
 "use client";
 
 import { useActionState } from "react";
-import { FormMessage, value } from "@/components/forms/form-parts";
+import { FormMessage } from "@/components/forms/form-parts";
 import { Button } from "@/components/ui/button";
-import { Field, Input, Select, Textarea } from "@/components/ui/field";
+import { Field, Input, Select } from "@/components/ui/field";
 import { initialFormState } from "@/server/actions/form-state";
-import { addAdjustment, resolveIssue } from "@/server/actions/issues";
+import { addAdjustment } from "@/server/actions/issues";
 
 function Done({ message }: { message?: string }) {
   return message ? (
@@ -13,69 +13,6 @@ function Done({ message }: { message?: string }) {
       {message}
     </p>
   ) : null;
-}
-
-export function ResolveIssueForm({ issueId, maxRefund }: { issueId: string; maxRefund: string }) {
-  const [state, action, pending] = useActionState(resolveIssue, initialFormState);
-  const e = state.errors ?? {};
-  if (state.status === "success") return <Done message={state.message} />;
-  return (
-    <form action={action} noValidate className="space-y-4">
-      <FormMessage state={state} />
-      <input type="hidden" name="issueId" value={issueId} />
-      <Field
-        id="resolve-refund"
-        label="Refund (CAD)"
-        hint={`0 for none. At most ${maxRefund}.`}
-        error={e.refund}
-      >
-        {(d) => (
-          <Input
-            id="resolve-refund"
-            name="refund"
-            inputMode="decimal"
-            defaultValue={value(state, "refund") ?? ""}
-            aria-invalid={!!e.refund}
-            aria-describedby={d}
-          />
-        )}
-      </Field>
-      <Field
-        id="resolve-fault"
-        label="Who is responsible?"
-        hint="Kitchen: the refund comes off its next payout. Tiffin Picks: we pay it (goodwill, or the customer is at fault although the kitchen delivered properly)."
-        error={e.fault}
-      >
-        {(d) => (
-          <Select
-            id="resolve-fault"
-            name="fault"
-            defaultValue={value(state, "fault") ?? ""}
-            aria-invalid={!!e.fault}
-            aria-describedby={d}
-          >
-            <option value="">Choose…</option>
-            <option value="kitchen">The kitchen</option>
-            <option value="platform">Tiffin Picks</option>
-          </Select>
-        )}
-      </Field>
-      <Field id="resolve-note" label="Note to the customer" optional error={e.note}>
-        {(d) => (
-          <Textarea
-            id="resolve-note"
-            name="note"
-            rows={3}
-            defaultValue={value(state, "note") ?? ""}
-            aria-describedby={d}
-          />
-        )}
-      </Field>
-      <Button type="submit" disabled={pending}>
-        {pending ? "Saving…" : "Decide"}
-      </Button>
-    </form>
-  );
 }
 
 export function AdjustmentForm({
