@@ -78,7 +78,16 @@ export function ResolveIssueForm({ issueId, maxRefund }: { issueId: string; maxR
   );
 }
 
-export function AdjustmentForm({ vendorId, orderId }: { vendorId: string; orderId?: string }) {
+export function AdjustmentForm({
+  vendorId,
+  orderId,
+  formKey,
+}: {
+  vendorId: string;
+  orderId?: string;
+  /** A fresh UUID per page view. */
+  formKey: string;
+}) {
   const [state, action, pending] = useActionState(addAdjustment, initialFormState);
   const e = state.errors ?? {};
   return (
@@ -86,13 +95,14 @@ export function AdjustmentForm({ vendorId, orderId }: { vendorId: string; orderI
       <FormMessage state={state} />
       {state.status === "success" && <Done message={state.message} />}
       <input type="hidden" name="vendorId" value={vendorId} />
+      <input type="hidden" name="key" value={formKey} />
       {orderId && <input type="hidden" name="orderId" value={orderId} />}
       <div className="grid gap-4 sm:grid-cols-2">
         <Field id="adj-direction" label="Type">
           {(d) => (
             <Select id="adj-direction" name="direction" defaultValue="deduct" aria-describedby={d}>
-              <option value="deduct">Deduct from next payout</option>
-              <option value="credit">Credit to next payout</option>
+              <option value="deduct">Take back from the kitchen</option>
+              <option value="credit">Pay to the kitchen</option>
             </Select>
           )}
         </Field>

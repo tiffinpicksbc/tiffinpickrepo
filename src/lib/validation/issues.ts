@@ -49,6 +49,8 @@ export const resolveIssueSchema = z.object({
 
 export const adjustmentSchema = z.object({
   vendorId: z.uuid(),
+  /** One-time key from the form, so a double submit moves money once. */
+  key: z.uuid(),
   direction: z.enum(["deduct", "credit"]),
   amount: z
     .string()

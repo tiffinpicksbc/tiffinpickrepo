@@ -141,31 +141,52 @@ describe("deciding", () => {
     expect((await one("select status from public.issues where id = $1", [id])).status).toBe("rejected");
   });
 
-  it("only admins decide issues and adjust payouts", async () => {
+  it("only admins decide issues", async () => {
     const { id } = await as(customerId, () => one(REPORT, [deliveryIds[0]]));
     for (const who of [customerId, ownerId]) {
-      expect(
-        await as(who, () => errorCode(db, "select * from public.resolve_issue($1, 100, true, '')", [id])),
-      ).toBe(INSUFFICIENT_PRIVILEGE);
-      expect(
-        await as(who, () =>
-          errorCode(db, "select public.record_adjustment($1, -500, 'Chargeback on TP-1', null)", [kitchenId]),
-        ),
-      ).toBe(INSUFFICIENT_PRIVILEGE);
+      expect(await as(who, () => errorCode(db, "select * from public.resolve_issue($1, 100, true, '')", [id]))).toBe(
+        INSUFFICIENT_PRIVILEGE,
+      );
     }
-    await as(adminId, () =>
-      db.query("select public.record_adjustment($1, -500, 'Chargeback on TP-1', $2)", [kitchenId, orderId]),
-    );
+  });
+});
+
+describe("kitchen money", () => {
+  const RECORD =
+    "select public.record_kitchen_money($1, $2, 'transfer_reversal', -500, 'trr_1', 'Chargeback on TP-1', $3)";
+
+  it("only the server records reversals and transfers, once per Stripe object, audited", async () => {
+    for (const who of [adminId, ownerId, customerId]) {
+      expect(await as(who, () => errorCode(db, RECORD, [kitchenId, orderId, adminId]))).toBe(INSUFFICIENT_PRIVILEGE);
+    }
+    await db.query("set local role service_role");
+    await db.query(RECORD, [kitchenId, orderId, adminId]);
+    await db.query(RECORD, [kitchenId, orderId, adminId]);
+    await db.query("reset role");
     expect(
-      await rows("select kind, amount_cents, note from public.ledger_entries where vendor_id = $1", [
-        kitchenId,
-      ]),
-    ).toEqual([{ kind: "adjustment", amount_cents: -500, note: "Chargeback on TP-1" }]);
-    expect(
-      await as(adminId, () =>
-        errorCode(db, "select public.record_adjustment($1, -500, 'no', null)", [kitchenId]),
-      ),
-    ).toBe(FAILED);
+      await rows("select kind, amount_cents, note from public.ledger_entries where vendor_id = $1", [kitchenId]),
+    ).toEqual([{ kind: "transfer_reversal", amount_cents: -500, note: "Chargeback on TP-1" }]);
+    expect(await rows("select action from public.audit_log where target_id = $1", [kitchenId])).toEqual([
+      { action: "ledger.transfer_reversal" },
+    ]);
+  });
+
+  it("refuses other kinds, positive reversals and missing reasons", async () => {
+    await db.query("set local role service_role");
+    for (const [kind, amount, note] of [
+      ["payout", -500, "Paid out to bank"],
+      ["transfer_reversal", 500, "Wrong sign here"],
+      ["adjustment", 500, "no"],
+    ]) {
+      expect(
+        await errorCode(db, "select public.record_kitchen_money($1, null, $2, $3, 'tr_x', $4, null)", [
+          kitchenId,
+          kind,
+          amount,
+          note,
+        ]),
+      ).toBe("22023");
+    }
   });
 });
 

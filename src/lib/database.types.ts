@@ -571,14 +571,14 @@ isOneToOne: false
               "business_name": string,"days_before": number,"owner_email": string,"permit_expires_on": string,"reminder_id": number,"vendor_id": string
             }[]
                            },
-"record_adjustment":
-{ Args: { "p_amount_cents": number,"p_note": string,"p_order": string,"p_vendor": string }; Returns: string
-                           },
 "record_dispute":
 { Args: { "p_amount": number,"p_dispute": string,"p_payment_intent": string }; Returns: boolean
                            },
 "record_issue_refund":
 { Args: { "p_issue": string,"p_refund": string }; Returns: undefined
+                           },
+"record_kitchen_money":
+{ Args: { "p_actor": string,"p_amount_cents": number,"p_kind": Database["public"]['Enums']["ledger_kind"],"p_note": string,"p_order": string,"p_stripe_object": string,"p_vendor": string }; Returns: undefined
                            },
 "record_refund":
 { Args: { "p_amount": number,"p_fee_amount": number,"p_fee_refund": string,"p_payment_intent": string,"p_refund": string,"p_refunded_total": number }; Returns: boolean

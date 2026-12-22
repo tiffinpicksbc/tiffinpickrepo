@@ -121,7 +121,7 @@ async function Issue({ params }: { params: Params }) {
           For a cost without a refund here, such as a chargeback or dispute fee the kitchen caused. It comes
           off (or is added to) the kitchen&apos;s next payout and is logged.
         </p>
-        <AdjustmentForm vendorId={issue.vendor_id} orderId={order?.id} />
+        <AdjustmentForm vendorId={issue.vendor_id} orderId={order?.id} formKey={crypto.randomUUID()} />
       </section>
     </div>
   );

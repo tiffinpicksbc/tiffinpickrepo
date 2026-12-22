@@ -49,7 +49,7 @@ test("a customer reports a problem with a delivered meal, with a photo, once", a
   expect(issue.photo_path).toMatch(new RegExp(`^${me.id}/.+\\.jpg$`));
 });
 
-test("an admin decides a reported problem and records a payout deduction", async ({ page }) => {
+test("an admin decides a reported problem; payout deductions need Stripe", async ({ page }) => {
   const [{ id: orderId }] = await sql(
     `insert into public.orders (customer_id, vendor_id, plan_id, status, plan_name, plan_kind, what_is_in_a_meal,
        meals, customer_name, delivery_phone, delivery_city, delivery_address, starts_on, subtotal_cents,
@@ -93,11 +93,8 @@ test("an admin decides a reported problem and records a payout deduction", async
   await page.getByLabel("Amount (CAD)").fill("15");
   await page.getByLabel("Reason (the kitchen sees it)").fill("Dispute fee on a late order");
   await page.getByRole("button", { name: "Record" }).click();
-  await expect(page.getByText("Deduction recorded.")).toBeVisible();
-  const [entry] = await sql(
-    `select amount_cents from public.ledger_entries where vendor_id = $1 and kind = 'adjustment'
-     and note = 'Dispute fee on a late order'`,
-    [delivery.vendor_id],
-  );
-  expect(entry.amount_cents).toBe(-1500);
+  // Money moves on Stripe first; the test site has no Stripe keys, so nothing is recorded.
+  await expect(page.getByText("Stripe is not set up on this site, so no money can move.")).toBeVisible();
+  const entries = await sql(`select 1 from public.ledger_entries where note = 'Dispute fee on a late order'`);
+  expect(entries).toHaveLength(0);
 });

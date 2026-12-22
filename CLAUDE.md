@@ -181,12 +181,17 @@ pnpm exec supabase migration new <name>
   meal that went out, up to 7 days later, once per meal (`report_issue()`; kind, description, optional photo checked
   by its bytes and stored in the private `issue-photos` bucket under `<customer id>/`). Customers, the kitchen and
   admins read issues; only functions write them. Admins decide at `/admin/issues/<id>` (`resolve_issue()`: refund at
-  most what is left on the order, and who is responsible). The server then refunds on Stripe (idempotency key
-  `issue-<id>`): **kitchen responsible** = `reverse_transfer` and commission kept, so it lands on the kitchen's
-  ledger and comes off its next payout; **Tiffin Picks responsible** (goodwill, or customer fraud when the kitchen
-  delivered properly) = no reverse transfer, metadata `borne_by=platform`, and the webhook leaves the kitchen's
-  ledger alone. Admins can also record a deduction or credit on the kitchen's next payout (`record_adjustment()`,
-  ledger kind `adjustment`, audited), e.g. for a chargeback or dispute fee the kitchen caused.
+  most what is left on the order, and who is responsible). The server then refunds on Stripe from the platform
+  (idempotency key `issue-<id>`, metadata `borne_by=platform`, so the webhook leaves the kitchen's ledger alone).
+  **Kitchen responsible:** an explicit transfer reversal takes the full amount back from the kitchen
+  (`src/server/stripe/kitchen-money.ts` `takeBack`, key `issue-reversal-<id>`). A refund's own `reverse_transfer`
+  is not used, because Stripe reverses only in proportion and leaves our commission share on us. **Tiffin Picks
+  responsible** (goodwill, or customer fraud when the kitchen delivered properly): the refund only. Admins can also
+  take money back from a kitchen or pay it (`takeBack` / `credit`: transfer reversals across its recent transfers,
+  or a transfer; the form carries a one-time key), e.g. for a chargeback or dispute fee the kitchen caused. Every
+  such movement is recorded by `record_kitchen_money()` (service role, once per Stripe object, audited), so **a
+  kitchen's ledger matches its Stripe balance** and the payout run pays only what is really there. `dispute` and
+  `dispute_fee` ledger entries are records only: the platform pays disputes until an admin takes the money back.
 - Scheduled jobs (`20270104000000_scheduled_jobs`): `.github/workflows/scheduled-jobs.yml` calls
   `POST https://tiffinpicks.ca/api/jobs/<name>` with `Authorization: Bearer <JOBS_SECRET>` (daily
   `permit-reminders`, `health` every 6 hours, or by hand). The route answers 503 while `JOBS_SECRET` is unset, 401

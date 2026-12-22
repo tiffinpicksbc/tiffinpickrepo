@@ -1,7 +1,8 @@
 -- Milestone 6: problems with a meal. A customer reports an issue on a meal that went out (with a photo if
 -- they want); admins decide. A refund is either the kitchen's responsibility (it comes back from the kitchen's
 -- transfer, so off its next payout) or Tiffin Picks' (goodwill, or customer fraud when the kitchen delivered
--- properly: founder's accountability rules). Admins can also record a deduction without a refund.
+-- properly: founder's accountability rules). Admins can also take money back from a kitchen, or credit it,
+-- without a refund (e.g. a chargeback or dispute fee the kitchen caused).
 
 create type public.issue_kind as enum ('missing', 'late', 'wrong_item', 'quality', 'allergen', 'other');
 create type public.issue_status as enum ('open', 'resolved', 'rejected');
@@ -154,33 +155,37 @@ begin
 end;
 $$;
 
--- Admin: a deduction from (negative) or credit to (positive) a kitchen's next payout, with a reason, e.g. a
--- chargeback the kitchen caused, or a chargeback that turned out not to be the kitchen's fault.
-create function public.record_adjustment(p_vendor uuid, p_amount_cents integer, p_note text, p_order uuid)
-returns uuid
+-- Server (service role), after checking the admin: money taken back from a kitchen (a transfer reversal,
+-- negative) or sent to it (a transfer, positive) on Stripe, recorded once per Stripe object and audited. Issue
+-- refunds the kitchen is responsible for and admin deductions and credits all go through here, so a kitchen's
+-- ledger always matches its Stripe balance and the payout run never pays out money that was taken back.
+create function public.record_kitchen_money(
+  p_vendor uuid, p_order uuid, p_kind public.ledger_kind, p_amount_cents integer, p_stripe_object text,
+  p_note text, p_actor uuid
+)
+returns void
 language plpgsql
 security definer
 set search_path = ''
 as $$
-declare
-  v_id uuid;
 begin
-  if not (select public.is_admin()) then
-    raise exception 'Admins only' using errcode = '42501';
+  if p_kind not in ('transfer_reversal', 'adjustment') then
+    raise exception 'Only transfer reversals and adjustments are recorded here' using errcode = '22023';
   end if;
-  if p_amount_cents = 0 or abs(p_amount_cents) > 1000000 then
-    raise exception 'Enter an amount.' using errcode = 'P0001';
+  if p_kind = 'transfer_reversal' and p_amount_cents >= 0 then
+    raise exception 'A transfer reversal takes money back' using errcode = '22023';
   end if;
-  if char_length(trim(coalesce(p_note, ''))) < 5 then
-    raise exception 'Say why, so the kitchen understands.' using errcode = 'P0001';
+  if p_stripe_object is null or p_amount_cents = 0 or char_length(trim(coalesce(p_note, ''))) < 5 then
+    raise exception 'Stripe object, amount and reason are required' using errcode = '22023';
   end if;
-  insert into public.ledger_entries (vendor_id, order_id, kind, amount_cents, note)
-  values (p_vendor, p_order, 'adjustment', p_amount_cents, trim(p_note))
-  returning id into v_id;
-  insert into public.audit_log (actor_id, action, target_table, target_id, metadata)
-  values ((select auth.uid()), 'ledger.adjustment', 'vendors', p_vendor::text,
-          jsonb_build_object('amount_cents', p_amount_cents, 'order_id', p_order));
-  return v_id;
+  insert into public.ledger_entries (vendor_id, order_id, kind, amount_cents, stripe_object_id, note)
+  values (p_vendor, p_order, p_kind, p_amount_cents, p_stripe_object, left(trim(p_note), 300))
+  on conflict (kind, stripe_object_id) do nothing;
+  if found then
+    insert into public.audit_log (actor_id, action, target_table, target_id, metadata)
+    values (p_actor, 'ledger.' || p_kind, 'vendors', p_vendor::text,
+            jsonb_build_object('amount_cents', p_amount_cents, 'order_id', p_order, 'stripe', p_stripe_object));
+  end if;
 end;
 $$;
 
@@ -196,9 +201,11 @@ $$;
 
 revoke execute on function public.report_issue(uuid, public.issue_kind, text, text) from public, anon;
 revoke execute on function public.resolve_issue(uuid, integer, boolean, text) from public, anon;
-revoke execute on function public.record_adjustment(uuid, integer, text, uuid) from public, anon;
+revoke execute on function public.record_kitchen_money(uuid, uuid, public.ledger_kind, integer, text, text, uuid)
+  from public, anon, authenticated;
 revoke execute on function public.record_issue_refund(uuid, text) from public, anon, authenticated;
 grant execute on function public.report_issue(uuid, public.issue_kind, text, text) to authenticated;
 grant execute on function public.resolve_issue(uuid, integer, boolean, text) to authenticated;
-grant execute on function public.record_adjustment(uuid, integer, text, uuid) to authenticated;
+grant execute on function public.record_kitchen_money(uuid, uuid, public.ledger_kind, integer, text, text, uuid)
+  to service_role;
 grant execute on function public.record_issue_refund(uuid, text) to service_role;
