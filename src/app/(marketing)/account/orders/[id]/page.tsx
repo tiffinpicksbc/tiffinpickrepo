@@ -16,7 +16,7 @@ import {
   orderStatusLabel,
   phoneLabel,
 } from "@/lib/marketplace/orders";
-import { cancelWindowLabel } from "@/lib/validation/catering";
+import { cancelWindowLabel, eventDateLabel } from "@/lib/validation/catering";
 import { ISSUE_STATUS_LABELS, issueKindLabel } from "@/lib/validation/issues";
 import { formatCents } from "@/lib/validation/menu";
 import { requireCustomer } from "@/server/account/auth";
@@ -51,6 +51,8 @@ const orderSchema = z.object({
   is_gift: z.boolean(),
   catering_request_id: z.string().nullable().optional(),
   cancel_cutoff_hours: z.number().nullable().optional(),
+  kitchen_leaving_on: z.string().nullable().optional(),
+  exit_refund_cents: z.number().optional(),
   gift_from: z.string().nullable(),
   gift_email: z.string().nullable(),
   gift_message: z.string().nullable(),
@@ -137,6 +139,17 @@ export default async function OrderPage({
         <span className="text-muted">Order {order.code}</span>
       </div>
       <p className="mt-1 font-semibold">{orderStatusLabel(order.status)}</p>
+      {order.kitchen_leaving_on && (
+        <p role="note" className="mt-3 rounded-xl border border-line bg-surface p-3 text-sm">
+          {order.kitchen_name} is leaving Tiffin Picks. Their last delivery day is{" "}
+          {eventDateLabel(order.kitchen_leaving_on)}.
+          {!!order.exit_refund_cents &&
+            ` Meals after that were cancelled and ${formatCents(order.exit_refund_cents)} refunded.`}{" "}
+          <Link href="/kitchens" className="font-semibold text-brand underline">
+            Find another kitchen
+          </Link>
+        </p>
+      )}
       {order.cancel_cutoff_hours &&
         ["awaiting_kitchen", "active"].includes(order.status) &&
         order.refund_if_cancelled === null && (

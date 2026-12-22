@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { healthAuthorityFor } from "@/lib/constants/health-authorities";
 import { VENDOR_AGREEMENT_SECTIONS, VENDOR_AGREEMENT_VERSION } from "@/lib/legal/vendor-agreement";
 import { describePayouts, describeProtections, formatBps } from "@/lib/marketplace/terms";
+import { eventDateLabel } from "@/lib/validation/catering";
 import { documentKindLabel, todayInVancouver } from "@/lib/validation/kitchen";
 import { removeKitchenDocument } from "@/server/actions/kitchen";
 import { signOutKitchen } from "@/server/actions/kitchen-auth";
@@ -128,6 +129,14 @@ async function Portal({ searchParams }: { searchParams: SearchParams }) {
     <div className="space-y-8">
       {header}
       <StatusBanner kitchen={kitchen} />
+      {kitchen.leaving_on && (
+        <p role="status" className="rounded-xl border border-line bg-surface p-4">
+          You&apos;re leaving Tiffin Picks. Your last delivery day is {eventDateLabel(kitchen.leaving_on)}.{" "}
+          <Link href="/kitchen/leave" className="font-semibold text-brand underline">
+            What happens now
+          </Link>
+        </p>
+      )}
 
       {terms && <YourTerms terms={terms} />}
 
@@ -369,6 +378,15 @@ async function Portal({ searchParams }: { searchParams: SearchParams }) {
           </p>
           <SubmitForReviewForm ready={docsDone && agreed} />
         </Step>
+      )}
+
+      {["approved", "suspended"].includes(kitchen.status) && !kitchen.leaving_on && (
+        <p className="text-sm text-muted">
+          Stopping for good?{" "}
+          <Link href="/kitchen/leave" className="font-semibold text-brand underline">
+            Leave Tiffin Picks
+          </Link>
+        </p>
       )}
     </div>
   );

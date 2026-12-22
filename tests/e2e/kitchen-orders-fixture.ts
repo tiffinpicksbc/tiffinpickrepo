@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
-import { signInWithLink, sql } from "./support";
+import { service, signInWithLink, sql } from "./support";
 
 // Test data for the kitchen orders tests: an approved kitchen owned by a freshly signed-in user, with paid
 // orders built like the SAMPLE seed orders (TP-SAMPLE2 waits for the kitchen; TP-SAMPLE1 is active).
@@ -41,12 +41,13 @@ export async function paidOrder(
     paymentIntent?: string;
   },
 ) {
-  const customerId = randomUUID();
-  await sql(
-    `insert into auth.users (id, aud, role, email, instance_id)
-     values ($1, 'authenticated', 'authenticated', $2, '00000000-0000-0000-0000-000000000000')`,
-    [customerId, `e2e-customer-${customerId}@example.invalid`],
-  );
+  // A real Auth user, so emails to the customer can look the address up.
+  const { data: created, error } = await service().auth.admin.createUser({
+    email: `e2e-customer-${randomUUID()}@example.invalid`,
+    email_confirm: true,
+  });
+  if (error) throw error;
+  const customerId = created.user.id;
   const days = opts.days ?? [1];
   // The order points at a hidden plan, so the kitchen's public page never shows it.
   const [order] = await sql(
