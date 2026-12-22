@@ -77,6 +77,11 @@ export function SiteFooter() {
               </Link>
             </li>
             <li>
+              <Link href="/account" className="hover:text-ink hover:underline">
+                My orders
+              </Link>
+            </li>
+            <li>
               <Link href="/tiffin" className="hover:text-ink hover:underline">
                 Cities we serve
               </Link>
