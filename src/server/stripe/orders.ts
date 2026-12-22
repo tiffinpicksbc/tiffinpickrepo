@@ -104,8 +104,16 @@ export async function handleChargeRefunded(charge: Stripe.Charge) {
 
   for await (const refund of stripe().refunds.list({ charge: charge.id, limit: 100 })) {
     if (refund.status === "failed" || refund.status === "canceled") continue;
+    // A refund Tiffin Picks pays itself (goodwill, or customer fraud when the kitchen delivered properly) is not
+    // taken back from the kitchen, so it is not on the kitchen's ledger; the order's refunded total still moves.
+    const borneByPlatform = refund.metadata?.borne_by === "platform";
     check(
-      await record({ refund: refund.id, amount: refund.amount, feeRefund: null, feeAmount: 0 }),
+      await record({
+        refund: borneByPlatform ? null : refund.id,
+        amount: refund.amount,
+        feeRefund: null,
+        feeAmount: 0,
+      }),
       "record_refund",
     );
   }
