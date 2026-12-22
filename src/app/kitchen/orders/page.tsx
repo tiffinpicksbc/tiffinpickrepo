@@ -32,24 +32,30 @@ async function Orders() {
   const { supabase, kitchen } = await requireMyKitchen();
   const today = todayInVancouver();
 
-  const [{ data: orderRows }, { data: deliveryRows }, { data: termsRows }, { data: dayRows }] =
-    await Promise.all([
-      supabase
-        .from("orders")
-        .select(
-          "id, code, status, plan_name, meals, starts_on, customer_name, delivery_city, delivery_address, delivery_notes, total_cents, commission_cents, refunded_cents, decline_reason, decline_refund_status, created_at",
-        )
-        .eq("vendor_id", kitchen.id)
-        .order("created_at", { ascending: false })
-        .limit(200),
-      supabase
-        .from("deliveries")
-        .select("order_id, deliver_on, status")
-        .eq("vendor_id", kitchen.id)
-        .order("deliver_on"),
-      supabase.rpc("vendor_terms", { p_vendor: kitchen.id }),
-      supabase.from("vendor_delivery_days").select("weekday").eq("vendor_id", kitchen.id),
-    ]);
+  const [
+    { data: orderRows },
+    { data: deliveryRows },
+    { data: termsRows },
+    { data: dayRows },
+    { data: waitingCount },
+  ] = await Promise.all([
+    supabase
+      .from("orders")
+      .select(
+        "id, code, status, plan_name, meals, starts_on, customer_name, delivery_city, delivery_address, delivery_notes, total_cents, commission_cents, refunded_cents, decline_reason, decline_refund_status, created_at",
+      )
+      .eq("vendor_id", kitchen.id)
+      .order("created_at", { ascending: false })
+      .limit(200),
+    supabase
+      .from("deliveries")
+      .select("order_id, deliver_on, status")
+      .eq("vendor_id", kitchen.id)
+      .order("deliver_on"),
+    supabase.rpc("vendor_terms", { p_vendor: kitchen.id }),
+    supabase.from("vendor_delivery_days").select("weekday").eq("vendor_id", kitchen.id),
+    supabase.rpc("kitchen_waitlist_count", { p_vendor: kitchen.id }),
+  ]);
   const orders = orderRows ?? [];
   const deliveries = deliveryRows ?? [];
   const terms = termsRows?.[0];
@@ -95,6 +101,16 @@ async function Orders() {
 
       <Panel id="capacity-heading" title="How full the coming days are">
         <Capacity loads={loads} />
+        {(waitingCount ?? 0) > 0 && (
+          <p className="mt-3 rounded-xl bg-brand-soft p-3 text-sm">
+            {waitingCount === 1 ? "1 customer is" : `${waitingCount} customers are`} waiting for a spot
+            because you were full. If you can cook more, raise your daily limit on the{" "}
+            <Link href="/kitchen/delivery" className="font-semibold text-brand underline">
+              delivery page
+            </Link>
+            ; we email them, oldest first, when a spot opens.
+          </p>
+        )}
       </Panel>
 
       <Panel id="new-heading" title={`New orders (${waiting.length})`}>

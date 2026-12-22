@@ -7,10 +7,19 @@ import { ReviewForm } from "@/components/account/review-form";
 import { cn } from "@/lib/cn";
 import { shortCityLabel } from "@/lib/constants/cities";
 import { clockLabel } from "@/lib/marketplace/listing";
-import { deliveryStatusLabel, etaLabel, orderStatusLabel, phoneLabel } from "@/lib/marketplace/orders";
+import { AllergenList, AllergenNotice } from "@/components/demo/allergens";
+import {
+  dayAllergens,
+  deliveryStatusLabel,
+  etaLabel,
+  menuByDate,
+  orderStatusLabel,
+  phoneLabel,
+} from "@/lib/marketplace/orders";
 import { ISSUE_STATUS_LABELS, issueKindLabel } from "@/lib/validation/issues";
 import { formatCents } from "@/lib/validation/menu";
 import { requireCustomer } from "@/server/account/auth";
+import { liveKitchen } from "@/server/kitchens";
 
 export const metadata: Metadata = { title: "Your order", robots: { index: false, follow: false } };
 
@@ -99,6 +108,13 @@ export default async function OrderPage({
     .eq("order_id", order.id)
     .eq("kitchen_closed", true);
   const closedDays = new Set((closed ?? []).map((c) => c.id));
+  // This week's menu: the kitchen's dishes for each upcoming meal day (its public menu, next 14 days).
+  const upcoming = order.deliveries.some((d) => d.status === "scheduled");
+  const kitchenPage = upcoming ? await liveKitchen(order.kitchen_slug) : null;
+  const menu = kitchenPage ? menuByDate(kitchenPage) : new Map<string, never[]>();
+  const hasMenu = order.deliveries.some(
+    (d) => d.status === "scheduled" && (menu.get(d.deliver_on)?.length ?? 0) > 0,
+  );
   const delivered = order.deliveries.some((d) => d.status === "delivered");
   const { data: review } = delivered
     ? await supabase
@@ -147,6 +163,13 @@ export default async function OrderPage({
         <h2 id="meals-heading" className="text-xl font-bold">
           Meals
         </h2>
+        {hasMenu && (
+          <p className="mt-2 text-sm text-muted">
+            The kitchen&apos;s menu is shown for the days it has set one. Don&apos;t fancy a day? Skip it, up
+            to 12 hours before, and it&apos;s added at the end of your plan.
+          </p>
+        )}
+        {hasMenu && <AllergenNotice className="mt-1" />}
         <ul className="mt-3 divide-y divide-line rounded-2xl border border-line">
           {order.deliveries.map((d) => {
             const eta = etaLabel(d.eta_from, d.eta_to);
@@ -157,6 +180,21 @@ export default async function OrderPage({
                   <p className="text-sm text-muted">
                     {clockLabel(d.window_start)}–{clockLabel(d.window_end)}
                   </p>
+                  {d.status === "scheduled" && (menu.get(d.deliver_on)?.length ?? 0) > 0 && (
+                    <div className="mt-1 text-sm">
+                      <p>
+                        <span className="font-semibold">On the menu: </span>
+                        {menu
+                          .get(d.deliver_on)!
+                          .map((dish) => dish.name)
+                          .join(", ")}
+                      </p>
+                      <AllergenList
+                        allergens={dayAllergens(menu.get(d.deliver_on)!)}
+                        className="text-muted"
+                      />
+                    </div>
+                  )}
                   {d.status === "out_for_delivery" && (
                     <p className="mt-1 text-sm">
                       {d.courier_name && <>{d.courier_name} is on the way. </>}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { orderStatusLabel, phoneLabel, safeAccountNext } from "./orders";
+import { dayAllergens, menuByDate, orderStatusLabel, phoneLabel, safeAccountNext } from "./orders";
 
 describe("orders", () => {
   it("only sends customers back to their own pages after signing in", () => {
@@ -21,5 +21,32 @@ describe("orders", () => {
   it("describes statuses and phone numbers in plain words", () => {
     expect(orderStatusLabel("awaiting_kitchen")).toBe("Waiting for the kitchen to confirm");
     expect(phoneLabel("+16045550199")).toBe("604-555-0199");
+  });
+});
+
+describe("menuByDate and dayAllergens", () => {
+  const kitchen = {
+    dishes: [
+      { id: "d1", name: "Dal makhani", contains: ["milk"], may_contain: [] },
+      { id: "d2", name: "Roti", contains: ["wheat"], may_contain: ["sesame", "milk"] },
+    ],
+    menu: [
+      { date: "2027-01-04", dishes: ["d1", "d2"] },
+      { date: "2027-01-05", dishes: ["d2", "gone"] },
+    ],
+  };
+
+  it("lists each date's dishes by name, skipping dishes that are no longer listed", () => {
+    const menu = menuByDate(kitchen);
+    expect(menu.get("2027-01-04")?.map((d) => d.name)).toEqual(["Dal makhani", "Roti"]);
+    expect(menu.get("2027-01-05")?.map((d) => d.name)).toEqual(["Roti"]);
+    expect(menu.get("2027-01-06")).toBeUndefined();
+  });
+
+  it("combines a day's allergens without listing one as both", () => {
+    expect(dayAllergens(menuByDate(kitchen).get("2027-01-04")!)).toEqual({
+      contains: ["milk", "wheat"],
+      mayContain: ["sesame"],
+    });
   });
 });

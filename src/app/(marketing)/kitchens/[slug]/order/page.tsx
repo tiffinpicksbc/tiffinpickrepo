@@ -2,9 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
+import { JoinKitchenWaitlist } from "@/components/account/kitchen-waitlist-form";
 import { OrderForm } from "@/components/account/order-form";
+import { Button } from "@/components/ui/button";
 import { formatCents } from "@/lib/validation/menu";
 import { requireCustomer } from "@/server/account/auth";
+import { leaveKitchenWaitlist } from "@/server/actions/kitchen-waitlist";
 import { liveKitchen, openCities } from "@/server/kitchens";
 
 export const metadata: Metadata = { title: "Order", robots: { index: false, follow: false } };
@@ -53,6 +56,21 @@ export default async function OrderPage({
   const preview = previewSchema.safeParse(data);
   if (!preview.success) notFound();
   const p = preview.data;
+  const path = `/kitchens/${slug}/order?plan=${plan.id}`;
+  const { data: waiting } = p.can_schedule
+    ? { data: null }
+    : await supabase
+        .from("kitchen_waitlist")
+        .select("id, vendor_id")
+        .eq("customer_id", user.id)
+        .is("notified_at", null)
+        .is("left_at", null)
+        .in(
+          "plan_id",
+          kitchen.plans.map((k) => k.id),
+        )
+        .limit(1)
+        .maybeSingle();
   const meals = `${plan.meals} ${plan.meals === 1 ? "meal" : "meals"}`;
 
   return (
@@ -85,9 +103,31 @@ export default async function OrderPage({
               totalLabel={formatCents(p.total_cents)}
             />
           ) : (
-            <p role="status" className="rounded-xl border border-line p-4">
-              {kitchen.business_name} is full for the coming weeks. Please try another plan or kitchen.
-            </p>
+            <div role="status" className="rounded-xl border border-line p-4">
+              <p>{kitchen.business_name} is full for the coming weeks.</p>
+              {waiting ? (
+                <>
+                  <p className="mt-2 text-sm text-muted">
+                    You&apos;re on the waitlist. We&apos;ll email you once when a spot opens.
+                  </p>
+                  <form action={leaveKitchenWaitlist} className="mt-3">
+                    <input type="hidden" name="vendorId" value={waiting.vendor_id} />
+                    <input type="hidden" name="path" value={path} />
+                    <Button type="submit" variant="secondary">
+                      Leave the waitlist
+                    </Button>
+                  </form>
+                </>
+              ) : (
+                <>
+                  <p className="mt-2 text-sm text-muted">
+                    Join the waitlist and we&apos;ll email you once when a spot opens. Or try another plan or
+                    kitchen.
+                  </p>
+                  <JoinKitchenWaitlist planId={plan.id} path={path} />
+                </>
+              )}
+            </div>
           )}
         </section>
         <aside aria-labelledby="summary-heading" className="lg:sticky lg:top-24 lg:self-start">

@@ -169,6 +169,10 @@ pnpm exec supabase migration new <name>
   yet on its way, at the order's price per meal (`cancel_refund_cents()`, founder decision); the server action
   then refunds on Stripe with `reverse_transfer` and `refund_application_fee` (idempotency key
   `cancel-<order id>`), stores `cancel_refund_id`, and offers "Retry refund" if Stripe failed.
+- This week's menu (founder, 2026-12-22): `/account/orders/<id>` shows, under each scheduled meal, the dishes the
+  kitchen set for that date and their allergens together (`menuByDate()`, `dayAllergens()` in
+  `lib/marketplace/orders.ts`, from the kitchen's public 14-day menu, `live_kitchen()`), next to `AllergenNotice` and
+  the Skip button. Days without a menu show nothing extra.
 - Gifts and renewals (milestone 4, `20270106000000_gifts_and_renewals`): at checkout a customer can mark the
   order a gift (`is_gift`, `gift_from`, optional `gift_email` and `gift_message`); the delivery details are the
   recipient's and the order stays the buyer's. Once paid, the recipient gets one email (`sendGiftNotice`,
@@ -245,6 +249,13 @@ pnpm exec supabase migration new <name>
   approved kitchen's checked permit expires (`permit_reminders`, once per kitchen, expiry and step) and returns
   the unsent ones; `run.ts` emails each through `sendEmail` and sets `emailed_at`. `health`:
   `job_health_counts()`, counts only. Results never hold personal data.
+- Capacity waitlist (`20270114000000_kitchen_waitlist`): when checkout can't schedule a plan (the kitchen is full),
+  the order page offers "Join the waitlist" (`join_kitchen_waitlist(plan)`: signed in, not the owner, refused while
+  the plan fits, one open place per kitchen, at most 10) and "Leave the waitlist" (`leave_kitchen_waitlist()`).
+  Customers read their own places; no one writes the table directly. Kitchens see only a count on
+  `/kitchen/orders` (`kitchen_waitlist_count()`). The daily `waitlist-openings` job (`waitlist_openings()`, server
+  only) emails waiting customers once the plan fits again, oldest first, at most 5 per kitchen a day, once per
+  place (key `kitchen-waitlist/<id>`, sets `notified_at`); then first come, first served.
 - City switches (`20270105000000_city_switches`): ordering opens one city at a time. `service_cities` has one row
   per service city (kept in step with `CITIES` by a database test), all closed to start; admins switch them at
   `/admin/cities` through `set_city_orders_open()` (audited; no one writes the table directly). Anyone can call
