@@ -8,6 +8,7 @@ import { email } from "@/lib/validation/fields";
 import type { FormState } from "@/server/actions/form-state";
 import { allowRequest } from "@/server/rate-limit";
 import { createSessionClient } from "@/server/supabase/session";
+import { logError } from "@/lib/log";
 
 /** Emails a sign-in link to a customer, creating their account on first use. */
 export async function sendCustomerMagicLink(_prev: FormState, form: FormData): Promise<FormState> {
@@ -28,7 +29,7 @@ export async function sendCustomerMagicLink(_prev: FormState, form: FormData): P
     },
   });
   if (error) {
-    console.error("account magic link failed", error.message);
+    logError("account magic link failed", { message: error.message });
     return { status: "error", message: "We could not send the email. Please try again in a few minutes." };
   }
   return { status: "success" };

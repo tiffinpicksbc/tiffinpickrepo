@@ -11,6 +11,7 @@ import {
   handleDisputeCreated,
 } from "@/server/stripe/orders";
 import { createServiceClient } from "@/server/supabase/service";
+import { logError } from "@/lib/log";
 
 type Verified =
   | {
@@ -130,7 +131,7 @@ export async function handleStripeWebhook(request: Request) {
     await handle(verified);
   } catch (error) {
     // A 500 makes Stripe retry with backoff; the event stays unprocessed until then.
-    console.error("stripe webhook handler failed", type, error instanceof Error ? error.message : error);
+    logError("stripe webhook handler failed", { type, eventId: id, error });
     return new Response("Handler failed", { status: 500 });
   }
   await db.from("stripe_events").update({ processed_at: new Date().toISOString() }).eq("id", id);
