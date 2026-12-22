@@ -9,6 +9,7 @@ import { allowRequest } from "@/server/rate-limit";
 import { stripe, stripeReady } from "@/server/stripe/client";
 import { createServiceClient } from "@/server/supabase/service";
 import { createSessionClient } from "@/server/supabase/session";
+import { logError } from "@/lib/log";
 
 const FIELDS = [
   "planId",
@@ -73,7 +74,8 @@ export async function placeOrder(_prev: FormState, form: FormData): Promise<Form
     // P0001 messages are written for customers; anything else is ours.
     const message =
       error?.code === "P0001" ? error.message : "We could not start your order. Please try again.";
-    if (error?.code !== "P0001") console.error("place_order failed", error?.code, error?.message);
+    if (error?.code !== "P0001")
+      logError("place_order failed", { code: error?.code, message: error?.message });
     return { status: "error", message, values: raw };
   }
 
@@ -90,13 +92,7 @@ export async function placeOrder(_prev: FormState, form: FormData): Promise<Form
     await service.from("orders").update({ stripe_checkout_session_id: session.id }).eq("id", orderId);
     url = session.url;
   } catch (e) {
-    console.error(
-      JSON.stringify({
-        event: "checkout_failed",
-        order_id: orderId,
-        error: e instanceof Error ? e.message : "?",
-      }),
-    );
+    logError("checkout session failed", { orderId, error: e });
   }
   if (!url) {
     await service.rpc("cancel_unpaid_order", { p_order: orderId });

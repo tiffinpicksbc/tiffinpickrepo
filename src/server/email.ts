@@ -1,5 +1,6 @@
 import "server-only";
 import { serverEnv } from "@/server/env";
+import { logError } from "@/lib/log";
 
 // The site's own emails (sign-in links come from Supabase Auth instead). Sent through Resend from
 // hello@tiffinpicks.ca. Without RESEND_API_KEY nothing is sent and a line is logged, without the address, so
@@ -49,17 +50,13 @@ export async function sendEmail(email: Email): Promise<EmailResult> {
       signal: AbortSignal.timeout(10_000),
     });
     if (!response.ok) {
-      console.error(
-        JSON.stringify({ event: "email_failed", status: response.status, key: email.idempotencyKey }),
-      );
+      logError("email failed", { status: response.status, key: email.idempotencyKey });
       return { sent: false, reason: "failed" };
     }
     const { id } = (await response.json()) as { id: string };
     return { sent: true, id };
   } catch (error) {
-    console.error(
-      JSON.stringify({ event: "email_failed", error: (error as Error).name, key: email.idempotencyKey }),
-    );
+    logError("email failed", { error, key: email.idempotencyKey });
     return { sent: false, reason: "failed" };
   }
 }

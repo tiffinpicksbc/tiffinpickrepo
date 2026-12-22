@@ -7,6 +7,7 @@ import { email } from "@/lib/validation/fields";
 import type { FormState } from "@/server/actions/form-state";
 import { allowRequest } from "@/server/rate-limit";
 import { createSessionClient } from "@/server/supabase/session";
+import { logError } from "@/lib/log";
 
 /** Emails a sign-in link to a kitchen owner, creating their account on first use. */
 export async function sendKitchenMagicLink(_prev: FormState, form: FormData): Promise<FormState> {
@@ -23,7 +24,7 @@ export async function sendKitchenMagicLink(_prev: FormState, form: FormData): Pr
     options: { shouldCreateUser: true, emailRedirectTo: `${site.url}/auth/confirm?next=/kitchen` },
   });
   if (error) {
-    console.error("kitchen magic link failed", error.message);
+    logError("kitchen magic link failed", { code: error.code, status: error.status });
     return { status: "error", message: "We could not send the email. Please try again in a few minutes." };
   }
   return { status: "success" };

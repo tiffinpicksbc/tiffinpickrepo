@@ -7,6 +7,7 @@ import {
   syncConnectedAccount,
 } from "@/server/stripe/connect";
 import { stripe } from "@/server/stripe/client";
+import { logError } from "@/lib/log";
 
 const json = (body: unknown, status = 200) =>
   Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
@@ -35,7 +36,7 @@ export async function onboardingSession(request: Request) {
     const accountId = await ensureConnectedAccount(session.kitchen!, session.user.email);
     return json({ clientSecret: await createOnboardingSession(accountId) });
   } catch (error) {
-    console.error("onboarding session failed", error instanceof Error ? error.message : error);
+    logError("stripe onboarding session failed", { vendorId: session.kitchen!.id, error });
     return json({ error: "We couldn't reach Stripe. Please try again in a few minutes." }, 502);
   }
 }
@@ -48,7 +49,7 @@ export async function syncPayoutStatus(request: Request) {
   try {
     return json(await syncConnectedAccount(session.kitchen.stripe_account_id));
   } catch (error) {
-    console.error("payout status sync failed", error instanceof Error ? error.message : error);
+    logError("stripe payout status sync failed", { vendorId: session.kitchen.id, error });
     return json({ error: "We couldn't reach Stripe." }, 502);
   }
 }
@@ -62,7 +63,7 @@ export async function expressDashboard() {
     const link = await stripe().accounts.createLoginLink(session.kitchen.stripe_account_id);
     return go(link.url);
   } catch (error) {
-    console.error("express dashboard link failed", error instanceof Error ? error.message : error);
+    logError("stripe express dashboard link failed", { vendorId: session.kitchen.id, error });
     return go("/kitchen?payouts=error#payouts");
   }
 }

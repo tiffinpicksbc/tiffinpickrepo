@@ -11,6 +11,7 @@ import {
 } from "@/lib/validation/kitchen";
 import type { FormState } from "@/server/actions/form-state";
 import { kitchenOrNull } from "@/server/kitchen/auth";
+import { logError } from "@/lib/log";
 
 const SIGNED_OUT: FormState = { status: "error", message: "Your session has ended. Please sign in again." };
 const FAILED: FormState = { status: "error", message: "Something went wrong. Please try again." };
@@ -33,7 +34,7 @@ export async function saveKitchenDetails(_prev: FormState, form: FormData): Prom
       p_phone: d.phone,
     });
     if (error) {
-      console.error("create kitchen failed", error.code, error.message);
+      logError("create kitchen failed", { code: error.code, message: error.message });
       return error.code === "42501"
         ? { status: "error", message: "Admin accounts cannot own a kitchen. Sign in with another email." }
         : FAILED;
@@ -87,7 +88,7 @@ export async function uploadKitchenDocument(_prev: FormState, form: FormData): P
     .from(BUCKET)
     .upload(path, bytes, { contentType: type.mime, upsert: false });
   if (upload.error) {
-    console.error("document upload failed", upload.error.message);
+    logError("document upload failed", { vendorId: kitchen.id, message: upload.error.message });
     return FAILED;
   }
   const { error } = await supabase.from("vendor_documents").insert({

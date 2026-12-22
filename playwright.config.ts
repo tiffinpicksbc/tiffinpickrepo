@@ -18,6 +18,8 @@ export default defineConfig({
   projects: [
     { name: "mobile", use: { ...devices["Pixel 7"] } },
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },
+    // Web vitals budgets on a throttled phone (tests/performance). Retries would hide a slow page, so none.
+    { name: "performance", testDir: "tests/performance", retries: 0, use: { ...devices["Pixel 7"] } },
   ],
   webServer: {
     command: "pnpm build && pnpm start",

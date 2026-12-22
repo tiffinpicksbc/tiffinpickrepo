@@ -10,6 +10,7 @@ import { sendEmail } from "@/server/email";
 import { stripe, stripeReady } from "@/server/stripe/client";
 import { createServiceClient } from "@/server/supabase/service";
 import { createSessionClient } from "@/server/supabase/session";
+import { logError } from "@/lib/log";
 
 // Customers change their own orders. The database functions check ownership, status and the 12-hour cutoff,
 // and their P0001 messages are written for customers.
@@ -20,7 +21,7 @@ const failed = (message: string): FormState => ({ status: "error", message });
 function fromError(error: { code?: string; message: string } | null, what: string): FormState | null {
   if (!error) return null;
   if (error.code === "P0001") return failed(error.message);
-  if (error.code !== "P0002") console.error(JSON.stringify({ event: `${what}_failed`, code: error.code }));
+  if (error.code !== "P0002") logError(`order ${what} failed`, { code: error.code });
   return failed("Something went wrong. Please try again.");
 }
 
@@ -110,13 +111,7 @@ export async function cancelOrder(_prev: FormState, form: FormData): Promise<For
         .update({ cancel_refund_id: refund.id })
         .eq("id", orderId.data);
     } catch (e) {
-      console.error(
-        JSON.stringify({
-          event: "cancel_refund_failed",
-          order_id: orderId.data,
-          error: e instanceof Error ? e.message : "?",
-        }),
-      );
+      logError("cancel refund failed", { orderId: orderId.data, error: e });
       return failed(
         "Your order is cancelled, but the refund did not go through yet. Please press Retry refund.",
       );
