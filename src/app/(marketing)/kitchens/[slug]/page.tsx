@@ -14,6 +14,7 @@ import { labelFor } from "@/lib/constants/options";
 import { clockLabel, weekdaysLabel, windowLabel, type KitchenPage } from "@/lib/marketplace/listing";
 import { formatCents, ISO_WEEKDAYS, PLAN_KINDS } from "@/lib/validation/menu";
 import { liveKitchen } from "@/server/kitchens";
+import { stripeReady } from "@/server/stripe/client";
 
 type Params = Promise<{ slug: string }>;
 
@@ -59,6 +60,8 @@ export default async function LiveKitchenPage({ params }: { params: Params }) {
   const kitchen = await load((await params).slug);
   if (!kitchen) notFound();
   const lowest = Math.min(...kitchen.plans.map((p) => Math.round(p.price_cents / p.meals)));
+  // Ordering opens on a deployment once Stripe (sandbox) is set up there; until then the waitlist stays.
+  const ordering = stripeReady();
   const dishById = new Map(kitchen.dishes.map((d) => [d.id, d]));
   const upcoming = kitchen.menu.slice(0, 7);
   const facts = [
@@ -136,6 +139,15 @@ export default async function LiveKitchenPage({ params }: { params: Params }) {
                     {formatCents(Math.round(p.price_cents / p.meals))} per meal
                   </p>
                   <p className="mt-2 text-sm">{p.what_is_in_a_meal}</p>
+                  {ordering && (
+                    <ButtonLink
+                      href={`/kitchens/${kitchen.slug}/order?plan=${p.id}`}
+                      className="mt-3 w-full"
+                      aria-label={`Order ${p.name}`}
+                    >
+                      Order
+                    </ButtonLink>
+                  )}
                 </li>
               ))}
             </ul>
@@ -210,13 +222,28 @@ export default async function LiveKitchenPage({ params }: { params: Params }) {
 
         <aside className="lg:sticky lg:top-24 lg:self-start">
           <div className="rounded-2xl border border-line p-5 shadow-sm">
-            <h2 className="text-lg font-bold">Online ordering opens soon</h2>
-            <p className="mt-1 text-sm text-muted">
-              Join the waitlist and we&apos;ll email you when you can order from {kitchen.business_name}.
-            </p>
-            <ButtonLink href="/#join" className="mt-4 w-full">
-              Join the waitlist
-            </ButtonLink>
+            {ordering ? (
+              <>
+                <h2 className="text-lg font-bold">Order from {kitchen.business_name}</h2>
+                <p className="mt-1 text-sm text-muted">
+                  Pick a plan, pay securely, and the kitchen confirms your order. If it can&apos;t, you get a
+                  full refund.
+                </p>
+                <ButtonLink href="#plans" className="mt-4 w-full">
+                  Choose a plan
+                </ButtonLink>
+              </>
+            ) : (
+              <>
+                <h2 className="text-lg font-bold">Online ordering opens soon</h2>
+                <p className="mt-1 text-sm text-muted">
+                  Join the waitlist and we&apos;ll email you when you can order from {kitchen.business_name}.
+                </p>
+                <ButtonLink href="/#join" className="mt-4 w-full">
+                  Join the waitlist
+                </ButtonLink>
+              </>
+            )}
             <div className="mt-4 flex items-center justify-between gap-3 border-t border-line pt-4">
               <span className="text-sm text-muted">Weigh it up against others</span>
               <CompareToggle scope="live" slug={kitchen.slug} name={kitchen.business_name} />

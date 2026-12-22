@@ -150,6 +150,18 @@ pnpm exec supabase migration new <name>
   name, address and phone). Emails the site sends itself go through `src/server/email.ts` (`sendEmail`, Resend,
   from hello@tiffinpicks.ca, an idempotency key per email); without `RESEND_API_KEY` they are skipped and logged
   without addresses.
+- Checkout (milestone 4): kitchen pages show "Order" per plan once Stripe is set up on the deployment
+  (`stripeReady()`), leading to `/kitchens/<slug>/order?plan=<id>` (sign-in required). `checkout_preview()` shows
+  the price and first meal days. `placeOrder` (server action) calls `place_order()`, which prices the order in the
+  database (plan price, the kitchen's delivery fee per meal, commission on the food only at the rate in force)
+  and schedules each meal on delivery days that are open, past the change cutoff, under the daily capacity and,
+  for new kitchens, the daily order limit (`schedule_meals()`, `meals_booked()`); unpaid checkouts hold their
+  slots for `platform_settings.checkout_hold_minutes` (35). Then a Stripe Checkout Session
+  (`lib/stripe/checkout.ts`: destination charge, commission as `application_fee_amount`, metadata `order_id`,
+  expires after 31 minutes, idempotency key `checkout-<order id>`). The webhook (`server/stripe/orders.ts`)
+  marks it paid (`mark_order_paid()`: awaiting the kitchen, charge and commission in the ledger, confirmation
+  email once), cancels expired checkouts (`cancel_unpaid_order()`), and records refunds, commission refunds and
+  chargebacks (`record_refund()`, `record_dispute()`), each Stripe object once.
 - Admin flow: `requireAdmin()` decides what to render. Reads go through RLS (`is_admin()`). Exports are
   logged in `audit_log`.
 
