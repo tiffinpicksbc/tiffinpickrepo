@@ -169,6 +169,10 @@ pnpm exec supabase migration new <name>
   yet on its way, at the order's price per meal (`cancel_refund_cents()`, founder decision); the server action
   then refunds on Stripe with `reverse_transfer` and `refund_application_fee` (idempotency key
   `cancel-<order id>`), stores `cancel_refund_id`, and offers "Retry refund" if Stripe failed.
+- This week's menu (founder, 2026-12-22): `/account/orders/<id>` shows, under each scheduled meal, the dishes the
+  kitchen set for that date and their allergens together (`menuByDate()`, `dayAllergens()` in
+  `lib/marketplace/orders.ts`, from the kitchen's public 14-day menu, `live_kitchen()`), next to `AllergenNotice` and
+  the Skip button. Days without a menu show nothing extra.
 - Gifts and renewals (milestone 4, `20270106000000_gifts_and_renewals`): at checkout a customer can mark the
   order a gift (`is_gift`, `gift_from`, optional `gift_email` and `gift_message`); the delivery details are the
   recipient's and the order stays the buyer's. Once paid, the recipient gets one email (`sendGiftNotice`,
