@@ -192,6 +192,12 @@ pnpm exec supabase migration new <name>
   such movement is recorded by `record_kitchen_money()` (service role, once per Stripe object, audited), so **a
   kitchen's ledger matches its Stripe balance** and the payout run pays only what is really there. `dispute` and
   `dispute_fee` ledger entries are records only: the platform pays disputes until an admin takes the money back.
+- Reviews (milestone 6, `20270109000000_reviews`): once a meal of an order was delivered, the customer rates it
+  on `/account/orders/<id>` (taste, portion, on time, 1 to 5, optional comment; one review per order, saving again
+  updates it; `review_my_order()`). Reviews are public without names, only "a customer in <city>" and the month:
+  `kitchen_reviews(slug)` on the kitchen page and `kitchen_ratings()` (averages) on browse cards, both listed
+  kitchens and visible reviews only, callable by anon. Kitchens read their own reviews; admins hide one with a
+  reason, or show it again, on `/admin/kitchens/<id>` (`set_review_hidden()`, audited).
 - Scheduled jobs (`20270104000000_scheduled_jobs`): `.github/workflows/scheduled-jobs.yml` calls
   `POST https://tiffinpicks.ca/api/jobs/<name>` with `Authorization: Bearer <JOBS_SECRET>` (daily
   `permit-reminders`, `health` every 6 hours, or by hand). The route answers 503 while `JOBS_SECRET` is unset, 401

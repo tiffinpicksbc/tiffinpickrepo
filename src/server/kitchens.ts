@@ -50,3 +50,32 @@ export async function openCities(): Promise<string[]> {
   }
   return data;
 }
+
+export type KitchenReview = {
+  taste: number;
+  portion: number;
+  on_time: number;
+  comment: string | null;
+  city: string;
+  created_at: string;
+};
+
+/** A listed kitchen's visible reviews, newest first (no customer names). A failed lookup shows none. */
+export async function kitchenReviews(slug: string): Promise<KitchenReview[]> {
+  const { data, error } = await publicClient().rpc("kitchen_reviews", { p_slug: slug });
+  if (error) {
+    logError("kitchen_reviews failed", { code: error.code });
+    return [];
+  }
+  return data;
+}
+
+/** Review counts and averages of listed kitchens, by slug. A failed lookup shows no ratings. */
+export async function kitchenRatings(): Promise<Map<string, { overall: number; reviews: number }>> {
+  const { data, error } = await publicClient().rpc("kitchen_ratings");
+  if (error) {
+    logError("kitchen_ratings failed", { code: error.code });
+    return new Map();
+  }
+  return new Map(data.map((r) => [r.slug, { overall: Number(r.overall), reviews: r.reviews }]));
+}
