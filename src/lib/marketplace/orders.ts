@@ -46,3 +46,32 @@ export function etaLabel(from: string | null, to: string | null): string | null 
   if (!from) return null;
   return to ? `Expected ${time(from)}–${time(to)}` : `Expected around ${time(from)}`;
 }
+
+export type MenuDish = { name: string; contains: string[]; mayContain: string[] };
+
+/**
+ * The kitchen's dishes for each date it has set a menu (its public menu covers the next 14 days), so a customer
+ * sees what is cooked on each of their meal days and can skip one they don't want.
+ */
+export function menuByDate(kitchen: {
+  dishes: { id: string; name: string; contains: string[]; may_contain: string[] }[];
+  menu: { date: string; dishes: string[] }[];
+}): Map<string, MenuDish[]> {
+  const byId = new Map(kitchen.dishes.map((d) => [d.id, d]));
+  return new Map(
+    kitchen.menu.map((day) => [
+      day.date,
+      day.dishes.flatMap((id) => {
+        const d = byId.get(id);
+        return d ? [{ name: d.name, contains: d.contains, mayContain: d.may_contain }] : [];
+      }),
+    ]),
+  );
+}
+
+/** What a day's dishes contain and may contain, together; "may contain" leaves out what is already contained. */
+export function dayAllergens(dishes: MenuDish[]): { contains: string[]; mayContain: string[] } {
+  const contains = [...new Set(dishes.flatMap((d) => d.contains))];
+  const mayContain = [...new Set(dishes.flatMap((d) => d.mayContain))].filter((a) => !contains.includes(a));
+  return { contains, mayContain };
+}
