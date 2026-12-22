@@ -8,6 +8,7 @@ import { shortCityLabel } from "@/lib/constants/cities";
 import { clockLabel } from "@/lib/marketplace/listing";
 import { deliveryStatusLabel, etaLabel, orderStatusLabel, phoneLabel } from "@/lib/marketplace/orders";
 import { formatCents } from "@/lib/validation/menu";
+import { ReviewForm } from "@/components/account/review-form";
 import { requireCustomer } from "@/server/account/auth";
 
 export const metadata: Metadata = { title: "Your order", robots: { index: false, follow: false } };
@@ -85,6 +86,14 @@ export default async function OrderPage({
   const parsed = orderSchema.safeParse(data);
   if (!parsed.success) notFound();
   const order = parsed.data;
+  const delivered = order.deliveries.some((d) => d.status === "delivered");
+  const { data: review } = delivered
+    ? await supabase
+        .from("reviews")
+        .select("taste, portion, on_time, comment")
+        .eq("order_id", order.id)
+        .maybeSingle()
+    : { data: null };
 
   return (
     <div className="mx-auto max-w-3xl px-4 pt-8 pb-16">
@@ -162,6 +171,32 @@ export default async function OrderPage({
           })}
         </ul>
       </section>
+
+      {delivered && (
+        <section aria-labelledby="review-heading" className="mt-8 rounded-2xl border border-line p-4 sm:p-5">
+          <h2 id="review-heading" className="text-xl font-bold">
+            {review ? "Your review" : "Rate this kitchen"}
+          </h2>
+          <p className="mt-1 text-sm text-muted">
+            From 1 (poor) to 5 (great). It helps other customers choose.
+          </p>
+          <div className="mt-4">
+            <ReviewForm
+              orderId={order.id}
+              existing={
+                review
+                  ? {
+                      taste: review.taste,
+                      portion: review.portion,
+                      onTime: review.on_time,
+                      comment: review.comment ?? "",
+                    }
+                  : null
+              }
+            />
+          </div>
+        </section>
+      )}
 
       {(order.refund_if_cancelled !== null || order.refund_pending) && (
         <section aria-labelledby="changes-heading" className="mt-8 rounded-2xl border border-line p-4 sm:p-5">

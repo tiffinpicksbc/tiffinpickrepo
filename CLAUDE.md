@@ -177,6 +177,12 @@ pnpm exec supabase migration new <name>
   it can still be ordered. `place_order()` also refuses cities where ordering is not open (`city_orders_open()`);
   the order form offers open cities only, and kitchen pages show Order buttons only when one of their cities is
   open.
+- Reviews (milestone 6, `20270109000000_reviews`): once a meal of an order was delivered, the customer rates it
+  on `/account/orders/<id>` (taste, portion, on time, 1 to 5, optional comment; one review per order, saving again
+  updates it; `review_my_order()`). Reviews are public without names, only "a customer in <city>" and the month:
+  `kitchen_reviews(slug)` on the kitchen page and `kitchen_ratings()` (averages) on browse cards, both listed
+  kitchens and visible reviews only, callable by anon. Kitchens read their own reviews; admins hide one with a
+  reason, or show it again, on `/admin/kitchens/<id>` (`set_review_hidden()`, audited).
 - Scheduled jobs (`20270104000000_scheduled_jobs`): `.github/workflows/scheduled-jobs.yml` calls
   `POST https://tiffinpicks.ca/api/jobs/<name>` with `Authorization: Bearer <JOBS_SECRET>` (daily
   `permit-reminders`, `health` every 6 hours, or by hand). The route answers 503 while `JOBS_SECRET` is unset, 401

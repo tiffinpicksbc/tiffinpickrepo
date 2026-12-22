@@ -20,7 +20,7 @@ import {
   type LiveKitchen,
 } from "@/lib/marketplace/listing";
 import { ISO_WEEKDAYS } from "@/lib/validation/menu";
-import { liveKitchens, openCities } from "@/server/kitchens";
+import { kitchenRatings, liveKitchens, openCities } from "@/server/kitchens";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -55,7 +55,12 @@ export default async function KitchensPage({ searchParams }: { searchParams: Sea
 }
 
 async function Results({ searchParams }: { searchParams: SearchParams }) {
-  const [params, all, open] = await Promise.all([searchParams, liveKitchens(), openCities()]);
+  const [params, all, open, ratings] = await Promise.all([
+    searchParams,
+    liveKitchens(),
+    openCities(),
+    kitchenRatings(),
+  ]);
   if (all.length === 0) return <NoKitchensYet />;
 
   const city = pick(params.city, (v) => cityValues.has(v));
@@ -244,7 +249,11 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
           <ul className="mt-5 grid gap-x-6 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
             {kitchens.map((k) => (
               <li key={k.slug} className="flex">
-                <LiveKitchenCard kitchen={k} opensSoon={cardOpensSoon(k.cities, open, city || undefined)} />
+                <LiveKitchenCard
+                  kitchen={k}
+                  rating={ratings.get(k.slug)}
+                  opensSoon={cardOpensSoon(k.cities, open, city || undefined)}
+                />
               </li>
             ))}
           </ul>

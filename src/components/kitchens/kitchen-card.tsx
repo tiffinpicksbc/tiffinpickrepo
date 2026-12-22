@@ -34,9 +34,12 @@ export const dietLabels = (diets: readonly string[]) =>
 export function LiveKitchenCard({
   kitchen,
   opensSoon = false,
+  rating,
   className,
 }: {
   kitchen: LiveKitchen;
+  /** Average of taste, portion and on time, and how many reviews (none yet: not shown). */
+  rating?: { overall: number; reviews: number };
   /** Ordering is not open yet in any city this kitchen delivers to. */
   opensSoon?: boolean;
   className?: string;
@@ -74,6 +77,12 @@ export function LiveKitchenCard({
         </p>
       </div>
       <p className="mt-0.5 text-sm text-muted">
+        {rating && (
+          <>
+            <span className="font-semibold text-ink">{rating.overall.toFixed(1)}</span>/5 ({rating.reviews}{" "}
+            {rating.reviews === 1 ? "review" : "reviews"}) ·{" "}
+          </>
+        )}
         {shortCityLabel(kitchen.base_city)} · {weekdaysLabel(kitchen.weekdays)}
       </p>
       <p className="mt-0.5 text-sm text-muted">

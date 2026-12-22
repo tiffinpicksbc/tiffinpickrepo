@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AdminKitchenReviews } from "@/components/admin/kitchen-reviews-admin";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -154,6 +155,8 @@ async function Review({ params }: { params: Params }) {
         </p>
         <KitchenDecisionForm vendorId={k.id} />
       </section>
+
+      <AdminKitchenReviews supabase={supabase} vendorId={k.id} />
     </div>
   );
 }

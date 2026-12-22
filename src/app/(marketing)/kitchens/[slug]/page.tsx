@@ -20,7 +20,8 @@ import {
   type KitchenPage,
 } from "@/lib/marketplace/listing";
 import { formatCents, ISO_WEEKDAYS, PLAN_KINDS } from "@/lib/validation/menu";
-import { liveKitchen, openCities } from "@/server/kitchens";
+import { KitchenReviews } from "@/components/kitchens/kitchen-reviews";
+import { kitchenReviews, liveKitchen, openCities } from "@/server/kitchens";
 import { stripeReady } from "@/server/stripe/client";
 
 type Params = Promise<{ slug: string }>;
@@ -64,7 +65,8 @@ function kitchenAllergens(k: KitchenPage) {
 }
 
 export default async function LiveKitchenPage({ params }: { params: Params }) {
-  const [kitchen, open] = await Promise.all([load((await params).slug), openCities()]);
+  const slug = (await params).slug;
+  const [kitchen, open, reviews] = await Promise.all([load(slug), openCities(), kitchenReviews(slug)]);
   if (!kitchen) notFound();
   const soon = citiesOpeningSoon(kitchen.cities, open);
   const lowest = Math.min(...kitchen.plans.map((p) => Math.round(p.price_cents / p.meals)));
@@ -235,6 +237,8 @@ export default async function LiveKitchenPage({ params }: { params: Params }) {
               ))}
             </ul>
           </section>
+
+          <KitchenReviews reviews={reviews} />
         </div>
 
         <aside className="lg:sticky lg:top-24 lg:self-start">

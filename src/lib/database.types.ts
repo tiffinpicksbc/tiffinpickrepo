@@ -231,6 +231,32 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"reviews": {
+                  Row: {
+                    "city": string,"comment": string | null,"created_at": string,"customer_id": string,"hidden_at": string | null,"hidden_reason": string | null,"id": string,"on_time": number,"order_id": string,"portion": number,"taste": number,"updated_at": string,"vendor_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "city": string,"comment"?: string | null,"created_at"?: string,"customer_id": string,"hidden_at"?: string | null,"hidden_reason"?: string | null,"id"?: string,"on_time": number,"order_id": string,"portion": number,"taste": number,"updated_at"?: string,"vendor_id": string
+                  }
+                  Update: {
+                    "city"?: string,"comment"?: string | null,"created_at"?: string,"customer_id"?: string,"hidden_at"?: string | null,"hidden_reason"?: string | null,"id"?: string,"on_time"?: number,"order_id"?: string,"portion"?: number,"taste"?: number,"updated_at"?: string,"vendor_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "reviews_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: true
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reviews_vendor_id_fkey"
+      columns: ["vendor_id"]
+isOneToOne: false
+      referencedRelation: "vendors"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"service_cities": {
                   Row: {
                     "city": string,"opened_at": string | null,"orders_open": boolean,"updated_at": string,"updated_by": string | null
@@ -492,6 +518,16 @@ isOneToOne: false
 "job_health_counts":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"kitchen_ratings":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "on_time": number,"overall": number,"portion": number,"reviews": number,"slug": string,"taste": number
+            }[]
+                           },
+"kitchen_reviews":
+{ Args: { "p_slug": string }; Returns: {
+              "city": string,"comment": string,"created_at": string,"on_time": number,"portion": number,"taste": number
+            }[]
+                           },
 "live_kitchen":
 { Args: { "p_slug": string }; Returns: Json
                            },
@@ -556,6 +592,9 @@ isOneToOne: false
 "review_kitchen":
 { Args: { "p_decision": Database["public"]['Enums']["vendor_status"],"p_note": string,"p_vendor": string }; Returns: undefined
                            },
+"review_my_order":
+{ Args: { "p_comment": string,"p_on_time": number,"p_order": string,"p_portion": number,"p_taste": number }; Returns: string
+                           },
 "schedule_meals":
 { Args: { "p_from": string,"p_meals": number,"p_order"?: string,"p_vendor": string }; Returns: {
               "deliver_on": string,"window_end": string,"window_start": string
@@ -563,6 +602,9 @@ isOneToOne: false
                            },
 "set_city_orders_open":
 { Args: { "p_city": string,"p_open": boolean }; Returns: boolean
+                           },
+"set_review_hidden":
+{ Args: { "p_hidden": boolean,"p_reason": string,"p_review": string }; Returns: undefined
                            },
 "skip_my_meal":
 { Args: { "p_delivery": string }; Returns: string
