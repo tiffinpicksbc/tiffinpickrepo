@@ -53,6 +53,8 @@ type Props = {
   maxDate: string;
   /** A catering booking is one event: it can be cancelled but not paused. */
   catering?: boolean;
+  /** When changes close, e.g. "12 hours". */
+  cutoff: string;
 };
 
 /** Pause, resume and cancel, as the order's status allows. */
@@ -64,6 +66,7 @@ export function OrderActions({
   today,
   maxDate,
   catering = false,
+  cutoff,
 }: Props) {
   const [pauseState, pause, pausing] = useActionState(pauseOrder, initialFormState);
   const [resumeState, resume, resuming] = useActionState(resumeOrder, initialFormState);
@@ -94,7 +97,7 @@ export function OrderActions({
           <input type="hidden" name="orderId" value={orderId} />
           <FormMessage state={pauseState} />
           <p className="text-sm text-muted">
-            Going away? Pause and your remaining meals wait for you. Meals within the next 12 hours still
+            Going away? Pause and your remaining meals wait for you. Meals within the next {cutoff} still
             come.
           </p>
           <Button type="submit" variant="secondary" disabled={pausing}>

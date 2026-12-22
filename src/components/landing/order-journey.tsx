@@ -16,7 +16,7 @@ const STEPS = [
   },
   {
     title: "Your meals are scheduled",
-    body: "Each meal gets its day and delivery window. Skip or pause up to 12 hours before.",
+    body: "Each meal gets its day and delivery window. Skip or pause ahead of time.",
     icon: "calendar",
   },
   {

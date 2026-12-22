@@ -142,3 +142,15 @@ test("customers can sign in with the code from the email instead of the link", a
   await expect(page.getByRole("heading", { level: 1, name: "My orders" })).toBeVisible();
   await expectAccessible(page);
 });
+
+test("the change cut-off customers see is the one admins set", async ({ page }) => {
+  const me = await signInWithLink(page, { next: "/account" });
+  const orderId = await giveOrder(me.id, "TP-SAMPLE1");
+  try {
+    await sql("update public.platform_settings set change_cutoff_hours = 13 where id");
+    await page.goto(`/account/orders/${orderId}`);
+    await expect(page.getByText("Changes close 13 hours before a delivery.")).toBeVisible();
+  } finally {
+    await sql("update public.platform_settings set change_cutoff_hours = 12 where id");
+  }
+});

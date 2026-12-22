@@ -860,6 +860,11 @@ isOneToOne: false
 "order_cancellable":
 { Args: { "o": Omit<Database["public"]['Tables']["orders"]['Row'], Database["public"]['Tables']["orders"]['ComputedFields']> }; Returns: boolean
                            },
+"order_rules":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "catering_min_days_ahead": number,"change_cutoff_hours": number,"default_catering_cancel_hours": number,"leaving_notice_days": number
+            }[]
+                           },
 "owns_vendor":
 { Args: { "p_vendor": string }; Returns: boolean
                            },

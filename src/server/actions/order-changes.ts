@@ -1,5 +1,8 @@
 "use server";
 
+import { hoursLabel } from "@/lib/marketplace/orders";
+import { orderRules } from "@/server/kitchens";
+
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -51,7 +54,11 @@ export async function pauseOrder(_prev: FormState, form: FormData): Promise<Form
   const bad = fromError(error, "pause");
   if (bad) return bad;
   refresh(orderId.data);
-  return { status: "success", message: "Paused. Meals inside the next 12 hours still come." };
+  const rules = await orderRules();
+  return {
+    status: "success",
+    message: `Paused. Meals inside the next ${hoursLabel(rules.change_cutoff_hours)} still come.`,
+  };
 }
 
 export async function resumeOrder(_prev: FormState, form: FormData): Promise<FormState> {

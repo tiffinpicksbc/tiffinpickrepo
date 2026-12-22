@@ -5,7 +5,7 @@ import { FormMessage, value } from "@/components/forms/form-parts";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { PAYOUT_FREQUENCIES, WEEKDAYS } from "@/lib/marketplace/terms";
-import { updateKitchenTerms, updatePlatformTerms } from "@/server/actions/admin-terms";
+import { updateKitchenTerms, updateOrderRules, updatePlatformTerms } from "@/server/actions/admin-terms";
 import { initialFormState, type FormState } from "@/server/actions/form-state";
 
 function Saved({ state }: { state: FormState }) {
@@ -284,6 +284,69 @@ export function KitchenTermsForm({
         </Button>
         <Saved state={state} />
       </div>
+    </form>
+  );
+}
+
+type OrderRules = {
+  changeCutoffHours: string;
+  cateringMinDaysAhead: string;
+  cateringCancelHours: string;
+  leavingNoticeDays: string;
+};
+
+const RULE_FIELDS: { name: keyof OrderRules; label: string; hint: string }[] = [
+  {
+    name: "changeCutoffHours",
+    label: "Changes close (hours before a delivery)",
+    hint: "Customers can skip, pause or cancel a meal until this many hours before its window. 1 to 72.",
+  },
+  {
+    name: "cateringMinDaysAhead",
+    label: "Catering notice (days ahead)",
+    hint: "The earliest event date a customer can ask catering for. 1 to 30.",
+  },
+  {
+    name: "cateringCancelHours",
+    label: "Catering free cancellation, default (hours)",
+    hint: "For kitchens that haven't set their own. Kitchens can still pick 12 hours to 14 days. 12 to 336.",
+  },
+  {
+    name: "leavingNoticeDays",
+    label: "Notice a kitchen gives before leaving (days)",
+    hint: "Its last delivery day must be at least this far away. 0 to 60.",
+  },
+];
+
+/** The order rules every customer and kitchen sees. */
+export function OrderRulesForm({ current }: { current: OrderRules }) {
+  const [state, action, pending] = useActionState(updateOrderRules, initialFormState);
+  const e = state.errors ?? {};
+  return (
+    <form action={action} noValidate className="space-y-4">
+      <FormMessage state={state} />
+      <div className="grid gap-4 sm:grid-cols-2">
+        {RULE_FIELDS.map((f) => (
+          <Field key={f.name} id={`rule-${f.name}`} label={f.label} hint={f.hint} error={e[f.name]}>
+            {(d) => (
+              <Input
+                id={`rule-${f.name}`}
+                name={f.name}
+                inputMode="numeric"
+                required
+                className="w-32"
+                defaultValue={value(state, f.name) ?? current[f.name]}
+                aria-invalid={!!e[f.name]}
+                aria-describedby={d}
+              />
+            )}
+          </Field>
+        ))}
+      </div>
+      <Button type="submit" disabled={pending}>
+        {pending ? "Saving…" : "Save order rules"}
+      </Button>
+      <Saved state={state} />
     </form>
   );
 }
