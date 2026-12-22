@@ -101,6 +101,10 @@ pnpm exec supabase migration new <name>
   start), per-kitchen overrides on `vendors` (null = default). `vendor_terms(id)` returns the terms in force.
   Rates are basis points (`src/lib/marketplace/terms.ts`). A trigger keeps status and terms admin-only even
   if kitchens later get update rights on their own row. Orders must copy the rate at checkout.
+  Order rules (`20270129000000_order_rules`, same page): `change_cutoff_hours`, `catering_min_days_ahead`,
+  `default_catering_cancel_hours`, `leaving_notice_days`, changed by admins (`updateOrderRules`, audited). Pages show
+  them through `order_rules()` (anyone can call; `orderRules()` in `src/server/kitchens.ts`, `hoursLabel()`); never
+  hard-code these numbers in copy.
 - Kitchen portal (`/kitchen`, magic-link sign-in at `/kitchen/login`, accounts created on first use): create the
   kitchen (`create_my_kitchen()` makes the account a vendor), upload the health permit and FOODSAFE certificate
   (server action checks the real file type, then stores it in the private `vendor-documents` bucket under

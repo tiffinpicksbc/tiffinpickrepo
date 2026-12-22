@@ -77,7 +77,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 href="/admin/terms"
                 className="block border-b-2 border-transparent py-3 whitespace-nowrap hover:border-ink"
               >
-                Commission and payouts
+                Terms and rules
               </Link>
             </li>
             <li>

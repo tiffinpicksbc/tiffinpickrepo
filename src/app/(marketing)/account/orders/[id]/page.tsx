@@ -12,6 +12,7 @@ import {
   dayAllergens,
   deliveryStatusLabel,
   etaLabel,
+  hoursLabel,
   menuByDate,
   orderStatusLabel,
   phoneLabel,
@@ -20,7 +21,7 @@ import { cancelWindowLabel, eventDateLabel } from "@/lib/validation/catering";
 import { ISSUE_STATUS_LABELS, issueKindLabel } from "@/lib/validation/issues";
 import { formatCents } from "@/lib/validation/menu";
 import { requireCustomer } from "@/server/account/auth";
-import { liveKitchen } from "@/server/kitchens";
+import { liveKitchen, orderRules } from "@/server/kitchens";
 
 export const metadata: Metadata = { title: "Your order", robots: { index: false, follow: false } };
 
@@ -115,7 +116,11 @@ export default async function OrderPage({
   const closedDays = new Set((closed ?? []).map((c) => c.id));
   // This week's menu: the kitchen's dishes for each upcoming meal day (its public menu, next 14 days).
   const upcoming = order.deliveries.some((d) => d.status === "scheduled");
-  const kitchenPage = upcoming ? await liveKitchen(order.kitchen_slug) : null;
+  const [kitchenPage, rules] = await Promise.all([
+    upcoming ? liveKitchen(order.kitchen_slug) : null,
+    orderRules(),
+  ]);
+  const cutoff = hoursLabel(rules.change_cutoff_hours);
   const menu = kitchenPage ? menuByDate(kitchenPage) : new Map<string, never[]>();
   const hasMenu = order.deliveries.some(
     (d) => d.status === "scheduled" && (menu.get(d.deliver_on)?.length ?? 0) > 0,
@@ -206,7 +211,7 @@ export default async function OrderPage({
         {hasMenu && (
           <p className="mt-2 text-sm text-muted">
             The kitchen&apos;s menu is shown for the days it has set one. Don&apos;t fancy a day? Skip it, up
-            to 12 hours before, and it&apos;s added at the end of your plan.
+            to {cutoff} before, and it&apos;s added at the end of your plan.
           </p>
         )}
         {hasMenu && <AllergenNotice className="mt-1" />}
@@ -319,7 +324,7 @@ export default async function OrderPage({
             Change your plan
           </h2>
           <p className="mt-1 text-sm text-muted">
-            Skip a meal above, pause or cancel. Changes close 12 hours before a delivery.
+            Skip a meal above, pause or cancel. Changes close {cutoff} before a delivery.
           </p>
           <div className="mt-4">
             <OrderActions
@@ -332,6 +337,7 @@ export default async function OrderPage({
               today={vancouverDate()}
               maxDate={vancouverDate(60)}
               catering={!!order.catering_request_id}
+              cutoff={cutoff}
             />
           </div>
         </section>

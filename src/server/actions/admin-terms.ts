@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { kitchenTermsSchema, platformTermsSchema } from "@/lib/marketplace/terms";
+import { kitchenTermsSchema, orderRulesSchema, platformTermsSchema } from "@/lib/marketplace/terms";
 import { fieldErrors, formDataToObject } from "@/lib/validation/waitlist";
 import { adminOrNull } from "@/server/admin/auth";
 import type { FormState } from "@/server/actions/form-state";
@@ -109,4 +109,43 @@ export async function updateKitchenTerms(_prev: FormState, form: FormData): Prom
   revalidatePath("/admin/terms");
   revalidatePath(`/admin/terms/${d.vendorId}`);
   return { status: "success", message: "Kitchen terms saved." };
+}
+
+/** Order rules: when changes close, catering notice and cancellation default, kitchens' notice to leave. */
+export async function updateOrderRules(_prev: FormState, form: FormData): Promise<FormState> {
+  const raw = formDataToObject(form) as Record<string, string>;
+  const parsed = orderRulesSchema.safeParse(raw);
+  if (!parsed.success) return { status: "error", errors: fieldErrors(parsed.error), values: raw };
+
+  const admin = await adminOrNull();
+  if (!admin) return NOT_ADMIN;
+  const { supabase, user } = admin;
+  const d = parsed.data;
+
+  const { data: before } = await supabase
+    .from("platform_settings")
+    .select(
+      "change_cutoff_hours, catering_min_days_ahead, default_catering_cancel_hours, leaving_notice_days",
+    )
+    .single();
+  const after = {
+    change_cutoff_hours: d.changeCutoffHours,
+    catering_min_days_ahead: d.cateringMinDaysAhead,
+    default_catering_cancel_hours: d.cateringCancelHours,
+    leaving_notice_days: d.leavingNoticeDays,
+  };
+  const { error } = await supabase
+    .from("platform_settings")
+    .update({ ...after, updated_at: new Date().toISOString(), updated_by: user.id })
+    .eq("id", true);
+  if (error) return SAVE_FAILED;
+
+  await supabase.from("audit_log").insert({
+    actor_id: user.id,
+    action: "update_order_rules",
+    target_table: "platform_settings",
+    metadata: { before, after },
+  });
+  revalidatePath("/admin/terms");
+  return { status: "success", message: "Order rules saved. They apply from now on." };
 }

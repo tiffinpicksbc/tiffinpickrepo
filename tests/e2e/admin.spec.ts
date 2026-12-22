@@ -79,8 +79,8 @@ test.describe("commission and payouts", () => {
     const kitchenId = await createKitchen(name);
     const adminId = await signInAs(page, "admin");
 
-    await page.getByRole("link", { name: "Commission and payouts" }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "Commission and payouts" })).toBeVisible();
+    await page.getByRole("link", { name: "Terms and rules" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Terms and rules" })).toBeVisible();
     await expect(page.getByLabel("Default commission (%)")).toHaveValue("15");
     await expectAccessible(page);
 
@@ -88,6 +88,14 @@ test.describe("commission and payouts", () => {
     await page.getByLabel("Default commission (%)").fill("60");
     await page.getByRole("button", { name: "Save defaults" }).click();
     await expect(page.getByText("Enter a percentage from 0 to 50")).toBeVisible();
+
+    // Order rules: out-of-range values are refused; saving keeps the same values (other tests depend on them).
+    await page.getByLabel("Changes close (hours before a delivery)").fill("100");
+    await page.getByRole("button", { name: "Save order rules" }).click();
+    await expect(page.getByText("Enter 1 to 72 hours.")).toBeVisible();
+    await page.getByLabel("Changes close (hours before a delivery)").fill("12");
+    await page.getByRole("button", { name: "Save order rules" }).click();
+    await expect(page.getByText("Order rules saved. They apply from now on.")).toBeVisible();
 
     await page.getByRole("link", { name: `Edit terms for ${name}` }).click();
     await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
@@ -105,7 +113,7 @@ test.describe("commission and payouts", () => {
     await expect(page.getByRole("status")).toHaveText("Kitchen terms saved.");
     await expectAccessible(page);
 
-    await page.getByRole("link", { name: "← Commission and payouts" }).click();
+    await page.getByRole("link", { name: "← Terms and rules" }).click();
     const row = page.getByRole("row").filter({ hasText: name });
     await expect(row).toContainText("12.5%");
     await expect(row).toContainText("Weekly on Friday");

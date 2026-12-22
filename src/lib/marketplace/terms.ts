@@ -94,6 +94,14 @@ export const platformTermsSchema = z.object({
   ),
 });
 
+/** Order rules on /admin/terms; ranges match the database checks on platform_settings. */
+export const orderRulesSchema = z.object({
+  changeCutoffHours: wholeNumber(1, 72, "Enter 1 to 72 hours."),
+  cateringMinDaysAhead: wholeNumber(1, 30, "Enter 1 to 30 days."),
+  cateringCancelHours: wholeNumber(12, 336, "Enter 12 to 336 hours (14 days)."),
+  leavingNoticeDays: wholeNumber(0, 60, "Enter 0 to 60 days."),
+});
+
 /** Per-kitchen terms. Blank or "default" fields fall back to the platform default (stored as null). */
 export const kitchenTermsSchema = z.object({
   vendorId: z.uuid(),
