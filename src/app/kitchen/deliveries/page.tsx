@@ -59,7 +59,10 @@ async function Deliveries({ searchParams }: { searchParams: SearchParams }) {
     .eq("deliver_on", date)
     .in("status", ["scheduled", "out_for_delivery", "delivered", "failed"])
     .in("orders.status", ["active", "completed"])
-    .order("window_start");
+    // A stable order: by window, then when the meal was booked, so stops never shuffle between page loads.
+    .order("window_start")
+    .order("created_at")
+    .order("id");
   const rows = (data ?? []).map((d) => ({
     ...d,
     city: d.orders.delivery_city,
