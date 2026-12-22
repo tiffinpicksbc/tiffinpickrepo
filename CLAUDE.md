@@ -180,7 +180,7 @@ eta_to)` (Vancouver times; defaults to the delivery window), `mark_delivered(pho
   `mark_delivery_failed(reason)`; the last open meal completes the order. Drop-off photos: private bucket
   `delivery-photos` under `<vendor_id>/`, real image type checked on the server, read through 5-minute signed URLs;
   the owner, admins and that order's customer can read an attached photo. Every change is audited in `audit_log`.
-  Emailing the customer on dispatch waits for the shared `server/email.ts`.
+  The customer is emailed (`server/kitchen/customer-emails.ts`, through `sendEmail`) when an order is declined and when a meal goes out.
 - Admin flow: `requireAdmin()` decides what to render. Reads go through RLS (`is_admin()`). Exports are
   logged in `audit_log`.
 

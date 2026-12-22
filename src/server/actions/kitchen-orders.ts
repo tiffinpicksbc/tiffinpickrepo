@@ -5,6 +5,7 @@ import { declineSchema, orderIdSchema } from "@/lib/marketplace/kitchen-orders";
 import { fieldErrors, formDataToObject } from "@/lib/validation/waitlist";
 import type { FormState } from "@/server/actions/form-state";
 import { kitchenOrNull } from "@/server/kitchen/auth";
+import { emailOrderDeclined } from "@/server/kitchen/customer-emails";
 import { refundDeclinedOrder } from "@/server/kitchen/decline-refund";
 
 // Accepting and declining orders. The status changes run as the signed-in owner through accept_order() and
@@ -60,7 +61,9 @@ export async function declineOrder(_prev: FormState, form: FormData): Promise<Fo
     p_reason: parsed.data.reason,
   });
   if (error) return refusal(error);
-  return done(REFUND_MESSAGES[await refundDeclinedOrder(parsed.data.orderId)]);
+  const outcome = await refundDeclinedOrder(parsed.data.orderId);
+  await emailOrderDeclined(parsed.data.orderId);
+  return done(REFUND_MESSAGES[outcome]);
 }
 
 /** Asks Stripe again for a declined order's refund that is still pending. */
