@@ -217,7 +217,15 @@ pnpm exec supabase migration new <name>
   `decline-<orderId>`, an already-refunded charge is recorded rather than refunded) and records it with
   `record_decline_refund()` (service role) → `requested`. A pending refund can be retried from the past orders list;
   the ledger entry comes from Stripe's `charge.refunded` webhook, never from here.
-  The migration also holds the dispatch functions and the `delivery-photos` bucket used by the delivery list.
+- Prep sheet and delivery list (`/kitchen/prep`, default tomorrow; `/kitchen/deliveries`, default today; Vancouver
+  dates, `?date=`): meals per plan with the day's `vendor_menu_days` dishes, printable (`print:hidden` on the portal
+  chrome); drop-offs of accepted orders grouped by city with a `tel:` link and a Google Maps search link (no API
+  key, no tracking). Dispatch, on the day or after only, for active orders: `dispatch_delivery(courier, eta_from,
+eta_to)` (Vancouver times; defaults to the delivery window), `mark_delivered(photo_path)` and
+  `mark_delivery_failed(reason)`; the last open meal completes the order. Drop-off photos: private bucket
+  `delivery-photos` under `<vendor_id>/`, real image type checked on the server, read through 5-minute signed URLs;
+  the owner, admins and that order's customer can read an attached photo. Every change is audited in `audit_log`.
+  The customer is emailed (`server/kitchen/customer-emails.ts`, through `sendEmail`) when an order is declined and when a meal goes out.
 - Admin flow: `requireAdmin()` decides what to render. Reads go through RLS (`is_admin()`). Exports are
   logged in `audit_log`.
 
