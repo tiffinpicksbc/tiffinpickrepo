@@ -232,6 +232,13 @@ pnpm exec supabase migration new <name>
   approved kitchen's checked permit expires (`permit_reminders`, once per kitchen, expiry and step) and returns
   the unsent ones; `run.ts` emails each through `sendEmail` and sets `emailed_at`. `health`:
   `job_health_counts()`, counts only. Results never hold personal data.
+- Capacity waitlist (`20270114000000_kitchen_waitlist`): when checkout can't schedule a plan (the kitchen is full),
+  the order page offers "Join the waitlist" (`join_kitchen_waitlist(plan)`: signed in, not the owner, refused while
+  the plan fits, one open place per kitchen, at most 10) and "Leave the waitlist" (`leave_kitchen_waitlist()`).
+  Customers read their own places; no one writes the table directly. Kitchens see only a count on
+  `/kitchen/orders` (`kitchen_waitlist_count()`). The daily `waitlist-openings` job (`waitlist_openings()`, server
+  only) emails waiting customers once the plan fits again, oldest first, at most 5 per kitchen a day, once per
+  place (key `kitchen-waitlist/<id>`, sets `notified_at`); then first come, first served.
 - City switches (`20270105000000_city_switches`): ordering opens one city at a time. `service_cities` has one row
   per service city (kept in step with `CITIES` by a database test), all closed to start; admins switch them at
   `/admin/cities` through `set_city_orders_open()` (audited; no one writes the table directly). Anyone can call

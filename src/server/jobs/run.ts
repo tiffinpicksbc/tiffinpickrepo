@@ -96,6 +96,38 @@ async function renewalReminders(db: Db): Promise<JobResult> {
   });
 }
 
+/**
+ * Emails customers waiting for a full kitchen once the plan they wanted fits again (oldest first, at most 5 per
+ * kitchen a day), once per waitlist place. Without RESEND_API_KEY nothing is sent or marked.
+ */
+async function waitlistOpenings(db: Db): Promise<JobResult> {
+  return onceToday(db, "waitlist-openings", async () => {
+    const { data, error } = await db.rpc("waitlist_openings");
+    if (error) throw new Error(`waitlist_openings failed: ${error.code}`);
+    let emailed = 0;
+    for (const w of data) {
+      const sent = await sendEmail({
+        to: w.customer_email,
+        subject: `${w.kitchen_name} has room again`,
+        idempotencyKey: `kitchen-waitlist/${w.waitlist_id}`,
+        text: [
+          `Good news: ${w.kitchen_name} has room for ${w.plan_name} again.`,
+          `Spots go first come, first served, so order soon: ${site.url}/kitchens/${w.kitchen_slug}/order?plan=${w.plan_id}`,
+          "You get this email once because you joined this kitchen's waitlist. You've now left it.",
+        ].join("\n\n"),
+      });
+      if (sent.sent) {
+        await db
+          .from("kitchen_waitlist")
+          .update({ notified_at: new Date().toISOString() })
+          .eq("id", w.waitlist_id);
+        emailed++;
+      }
+    }
+    return { due: data.length, emailed };
+  });
+}
+
 /** Drafts today's payouts for kitchens whose schedule is due; admins approve them at /admin/payouts. */
 async function payoutRun(db: Db): Promise<JobResult> {
   return onceToday(db, "payout-run", async () => {
@@ -120,6 +152,7 @@ const JOBS: Record<string, (db: Db) => Promise<JobResult>> = {
   "permit-reminders": permitReminders,
   "renewal-reminders": renewalReminders,
   "payout-run": payoutRun,
+  "waitlist-openings": waitlistOpenings,
   health,
 };
 
