@@ -28,6 +28,12 @@ export default defineConfig({
       // Scheduled jobs (/api/jobs/<name>). Set in Cloudflare by the founder on 2026-12-22; deploys keep only the
       // secrets declared here, so it must stay declared.
       JOBS_SECRET: bindings.secret(),
+      // Stripe sandbox (test mode only until the founder says otherwise). Set in Cloudflare by the founder on
+      // 2026-12-22. The publishable key is a Workers Builds build variable (NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY).
+      STRIPE_SECRET_KEY: bindings.secret(),
+      STRIPE_WEBHOOK_SECRET: bindings.secret(),
+      STRIPE_CONNECT_WEBHOOK_SECRET: bindings.secret(),
+      STRIPE_THIN_WEBHOOK_SECRET: bindings.secret(),
     },
   }),
 });
