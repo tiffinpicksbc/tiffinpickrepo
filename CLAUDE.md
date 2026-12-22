@@ -144,7 +144,25 @@ pnpm exec supabase migration new <name>
   milestone adds security-definer functions or validated server code for its changes.
   `platform_settings.change_cutoff_hours` (12) closes changes and skips before a window. Local seed has SAMPLE
   orders TP-SAMPLE1 (active) and TP-SAMPLE2 (awaiting the kitchen) for `sample-customer-1@example.invalid`.
-- Scheduled jobs (`20270101000000_scheduled_jobs`): `.github/workflows/scheduled-jobs.yml` calls
+- Customer accounts (milestone 4): magic-link sign-in at `/account/login` (accounts created on first use; `next`
+  limited to `/account` and `/kitchens` pages by `safeAccountNext`), My orders at `/account` and
+  `/account/orders/<id>`, read through `my_orders()` / `my_order(id)` (own paid orders only, with the kitchen's
+  name, address and phone). Emails the site sends itself go through `src/server/email.ts` (`sendEmail`, Resend,
+  from hello@tiffinpicks.ca, an idempotency key per email); without `RESEND_API_KEY` they are skipped and logged
+  without addresses.
+- Checkout (milestone 4): kitchen pages show "Order" per plan once Stripe is set up on the deployment
+  (`stripeReady()`), leading to `/kitchens/<slug>/order?plan=<id>` (sign-in required). `checkout_preview()` shows
+  the price and first meal days. `placeOrder` (server action) calls `place_order()`, which prices the order in the
+  database (plan price, the kitchen's delivery fee per meal, commission on the food only at the rate in force)
+  and schedules each meal on delivery days that are open, past the change cutoff, under the daily capacity and,
+  for new kitchens, the daily order limit (`schedule_meals()`, `meals_booked()`); unpaid checkouts hold their
+  slots for `platform_settings.checkout_hold_minutes` (35). Then a Stripe Checkout Session
+  (`lib/stripe/checkout.ts`: destination charge, commission as `application_fee_amount`, metadata `order_id`,
+  expires after 31 minutes, idempotency key `checkout-<order id>`). The webhook (`server/stripe/orders.ts`)
+  marks it paid (`mark_order_paid()`: awaiting the kitchen, charge and commission in the ledger, confirmation
+  email once), cancels expired checkouts (`cancel_unpaid_order()`), and records refunds, commission refunds and
+  chargebacks (`record_refund()`, `record_dispute()`), each Stripe object once.
+- Scheduled jobs (`20270104000000_scheduled_jobs`): `.github/workflows/scheduled-jobs.yml` calls
   `POST https://tiffinpicks.ca/api/jobs/<name>` with `Authorization: Bearer <JOBS_SECRET>` (daily
   `permit-reminders`, `health` every 6 hours, or by hand). The route answers 503 while `JOBS_SECRET` is unset, 401
   for a wrong token (compared in constant time, `lib/jobs/auth.ts`), 404 for an unknown job. `JOBS_SECRET` is read
@@ -153,7 +171,7 @@ pnpm exec supabase migration new <name>
   each run in `job_runs` once per Vancouver day (`start_job_run()` / `finish_job_run()`, service role only;
   admins read). `permit-reminders`: `queue_permit_reminders()` records reminders 30, 14 and 3 days before an
   approved kitchen's checked permit expires (`permit_reminders`, once per kitchen, expiry and step) and returns
-  the unsent ones; emails go out once `src/server/email.ts` exists (TODO in `run.ts`). `health`:
+  the unsent ones; `run.ts` emails each through `sendEmail` and sets `emailed_at`. `health`:
   `job_health_counts()`, counts only. Results never hold personal data.
 - Admin flow: `requireAdmin()` decides what to render. Reads go through RLS (`is_admin()`). Exports are
   logged in `audit_log`.

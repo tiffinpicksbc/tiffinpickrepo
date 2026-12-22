@@ -1,5 +1,7 @@
 import "server-only";
 import type { Json } from "@/lib/database.types";
+import { site } from "@/lib/site";
+import { sendEmail } from "@/server/email";
 import { createServiceClient } from "@/server/supabase/service";
 
 // Scheduled jobs, called by .github/workflows/scheduled-jobs.yml through /api/jobs/<name>. Each job records its
@@ -25,16 +27,35 @@ async function onceToday(db: Db, job: string, work: () => Promise<Record<string,
 }
 
 /**
- * Records the permit reminders due today (30, 14 and 3 days before a kitchen's checked permit expires).
- * TODO(email): send each reminder with sendEmail from src/server/email.ts once it is on main, then set
- * permit_reminders.emailed_at. Until then reminders are recorded only, and unsent ones are offered again on the
- * next run while the kitchen is still at that step.
+ * Sends the permit reminders due today (30, 14 and 3 days before a kitchen's checked permit expires) and marks
+ * each one emailed. Without RESEND_API_KEY nothing is sent and unsent reminders are offered again on the next
+ * run while the kitchen is still at that step.
  */
 async function permitReminders(db: Db): Promise<JobResult> {
   return onceToday(db, "permit-reminders", async () => {
     const { data, error } = await db.rpc("queue_permit_reminders");
     if (error) throw new Error(`queue_permit_reminders failed: ${error.code}`);
-    return { due: data.length, emailed: 0, email: "not set up yet" };
+    let emailed = 0;
+    for (const r of data) {
+      const sent = await sendEmail({
+        to: r.owner_email,
+        subject: `Your food permit expires in ${r.days_before} days`,
+        idempotencyKey: `permit-reminder/${r.reminder_id}`,
+        text: [
+          `The health permit we checked for ${r.business_name} expires on ${r.permit_expires_on}.`,
+          "When it expires, your kitchen stops showing on Tiffin Picks and can't take new orders. Upload your renewed permit in the kitchen portal so we can check it in time:",
+          `${site.url}/kitchen`,
+        ].join("\n\n"),
+      });
+      if (sent.sent) {
+        await db
+          .from("permit_reminders")
+          .update({ emailed_at: new Date().toISOString() })
+          .eq("id", r.reminder_id);
+        emailed++;
+      }
+    }
+    return { due: data.length, emailed };
   });
 }
 

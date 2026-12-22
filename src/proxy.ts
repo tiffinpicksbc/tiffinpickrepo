@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-/** Keeps the Supabase auth session fresh on admin, kitchen and auth routes. */
+/** Keeps the Supabase auth session fresh on admin, kitchen, account and auth routes. */
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
   const supabase = createServerClient(
@@ -23,4 +23,4 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 
-export const config = { matcher: ["/admin/:path*", "/kitchen/:path*", "/auth/:path*"] };
+export const config = { matcher: ["/admin/:path*", "/kitchen/:path*", "/account/:path*", "/auth/:path*"] };
