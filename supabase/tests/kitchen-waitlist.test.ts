@@ -138,4 +138,27 @@ describe("kitchens and the openings job", () => {
     await actAs(db, { userId: customerId });
     expect(await errorCode(db, "select * from public.waitlist_openings()")).toBe(INSUFFICIENT_PRIVILEGE);
   });
+
+  it("closes a customer's place when they order from the kitchen, so they are not emailed", async () => {
+    await fill();
+    const [{ id }] = await join(customerId);
+    await db.query(
+      `insert into public.orders (customer_id, vendor_id, catering_quote_id, status, meals, customer_name,
+         delivery_phone, delivery_city, delivery_address, starts_on, subtotal_cents, delivery_fee_cents, total_cents,
+         commission_bps, commission_cents)
+       values ($1, $2, gen_random_uuid(), 'pending_payment', 1, 'C', '+16045550111', 'surrey', '1 Test St',
+         public.vancouver_today(), 1000, 0, 1000, 1500, 150)`,
+      [customerId, kitchenId],
+    );
+    expect(
+      (await one("select left_at from public.kitchen_waitlist where id = $1", [id])).left_at,
+    ).not.toBeNull();
+    await db.query("delete from public.vendor_closed_dates where vendor_id = $1 and reason = 'Full'", [
+      kitchenId,
+    ]);
+    await db.query("set local role service_role");
+    expect(
+      (await db.query("select * from public.waitlist_openings() where waitlist_id = $1", [id])).rowCount,
+    ).toBe(0);
+  });
 });

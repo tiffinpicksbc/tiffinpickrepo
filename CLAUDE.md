@@ -257,7 +257,8 @@ pnpm exec supabase migration new <name>
   Customers read their own places; no one writes the table directly. Kitchens see only a count on
   `/kitchen/orders` (`kitchen_waitlist_count()`). The daily `waitlist-openings` job (`waitlist_openings()`, server
   only) emails waiting customers once the plan fits again, oldest first, at most 5 per kitchen a day, once per
-  place (key `kitchen-waitlist/<id>`, sets `notified_at`); then first come, first served.
+  place (key `kitchen-waitlist/<id>`, sets `notified_at`); then first come, first served. Ordering from the kitchen
+  closes the customer's place (trigger on `orders`, `20270118000000`), so they aren't emailed afterwards.
 - City switches (`20270105000000_city_switches`): ordering opens one city at a time. `service_cities` has one row
   per service city (kept in step with `CITIES` by a database test), all closed to start; admins switch them at
   `/admin/cities` through `set_city_orders_open()` (audited; no one writes the table directly). Anyone can call
