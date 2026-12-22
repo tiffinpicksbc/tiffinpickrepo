@@ -9,6 +9,7 @@ import {
   clockLabel,
   directionsUrl,
   groupByCity,
+  sameAddressStops,
   hhmm,
   phoneLabel,
   pickDate,
@@ -59,7 +60,11 @@ async function Deliveries({ searchParams }: { searchParams: SearchParams }) {
     .in("status", ["scheduled", "out_for_delivery", "delivered", "failed"])
     .in("orders.status", ["active", "completed"])
     .order("window_start");
-  const rows = (data ?? []).map((d) => ({ ...d, city: d.orders.delivery_city }));
+  const rows = (data ?? []).map((d) => ({
+    ...d,
+    city: d.orders.delivery_city,
+    address: d.orders.delivery_address,
+  }));
 
   // Drop-off photos are private; the owner sees them through five-minute links.
   const photos = new Map<string, string>();
@@ -73,11 +78,12 @@ async function Deliveries({ searchParams }: { searchParams: SearchParams }) {
 
   const groups = groupByCity(rows);
   const open = rows.filter((d) => d.status === "scheduled" || d.status === "out_for_delivery").length;
+  const stops = groups.reduce((n, g) => n + new Set(sameAddressStops(g.rows).map((s) => s.stop)).size, 0);
 
   return (
     <KitchenSubpage
       title={`Deliveries: ${shortDate(date)}`}
-      intro="Your drop-offs for the day, grouped by area. Mark each one as it goes out and arrives."
+      intro="Your drop-offs for the day, grouped by area, with meals for the same address together. Mark each one as it goes out and arrives."
     >
       <DayPicker path="/kitchen/deliveries" date={date} />
       <div className="flex flex-wrap items-center gap-4 print:hidden">
@@ -85,7 +91,7 @@ async function Deliveries({ searchParams }: { searchParams: SearchParams }) {
         <p className="text-sm text-muted">
           {rows.length === 0
             ? "No deliveries on this day."
-            : `${rows.length} ${rows.length === 1 ? "meal" : "meals"}, ${open} still to deliver.`}
+            : `${rows.length} ${rows.length === 1 ? "meal" : "meals"} at ${stops} ${stops === 1 ? "stop" : "stops"}, ${open} still to deliver.`}
         </p>
       </div>
       {date > today && rows.length > 0 && (
@@ -101,7 +107,7 @@ async function Deliveries({ searchParams }: { searchParams: SearchParams }) {
           title={`${shortCityLabel(group.city)} (${group.rows.length})`}
         >
           <ul className="divide-y divide-line">
-            {group.rows.map((d) => {
+            {sameAddressStops(group.rows).map(({ row: d, ofStop, inStop }) => {
               const o = d.orders;
               const canAct =
                 date <= today &&
@@ -116,6 +122,11 @@ async function Deliveries({ searchParams }: { searchParams: SearchParams }) {
                     <span className="text-sm font-semibold">{STATUS[d.status]}</span>
                   </div>
                   <p className="break-words">{o.delivery_address}</p>
+                  {inStop > 1 && (
+                    <p className="text-sm font-semibold text-brand">
+                      Same address: meal {ofStop} of {inStop} for this stop
+                    </p>
+                  )}
                   {o.delivery_notes && <p className="text-sm break-words">Notes: {o.delivery_notes}</p>}
                   <p className="text-sm text-muted">
                     {o.plan_name ?? "Catering"} · window {clockLabel(d.window_start)} to{" "}
