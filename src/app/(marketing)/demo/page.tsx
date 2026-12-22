@@ -48,7 +48,9 @@ export default function DemoPage({ searchParams }: { searchParams: SearchParams 
     <div className="mx-auto max-w-6xl px-4 pt-6 pb-28">
       <DemoSwitcher current="customer" />
       <DemoNotice className="mt-4" />
-      <h1 className="mt-6 text-2xl font-bold tracking-tight sm:text-4xl">Find tiffin that delivers to you</h1>
+      <h1 className="mt-6 font-display text-4xl leading-tight sm:text-5xl">
+        Find tiffin that delivers to you
+      </h1>
       <Suspense>
         <Results searchParams={searchParams} />
       </Suspense>

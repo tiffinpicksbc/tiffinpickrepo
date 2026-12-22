@@ -51,9 +51,9 @@ export default async function DemoKitchenPage({ params }: { params: Params }) {
       <div className="mt-8 grid gap-10 lg:grid-cols-[1fr_340px]">
         <div className="min-w-0 space-y-10">
           <header className="space-y-3">
-            <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{kitchen.name}</h1>
+            <h1 className="font-display text-4xl leading-tight sm:text-5xl">{kitchen.name}</h1>
             <p className="text-muted">
-              {kitchen.cuisine} · {shortCityLabel(kitchen.city)} · from{" "}
+              {kitchen.cuisine} home cooking from {shortCityLabel(kitchen.city)}, from{" "}
               <span className="font-semibold text-ink">{formatCad(lowestPerMealCents(kitchen))}</span> per
               meal
             </p>

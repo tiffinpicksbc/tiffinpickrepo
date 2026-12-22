@@ -37,10 +37,10 @@ export function KitchenCard({ kitchen, className }: { kitchen: DemoKitchen; clas
         </p>
       </div>
       <p className="mt-0.5 text-sm text-muted">
-        {kitchen.cuisine} · {shortCityLabel(kitchen.city)}
+        {kitchen.cuisine} from {shortCityLabel(kitchen.city)}
       </p>
       <p className="mt-0.5 text-sm text-muted">
-        Trial {formatCad(kitchen.trialPriceCents)} · {kitchen.days}
+        Trial meal {formatCad(kitchen.trialPriceCents)}, delivers {kitchen.days}
       </p>
       <div className="mt-2">
         <DietTags diets={kitchen.diets.map((d) => labelFor(DIETS, d))} />

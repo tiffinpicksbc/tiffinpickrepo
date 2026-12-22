@@ -133,7 +133,7 @@ export function SiteFooter() {
       </div>
       <div className="border-t border-line">
         <p className="mx-auto max-w-6xl px-4 py-5 text-xs text-muted">
-          © {site.name} · Made in British Columbia
+          © {site.name}, made in British Columbia
         </p>
       </div>
     </footer>

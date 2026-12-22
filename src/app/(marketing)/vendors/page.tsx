@@ -30,31 +30,17 @@ export default function VendorsPage() {
     <>
       <div className="mx-auto grid max-w-6xl gap-12 px-4 pt-10 pb-6 sm:pt-16 lg:grid-cols-[1fr_1.05fr]">
         <section aria-labelledby="vendors-intro">
-          <p className="text-sm font-semibold text-brand">For tiffin kitchens and caterers</p>
-          <h1
-            id="vendors-intro"
-            className="mt-3 text-4xl leading-[1.08] font-bold tracking-tight sm:text-5xl"
-          >
-            Get discovered by people near you.
+          <h1 id="vendors-intro" className="font-display text-5xl leading-[1.05] text-balance sm:text-6xl">
+            Your tiffin, on more tables near you
           </h1>
           <p className="mt-5 text-lg text-muted">
-            Tiffin Picks is building a marketplace for tiffin and catering kitchens across Metro Vancouver and
-            the Fraser Valley. Tell us about your kitchen in under a minute and we&apos;ll be in touch before
-            we launch.
+            For home tiffin kitchens and caterers across Metro Vancouver and the Fraser Valley: students and
+            families find you, compare your plans, and order. You cook and deliver, as you do now. Tell us
+            about your kitchen in under a minute and we&apos;ll be in touch before we launch.
           </p>
           <ul className="mt-8 space-y-6">
             {benefits.map((b) => (
-              <li key={b.title} className="flex gap-4">
-                <svg viewBox="0 0 20 20" aria-hidden="true" className="mt-1 size-5 shrink-0 text-brand">
-                  <circle cx="10" cy="10" r="9" fill="currentColor" />
-                  <path
-                    d="M6 10.2l2.6 2.6L14 7.4"
-                    fill="none"
-                    stroke="#fff"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                  />
-                </svg>
+              <li key={b.title} className="flex gap-4 border-l-2 border-steel pl-4">
                 <span>
                   <span className="block font-semibold">{b.title}</span>
                   <span className="mt-0.5 block text-muted">{b.body}</span>

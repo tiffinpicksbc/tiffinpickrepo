@@ -321,9 +321,12 @@ eta_to)` (Vancouver times; defaults to the delivery window), `mark_delivered(pho
   email, city, permit status. Cities come from `src/lib/constants/cities.ts`, mirrored by
   `public.is_service_city()` in the database.
 - Mobile-first: design and test at 360px wide first. WCAG 2.1 AA basics on every page.
-- Look and feel: white pages, one brand green (`brand`), turmeric only in the logo and notices, Inter, plain
-  marketplace patterns (city bar, diet chips, card rows, compare). Avoid cream backgrounds, numbered circles and
-  decorative pills.
+- Look and feel (design pass, 2026-12-22): white pages, one brand green (`brand`), turmeric only in the logo and
+  notices, tiffin steel (`steel`, `steel-dark`) for rules and outlines. Type: Mukta for text (`font-sans`) and Rozha One
+  for big headings (`font-display`), both from Indian type foundries. The landing hero's one illustration is the
+  stacked steel tiffin (`components/landing/tiffin-carrier.tsx`). Avoid the template tells: cream backgrounds,
+  numbered circles, decorative pills, all-caps labels, eyebrow labels above headings, "A · B · C" strings in customer
+  pages (write a phrase instead), big-number stat tiles, and icons in tinted squares.
 - Small, typed components. No dead code, no unused dependencies.
 - Server-only code lives in `src/server/` and imports `server-only`. The Supabase **service-role key is
   never imported into client code** and never prefixed `NEXT_PUBLIC_`.

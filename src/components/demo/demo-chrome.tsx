@@ -56,11 +56,11 @@ export function SampleBadge({ className }: { className?: string }) {
   return (
     <span
       className={cn(
-        "rounded-md bg-ink/80 px-2 py-0.5 text-[11px] font-semibold tracking-wide text-white uppercase",
+        "rounded bg-surface/90 px-2 py-0.5 text-xs font-semibold text-ink ring-1 ring-steel",
         className,
       )}
     >
-      Sample
+      Sample kitchen
     </span>
   );
 }

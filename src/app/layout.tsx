@@ -1,10 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { Mukta, Rozha_One } from "next/font/google";
 import Script from "next/script";
 import { site } from "@/lib/site";
 import "./globals.css";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
+// Both from Indian type foundries: Mukta (Ek Type) for text, Rozha One (Indian Type Foundry) for big headings.
+const mukta = Mukta({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-mukta" });
+const rozha = Rozha_One({ subsets: ["latin"], weight: "400", variable: "--font-rozha" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
@@ -36,7 +38,7 @@ const plausibleDomain = process.env.NEXT_PUBLIC_PLAUSIBLE_DOMAIN;
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en-CA" className={inter.variable}>
+    <html lang="en-CA" className={`${mukta.variable} ${rozha.variable}`}>
       <body className="min-h-dvh">
         {children}
         {/* Cookieless analytics. Only loads when NEXT_PUBLIC_PLAUSIBLE_DOMAIN is set. */}
