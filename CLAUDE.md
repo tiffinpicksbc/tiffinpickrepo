@@ -90,6 +90,13 @@ pnpm exec supabase migration new <name>
   start), per-kitchen overrides on `vendors` (null = default). `vendor_terms(id)` returns the terms in force.
   Rates are basis points (`src/lib/marketplace/terms.ts`). A trigger keeps status and terms admin-only even
   if kitchens later get update rights on their own row. Orders must copy the rate at checkout.
+- Kitchen portal (`/kitchen`, magic-link sign-in at `/kitchen/login`, accounts created on first use): create the
+  kitchen (`create_my_kitchen()` makes the account a vendor), upload the health permit and FOODSAFE certificate
+  (server action checks the real file type, then stores it in the private `vendor-documents` bucket under
+  `<vendor_id>/`), accept the DRAFT agreement (`lib/legal/vendor-agreement.ts`), `submit_my_kitchen()`.
+  Admins review at `/admin/kitchens/<id>`: documents through 5-minute signed URLs, then `review_kitchen()`,
+  which approves only with an accepted unexpired permit and FOODSAFE and records the permit check.
+  `vendor_is_live()` also needs Stripe payouts enabled. Local Supabase and CI must run `storage-api`.
 - Admin flow: `requireAdmin()` decides what to render. Reads go through RLS (`is_admin()`). Exports are
   logged in `audit_log`.
 

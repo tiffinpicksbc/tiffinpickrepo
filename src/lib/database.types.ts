@@ -79,16 +79,36 @@ export type Database = {
                   Relationships: [
                     
                   ]
-                },"vendors": {
+                },"vendor_documents": {
                   Row: {
-                    "base_city": string,"business_name": string,"commission_bps": number | null,"created_at": string,"deleted_at": string | null,"id": string,"owner_id": string,"payout_frequency": Database["public"]['Enums']["payout_frequency"] | null,"payout_weekday": number | null,"phone": string,"status": Database["public"]['Enums']["vendor_status"],"terms_note": string | null,"updated_at": string
+                    "created_at": string,"expires_on": string | null,"file_name": string,"id": string,"kind": Database["public"]['Enums']["document_kind"],"review_note": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"status": Database["public"]['Enums']["document_status"],"storage_path": string,"vendor_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "base_city": string,"business_name": string,"commission_bps"?: number | null,"created_at"?: string,"deleted_at"?: string | null,"id"?: string,"owner_id": string,"payout_frequency"?: Database["public"]['Enums']["payout_frequency"] | null,"payout_weekday"?: number | null,"phone": string,"status"?: Database["public"]['Enums']["vendor_status"],"terms_note"?: string | null,"updated_at"?: string
+                    "created_at"?: string,"expires_on"?: string | null,"file_name": string,"id"?: string,"kind": Database["public"]['Enums']["document_kind"],"review_note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: Database["public"]['Enums']["document_status"],"storage_path": string,"vendor_id": string
                   }
                   Update: {
-                    "base_city"?: string,"business_name"?: string,"commission_bps"?: number | null,"created_at"?: string,"deleted_at"?: string | null,"id"?: string,"owner_id"?: string,"payout_frequency"?: Database["public"]['Enums']["payout_frequency"] | null,"payout_weekday"?: number | null,"phone"?: string,"status"?: Database["public"]['Enums']["vendor_status"],"terms_note"?: string | null,"updated_at"?: string
+                    "created_at"?: string,"expires_on"?: string | null,"file_name"?: string,"id"?: string,"kind"?: Database["public"]['Enums']["document_kind"],"review_note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: Database["public"]['Enums']["document_status"],"storage_path"?: string,"vendor_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "vendor_documents_vendor_id_fkey"
+      columns: ["vendor_id"]
+isOneToOne: false
+      referencedRelation: "vendors"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"vendors": {
+                  Row: {
+                    "about": string | null,"agreement_accepted_at": string | null,"agreement_version": string | null,"base_city": string,"business_name": string,"commission_bps": number | null,"created_at": string,"deleted_at": string | null,"id": string,"owner_id": string,"payout_frequency": Database["public"]['Enums']["payout_frequency"] | null,"payout_weekday": number | null,"payouts_enabled": boolean,"permit_checked_at": string | null,"permit_checked_by": string | null,"permit_expires_on": string | null,"phone": string,"review_note": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"status": Database["public"]['Enums']["vendor_status"],"stripe_account_id": string | null,"submitted_at": string | null,"terms_note": string | null,"updated_at": string,"vendor_is_live": boolean | null
+                  }
+                  ComputedFields: "vendor_is_live"
+                  Insert: {
+                    "about"?: string | null,"agreement_accepted_at"?: string | null,"agreement_version"?: string | null,"base_city": string,"business_name": string,"commission_bps"?: number | null,"created_at"?: string,"deleted_at"?: string | null,"id"?: string,"owner_id": string,"payout_frequency"?: Database["public"]['Enums']["payout_frequency"] | null,"payout_weekday"?: number | null,"payouts_enabled"?: boolean,"permit_checked_at"?: string | null,"permit_checked_by"?: string | null,"permit_expires_on"?: string | null,"phone": string,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: Database["public"]['Enums']["vendor_status"],"stripe_account_id"?: string | null,"submitted_at"?: string | null,"terms_note"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "about"?: string | null,"agreement_accepted_at"?: string | null,"agreement_version"?: string | null,"base_city"?: string,"business_name"?: string,"commission_bps"?: number | null,"created_at"?: string,"deleted_at"?: string | null,"id"?: string,"owner_id"?: string,"payout_frequency"?: Database["public"]['Enums']["payout_frequency"] | null,"payout_weekday"?: number | null,"payouts_enabled"?: boolean,"permit_checked_at"?: string | null,"permit_checked_by"?: string | null,"permit_expires_on"?: string | null,"phone"?: string,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: Database["public"]['Enums']["vendor_status"],"stripe_account_id"?: string | null,"submitted_at"?: string | null,"terms_note"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -151,7 +171,13 @@ export type Database = {
                 }
           }
           Functions: {
-            "hit_rate_limit":
+            "accept_vendor_agreement":
+{ Args: { "p_version": string }; Returns: undefined
+                           },
+"create_my_kitchen":
+{ Args: { "p_base_city": string,"p_business_name": string,"p_phone": string }; Returns: string
+                           },
+"hit_rate_limit":
 { Args: { "p_key": string,"p_max": number,"p_window_seconds": number }; Returns: boolean
                            },
 "is_admin":
@@ -160,6 +186,18 @@ export type Database = {
 "is_service_city":
 { Args: { "p_city": string }; Returns: boolean
                            },
+"owns_vendor":
+{ Args: { "p_vendor": string }; Returns: boolean
+                           },
+"review_kitchen":
+{ Args: { "p_decision": Database["public"]['Enums']["vendor_status"],"p_note": string,"p_vendor": string }; Returns: undefined
+                           },
+"submit_my_kitchen":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"vendor_is_live":
+{ Args: { "v": Omit<Database["public"]['Tables']["vendors"]['Row'], Database["public"]['Tables']["vendors"]['ComputedFields']> }; Returns: boolean
+                           },
 "vendor_terms":
 { Args: { "p_vendor": string }; Returns: {
               "commission_bps": number,"commission_is_default": boolean,"payout_frequency": Database["public"]['Enums']["payout_frequency"],"payout_weekday": number
@@ -167,7 +205,7 @@ export type Database = {
                            }
           }
           Enums: {
-            "app_role": "customer"|"vendor"|"admin","payout_frequency": "weekly"|"biweekly"|"monthly","vendor_status": "draft"|"submitted"|"approved"|"rejected"|"suspended"|"removed"
+            "app_role": "customer"|"vendor"|"admin","document_kind": "health_permit"|"foodsafe"|"other","document_status": "pending"|"accepted"|"rejected","payout_frequency": "weekly"|"biweekly"|"monthly","vendor_status": "draft"|"submitted"|"approved"|"rejected"|"suspended"|"removed"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -287,7 +325,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "app_role": ["customer", "vendor", "admin"],"payout_frequency": ["weekly", "biweekly", "monthly"],"vendor_status": ["draft", "submitted", "approved", "rejected", "suspended", "removed"]
+            "app_role": ["customer", "vendor", "admin"],"document_kind": ["health_permit", "foodsafe", "other"],"document_status": ["pending", "accepted", "rejected"],"payout_frequency": ["weekly", "biweekly", "monthly"],"vendor_status": ["draft", "submitted", "approved", "rejected", "suspended", "removed"]
           }
         }
 } as const

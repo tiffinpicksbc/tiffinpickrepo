@@ -68,7 +68,7 @@ test.describe("commission and payouts", () => {
     if (error) throw error;
     const rows = await sql(
       `insert into public.vendors (owner_id, business_name, base_city, phone, status)
-       values ($1, $2, 'surrey', '+16045550123', 'approved') returning id`,
+       values ($1, $2, 'surrey', '+16045550123', 'submitted') returning id`,
       [data.user.id, name],
     );
     return rows[0].id as string;

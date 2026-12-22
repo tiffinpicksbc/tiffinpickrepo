@@ -32,9 +32,11 @@ values
 update public.profiles set role = 'vendor'
 where id in ('00000000-0000-4000-8000-00000000a001', '00000000-0000-4000-8000-00000000a002');
 
-insert into public.vendors (owner_id, business_name, base_city, phone, status, commission_bps, terms_note)
+insert into public.vendors
+  (owner_id, business_name, base_city, phone, status, commission_bps, terms_note,
+   permit_checked_at, permit_expires_on, agreement_version, agreement_accepted_at, submitted_at)
 values
   ('00000000-0000-4000-8000-00000000a001', 'SAMPLE Surrey Home Kitchen', 'surrey', '+16045550101', 'approved',
-   null, null),
+   null, null, now(), current_date + 365, 'draft-2026-12', now(), now()),
   ('00000000-0000-4000-8000-00000000a002', 'SAMPLE Vancouver Tiffins', 'vancouver', '+16045550102', 'submitted',
-   1000, 'SAMPLE: launch offer, 10% for the first three months');
+   1000, 'SAMPLE: launch offer, 10% for the first three months', null, null, 'draft-2026-12', now(), now());

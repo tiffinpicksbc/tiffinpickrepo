@@ -29,6 +29,8 @@ const securityHeaders = [
 // Read by vinext (Vite) at build time: headers and redirects apply on Cloudflare Workers.
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Kitchens upload permit photos and PDFs (up to 10 MB) through a server action.
+  experimental: { serverActions: { bodySizeLimit: "11mb" } },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

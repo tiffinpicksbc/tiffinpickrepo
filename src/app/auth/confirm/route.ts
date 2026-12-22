@@ -24,6 +24,8 @@ export async function GET(request: NextRequest) {
   // session cookie was just set (an absolute URL could switch hosts).
   return new Response(null, {
     status: 303,
-    headers: { Location: error ? "/admin/login?error=link" : target },
+    headers: {
+      Location: error ? `${target.startsWith("/kitchen") ? "/kitchen" : "/admin"}/login?error=link` : target,
+    },
   });
 }

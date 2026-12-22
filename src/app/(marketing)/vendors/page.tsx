@@ -63,8 +63,22 @@ export default function VendorsPage() {
             ))}
           </ul>
           <Link
+            href="/kitchen/login"
+            className="mt-8 flex items-center justify-between gap-4 rounded-2xl bg-brand p-5 text-white hover:bg-brand-dark"
+          >
+            <span>
+              <span className="block font-semibold">Have your permit? Set up your kitchen</span>
+              <span className="block text-sm text-white/85">
+                Upload your documents and we&apos;ll check them.
+              </span>
+            </span>
+            <span aria-hidden="true" className="text-xl">
+              →
+            </span>
+          </Link>
+          <Link
             href="/demo/kitchen-dashboard"
-            className="mt-8 flex items-center justify-between gap-4 rounded-2xl border border-line p-5 hover:border-ink"
+            className="mt-3 flex items-center justify-between gap-4 rounded-2xl border border-line p-5 hover:border-ink"
           >
             <span>
               <span className="block font-semibold">See what your dashboard will look like</span>

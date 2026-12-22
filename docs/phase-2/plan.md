@@ -93,6 +93,32 @@ grants and an RLS test for each policy, and every milestone ends with E2E tests 
 
    All of these are settings, so they can change later.
 
+## Added by the founder on 2026-12-22 ("build everything")
+
+- **Customers:**
+  - Gift a plan.
+  - This week's menu, with skips by day.
+  - Shared delivery at one address.
+  - Renewal reminders, and holidays skipped automatically.
+  - Ratings for taste, portion and on-time.
+- **Kitchens:**
+  - Tomorrow's prep sheet.
+  - A delivery list sorted by area, with map links.
+  - Permit expiry reminders.
+  - Capacity limits with a waitlist.
+- **Admin:**
+  - Demand compared with kitchen coverage.
+  - Kitchen health: on-time rate, refunds and complaints.
+- **Reliability:**
+  - A money ledger and a daily Stripe reconciliation.
+  - Each Stripe event processed once.
+  - Scheduled jobs.
+  - Error alerts.
+  - Dependency and secret scanning.
+  - Performance checks.
+  - Turning cities on one at a time.
+  - Staging and backups need accounts only the founder can create.
+
 ## Needs outside advice before launch (not before building)
 
 - **Sales tax:** whether GST applies to meals sold through a platform, and who collects it, the kitchen
