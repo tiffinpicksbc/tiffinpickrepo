@@ -144,9 +144,9 @@ describe("deciding", () => {
   it("only admins decide issues", async () => {
     const { id } = await as(customerId, () => one(REPORT, [deliveryIds[0]]));
     for (const who of [customerId, ownerId]) {
-      expect(await as(who, () => errorCode(db, "select * from public.resolve_issue($1, 100, true, '')", [id]))).toBe(
-        INSUFFICIENT_PRIVILEGE,
-      );
+      expect(
+        await as(who, () => errorCode(db, "select * from public.resolve_issue($1, 100, true, '')", [id])),
+      ).toBe(INSUFFICIENT_PRIVILEGE);
     }
   });
 });
@@ -157,14 +157,18 @@ describe("kitchen money", () => {
 
   it("only the server records reversals and transfers, once per Stripe object, audited", async () => {
     for (const who of [adminId, ownerId, customerId]) {
-      expect(await as(who, () => errorCode(db, RECORD, [kitchenId, orderId, adminId]))).toBe(INSUFFICIENT_PRIVILEGE);
+      expect(await as(who, () => errorCode(db, RECORD, [kitchenId, orderId, adminId]))).toBe(
+        INSUFFICIENT_PRIVILEGE,
+      );
     }
     await db.query("set local role service_role");
     await db.query(RECORD, [kitchenId, orderId, adminId]);
     await db.query(RECORD, [kitchenId, orderId, adminId]);
     await db.query("reset role");
     expect(
-      await rows("select kind, amount_cents, note from public.ledger_entries where vendor_id = $1", [kitchenId]),
+      await rows("select kind, amount_cents, note from public.ledger_entries where vendor_id = $1", [
+        kitchenId,
+      ]),
     ).toEqual([{ kind: "transfer_reversal", amount_cents: -500, note: "Chargeback on TP-1" }]);
     expect(await rows("select action from public.audit_log where target_id = $1", [kitchenId])).toEqual([
       { action: "ledger.transfer_reversal" },
