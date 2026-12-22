@@ -212,6 +212,14 @@ pnpm exec supabase migration new <name>
   creates the payout there with key `payout-<id>`, then `record_payout()` writes the ledger) or **Skip** with a
   reason. A bank failure (`payout.failed` on the connected account) calls `record_payout_failed()`, which puts
   the amount back on the ledger. Kitchens see `/kitchen/earnings`: payable now, payouts, every ledger entry.
+  kitchens and visible reviews only, callable by anon. Kitchens read their own reviews at `/kitchen/reviews`; admins hide one with a
+  reason, or show it again, on `/admin/kitchens/<id>` (`set_review_hidden()`, audited).
+- Admin metrics (milestone 6, `20270111000000_admin_metrics`, `/admin/metrics?days=7|30|90`): totals
+  (`admin_metrics(from, to)`: orders, customers, sales, commission, refunded, meals delivered / on time / failed,
+  problems), kitchen health (`kitchen_health(from, to)`: per approved kitchen, on-time rate, failures, money taken
+  back for refunds it caused, problems, rating) and demand against coverage (`city_coverage()`: waitlist customers,
+  listed kitchens delivering there, ordering open, orders in 30 days). Admins only; counts and totals, no personal
+  data. "On time" = the kitchen marked it delivered before the window ended (Vancouver time).
 - Scheduled jobs (`20270104000000_scheduled_jobs`): `.github/workflows/scheduled-jobs.yml` calls
   `POST https://tiffinpicks.ca/api/jobs/<name>` with `Authorization: Bearer <JOBS_SECRET>` (daily
   `permit-reminders`, `health` every 6 hours, or by hand). The route answers 503 while `JOBS_SECRET` is unset, 401

@@ -26,6 +26,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             </li>
             <li>
               <Link
+                href="/admin/metrics"
+                className="block border-b-2 border-transparent py-3 hover:border-ink"
+              >
+                Metrics
+              </Link>
+            </li>
+            <li>
+              <Link
                 href="/admin/kitchens"
                 className="block border-b-2 border-transparent py-3 hover:border-ink"
               >

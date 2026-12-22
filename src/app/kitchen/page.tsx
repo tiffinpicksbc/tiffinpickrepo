@@ -148,6 +148,7 @@ async function Portal({ searchParams }: { searchParams: SearchParams }) {
                 label: "Earnings and payouts",
                 detail: "What you've earned",
               },
+              { href: "/kitchen/reviews", label: "Reviews", detail: "What customers say" },
             ].map((item) => (
               <li key={item.href}>
                 <Link
