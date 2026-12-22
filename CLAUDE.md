@@ -28,6 +28,11 @@ Three surfaces, one backend: customer app (mobile-first PWA), vendor portal, adm
   an admin has reviewed that vendor's documents. Never claim vendors are "food-safety inspected".
 - Payments via Stripe Connect, **test mode only** until the founder says otherwise. Commission rate lives
   in the database, never hard-coded. Refunds for vendor failures come off that vendor's next payout.
+- Tiffin Picks is the platform that brings customers and kitchens together (founder, 2026-12-22). Kitchens are
+  accountable for everything they control: food and its safety, permits, allergens, listings, delivery, customer
+  service, privacy of customer details and their own taxes, and for refunds, chargebacks, dispute fees and
+  negative balances they cause. New-kitchen protections (reserve, new-kitchen period, first-payout delay, daily
+  order limit) have platform defaults and per-kitchen overrides in admin (`vendor_terms()`).
 - Not in the MVP: unverified vendors, cash on delivery, loyalty, in-app chat, native apps.
 
 ## Stack

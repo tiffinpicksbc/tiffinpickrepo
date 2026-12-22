@@ -9,8 +9,9 @@ import {
 } from "@/components/kitchen/forms";
 import { Button } from "@/components/ui/button";
 import { healthAuthorityFor } from "@/lib/constants/health-authorities";
-import { VENDOR_AGREEMENT_POINTS, VENDOR_AGREEMENT_VERSION } from "@/lib/legal/vendor-agreement";
-import { documentKindLabel } from "@/lib/validation/kitchen";
+import { VENDOR_AGREEMENT_SECTIONS, VENDOR_AGREEMENT_VERSION } from "@/lib/legal/vendor-agreement";
+import { describePayouts, describeProtections, formatBps } from "@/lib/marketplace/terms";
+import { documentKindLabel, todayInVancouver } from "@/lib/validation/kitchen";
 import { removeKitchenDocument } from "@/server/actions/kitchen";
 import { signOutKitchen } from "@/server/actions/kitchen-auth";
 import { myKitchen, requireKitchenUser } from "@/server/kitchen/auth";
@@ -75,6 +76,8 @@ async function Portal({ searchParams }: { searchParams: SearchParams }) {
     .eq("vendor_id", kitchen.id)
     .order("created_at", { ascending: false });
   const documents = docs ?? [];
+  const { data: termsRows } = await supabase.rpc("vendor_terms", { p_vendor: kitchen.id });
+  const terms = termsRows?.[0];
   const links = new Map<string, string>();
   for (const d of documents) {
     const { data } = await supabase.storage.from("vendor-documents").createSignedUrl(d.storage_path, 300);
@@ -91,6 +94,8 @@ async function Portal({ searchParams }: { searchParams: SearchParams }) {
     <div className="space-y-8">
       {header}
       <StatusBanner kitchen={kitchen} />
+
+      {terms && <YourTerms terms={terms} />}
 
       <Step n={1} title="Your kitchen" done>
         <KitchenDetailsForm
@@ -163,11 +168,18 @@ async function Portal({ searchParams }: { searchParams: SearchParams }) {
           <span className="font-semibold">DRAFT.</span> A lawyer is writing the full agreement. These are the
           main points; we will ask you to accept the final version before you take orders.
         </p>
-        <ul className="mt-4 list-disc space-y-2 pl-5 text-muted">
-          {VENDOR_AGREEMENT_POINTS.map((p) => (
-            <li key={p}>{p}</li>
+        <div className="mt-4 space-y-4">
+          {VENDOR_AGREEMENT_SECTIONS.map((section) => (
+            <section key={section.title}>
+              <h3 className="font-semibold">{section.title}</h3>
+              <ul className="mt-1 list-disc space-y-1.5 pl-5 text-muted">
+                {section.points.map((p) => (
+                  <li key={p}>{p}</li>
+                ))}
+              </ul>
+            </section>
           ))}
-        </ul>
+        </div>
         <div className="mt-5">
           {agreed && kitchen.agreement_accepted_at ? (
             <p className="font-semibold text-brand">
@@ -226,6 +238,45 @@ async function Portal({ searchParams }: { searchParams: SearchParams }) {
         </Step>
       )}
     </div>
+  );
+}
+
+type Terms = {
+  commission_bps: number;
+  payout_frequency: "weekly" | "biweekly" | "monthly";
+  payout_weekday: number;
+  reserve_bps: number;
+  new_kitchen_days: number;
+  first_payout_delay_days: number;
+  new_kitchen_daily_order_limit: number | null;
+  new_kitchen_until: string | null;
+};
+
+/** The kitchen's own commission, payout schedule and new-kitchen protections, from vendor_terms(). */
+function YourTerms({ terms }: { terms: Terms }) {
+  const today = todayInVancouver();
+  const stillNew = terms.new_kitchen_until !== null && terms.new_kitchen_until > today;
+  return (
+    <section aria-labelledby="terms-heading" className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
+      <h2 id="terms-heading" className="text-xl font-bold">
+        Your terms
+      </h2>
+      <ul className="mt-3 list-disc space-y-1.5 pl-5 text-muted">
+        <li>
+          {formatBps(terms.commission_bps)} commission on each order, paid out{" "}
+          {describePayouts(terms.payout_frequency, terms.payout_weekday).toLowerCase()}.
+        </li>
+        {describeProtections({
+          reserveBps: terms.reserve_bps,
+          newKitchenDays: terms.new_kitchen_days,
+          firstPayoutDelayDays: terms.first_payout_delay_days,
+          dailyOrderLimit: terms.new_kitchen_daily_order_limit,
+        }).map((line) => (
+          <li key={line}>{line}</li>
+        ))}
+      </ul>
+      {stillNew && <p className="mt-3 text-sm">Your new-kitchen period ends on {terms.new_kitchen_until}.</p>}
+    </section>
   );
 }
 

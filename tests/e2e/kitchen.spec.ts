@@ -96,6 +96,11 @@ test("a kitchen signs up, uploads its permit, is reviewed and approved", async (
   await page.reload();
   await expect(page.getByText(/^Approved\. Permit checked on /)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Get paid" })).toBeVisible();
+  const terms = page.getByRole("region", { name: "Your terms" });
+  await expect(terms).toContainText("15% commission on each order, paid out weekly on monday.");
+  await expect(terms).toContainText("10% of each payout held back for the first 60 days, then paid out.");
+  await expect(terms).toContainText("Up to 25 orders per delivery day");
+  await expect(terms).toContainText("Your new-kitchen period ends on");
   const [row] = await sql(
     "select status, permit_expires_on::text as expires from public.vendors where id = $1",
     [vendorId],

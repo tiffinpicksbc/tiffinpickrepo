@@ -101,7 +101,7 @@ describe("platform defaults", () => {
 
 describe("kitchen terms", () => {
   it("fall back to the defaults, and an override wins", async () => {
-    expect(await termsAsAdmin(kitchenId)).toEqual({
+    expect(await termsAsAdmin(kitchenId)).toMatchObject({
       commission_bps: 1500,
       commission_is_default: true,
       payout_frequency: "weekly",
@@ -111,7 +111,7 @@ describe("kitchen terms", () => {
       "update public.vendors set commission_bps = 1000, payout_frequency = 'monthly', payout_weekday = 5 where id = $1",
       [kitchenId],
     );
-    expect(await termsAsAdmin(kitchenId)).toEqual({
+    expect(await termsAsAdmin(kitchenId)).toMatchObject({
       commission_bps: 1000,
       commission_is_default: false,
       payout_frequency: "monthly",
@@ -180,5 +180,75 @@ describe("kitchen terms", () => {
     expect(
       await errorCode(db, "update public.vendors set payout_weekday = 0 where id = $1", [kitchenId]),
     ).toBe("23514");
+  });
+});
+
+describe("new-kitchen protections", () => {
+  it("default to a 10% reserve for 60 days, first payout after 14 days, 25 orders a day", async () => {
+    expect(await termsAsAdmin(kitchenId)).toMatchObject({
+      reserve_bps: 1000,
+      new_kitchen_days: 60,
+      first_payout_delay_days: 14,
+      new_kitchen_daily_order_limit: 25,
+      new_kitchen_until: null, // not approved yet
+      protections_are_default: true,
+    });
+  });
+
+  it("can be overridden per kitchen, and 0 removes the order limit", async () => {
+    await db.query(
+      `update public.vendors set reserve_bps = 500, new_kitchen_days = 30, first_payout_delay_days = 7,
+              new_kitchen_daily_order_limit = 0, first_approved_at = '2027-01-10T20:00:00Z'
+       where id = $1`,
+      [kitchenId],
+    );
+    const t = await termsAsAdmin(kitchenId);
+    expect(t).toMatchObject({
+      reserve_bps: 500,
+      new_kitchen_days: 30,
+      first_payout_delay_days: 7,
+      new_kitchen_daily_order_limit: null,
+      protections_are_default: false,
+    });
+    // 10 Jan 2027 12:00 in Vancouver, plus 30 days.
+    expect(t.new_kitchen_until.toISOString().slice(0, 10)).toBe("2027-02-09");
+  });
+
+  it("platform defaults can be changed by admins", async () => {
+    await actAs(db, { userId: adminId });
+    const r = await db.query(
+      `update public.platform_settings set default_reserve_bps = 0, default_new_kitchen_daily_order_limit = null,
+              updated_by = $1`,
+      [adminId],
+    );
+    expect(r.rowCount).toBe(1);
+  });
+
+  it("cannot be changed by the kitchen's owner, even its first approval date", async () => {
+    await actAs(db, { userId: ownerId });
+    for (const column of [
+      "reserve_bps = 0",
+      "new_kitchen_days = 0",
+      "first_payout_delay_days = 0",
+      "new_kitchen_daily_order_limit = 0",
+      "first_approved_at = now() - interval '1 year'",
+    ]) {
+      expect(await errorCode(db, `update public.vendors set ${column} where id = $1`, [kitchenId])).toBe(
+        INSUFFICIENT_PRIVILEGE,
+      );
+    }
+  });
+
+  it("reject out-of-range values", async () => {
+    for (const bad of [
+      "reserve_bps = 6000",
+      "new_kitchen_days = 400",
+      "first_payout_delay_days = 61",
+      "new_kitchen_daily_order_limit = -1",
+    ]) {
+      expect(await errorCode(db, `update public.vendors set ${bad} where id = $1`, [kitchenId])).toBe(
+        "23514",
+      );
+    }
   });
 });

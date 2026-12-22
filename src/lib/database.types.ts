@@ -39,14 +39,14 @@ export type Database = {
                   ]
                 },"platform_settings": {
                   Row: {
-                    "default_commission_bps": number,"default_payout_frequency": Database["public"]['Enums']["payout_frequency"],"default_payout_weekday": number,"id": boolean,"updated_at": string,"updated_by": string | null
+                    "default_commission_bps": number,"default_first_payout_delay_days": number,"default_new_kitchen_daily_order_limit": number | null,"default_new_kitchen_days": number,"default_payout_frequency": Database["public"]['Enums']["payout_frequency"],"default_payout_weekday": number,"default_reserve_bps": number,"id": boolean,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "default_commission_bps"?: number,"default_payout_frequency"?: Database["public"]['Enums']["payout_frequency"],"default_payout_weekday"?: number,"id"?: boolean,"updated_at"?: string,"updated_by"?: string | null
+                    "default_commission_bps"?: number,"default_first_payout_delay_days"?: number,"default_new_kitchen_daily_order_limit"?: number | null,"default_new_kitchen_days"?: number,"default_payout_frequency"?: Database["public"]['Enums']["payout_frequency"],"default_payout_weekday"?: number,"default_reserve_bps"?: number,"id"?: boolean,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "default_commission_bps"?: number,"default_payout_frequency"?: Database["public"]['Enums']["payout_frequency"],"default_payout_weekday"?: number,"id"?: boolean,"updated_at"?: string,"updated_by"?: string | null
+                    "default_commission_bps"?: number,"default_first_payout_delay_days"?: number,"default_new_kitchen_daily_order_limit"?: number | null,"default_new_kitchen_days"?: number,"default_payout_frequency"?: Database["public"]['Enums']["payout_frequency"],"default_payout_weekday"?: number,"default_reserve_bps"?: number,"id"?: boolean,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     
@@ -115,14 +115,14 @@ isOneToOne: false
                   ]
                 },"vendors": {
                   Row: {
-                    "about": string | null,"agreement_accepted_at": string | null,"agreement_version": string | null,"base_city": string,"business_name": string,"commission_bps": number | null,"created_at": string,"deleted_at": string | null,"id": string,"owner_id": string,"payout_frequency": Database["public"]['Enums']["payout_frequency"] | null,"payout_weekday": number | null,"payouts_enabled": boolean,"permit_checked_at": string | null,"permit_checked_by": string | null,"permit_expires_on": string | null,"phone": string,"review_note": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"status": Database["public"]['Enums']["vendor_status"],"stripe_account_id": string | null,"submitted_at": string | null,"terms_note": string | null,"updated_at": string,"vendor_is_live": boolean | null
+                    "about": string | null,"agreement_accepted_at": string | null,"agreement_version": string | null,"base_city": string,"business_name": string,"commission_bps": number | null,"created_at": string,"deleted_at": string | null,"first_approved_at": string | null,"first_payout_delay_days": number | null,"id": string,"new_kitchen_daily_order_limit": number | null,"new_kitchen_days": number | null,"owner_id": string,"payout_frequency": Database["public"]['Enums']["payout_frequency"] | null,"payout_weekday": number | null,"payouts_enabled": boolean,"permit_checked_at": string | null,"permit_checked_by": string | null,"permit_expires_on": string | null,"phone": string,"reserve_bps": number | null,"review_note": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"status": Database["public"]['Enums']["vendor_status"],"stripe_account_id": string | null,"submitted_at": string | null,"terms_note": string | null,"updated_at": string,"vendor_is_live": boolean | null
                   }
                   ComputedFields: "vendor_is_live"
                   Insert: {
-                    "about"?: string | null,"agreement_accepted_at"?: string | null,"agreement_version"?: string | null,"base_city": string,"business_name": string,"commission_bps"?: number | null,"created_at"?: string,"deleted_at"?: string | null,"id"?: string,"owner_id": string,"payout_frequency"?: Database["public"]['Enums']["payout_frequency"] | null,"payout_weekday"?: number | null,"payouts_enabled"?: boolean,"permit_checked_at"?: string | null,"permit_checked_by"?: string | null,"permit_expires_on"?: string | null,"phone": string,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: Database["public"]['Enums']["vendor_status"],"stripe_account_id"?: string | null,"submitted_at"?: string | null,"terms_note"?: string | null,"updated_at"?: string
+                    "about"?: string | null,"agreement_accepted_at"?: string | null,"agreement_version"?: string | null,"base_city": string,"business_name": string,"commission_bps"?: number | null,"created_at"?: string,"deleted_at"?: string | null,"first_approved_at"?: string | null,"first_payout_delay_days"?: number | null,"id"?: string,"new_kitchen_daily_order_limit"?: number | null,"new_kitchen_days"?: number | null,"owner_id": string,"payout_frequency"?: Database["public"]['Enums']["payout_frequency"] | null,"payout_weekday"?: number | null,"payouts_enabled"?: boolean,"permit_checked_at"?: string | null,"permit_checked_by"?: string | null,"permit_expires_on"?: string | null,"phone": string,"reserve_bps"?: number | null,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: Database["public"]['Enums']["vendor_status"],"stripe_account_id"?: string | null,"submitted_at"?: string | null,"terms_note"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "about"?: string | null,"agreement_accepted_at"?: string | null,"agreement_version"?: string | null,"base_city"?: string,"business_name"?: string,"commission_bps"?: number | null,"created_at"?: string,"deleted_at"?: string | null,"id"?: string,"owner_id"?: string,"payout_frequency"?: Database["public"]['Enums']["payout_frequency"] | null,"payout_weekday"?: number | null,"payouts_enabled"?: boolean,"permit_checked_at"?: string | null,"permit_checked_by"?: string | null,"permit_expires_on"?: string | null,"phone"?: string,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: Database["public"]['Enums']["vendor_status"],"stripe_account_id"?: string | null,"submitted_at"?: string | null,"terms_note"?: string | null,"updated_at"?: string
+                    "about"?: string | null,"agreement_accepted_at"?: string | null,"agreement_version"?: string | null,"base_city"?: string,"business_name"?: string,"commission_bps"?: number | null,"created_at"?: string,"deleted_at"?: string | null,"first_approved_at"?: string | null,"first_payout_delay_days"?: number | null,"id"?: string,"new_kitchen_daily_order_limit"?: number | null,"new_kitchen_days"?: number | null,"owner_id"?: string,"payout_frequency"?: Database["public"]['Enums']["payout_frequency"] | null,"payout_weekday"?: number | null,"payouts_enabled"?: boolean,"permit_checked_at"?: string | null,"permit_checked_by"?: string | null,"permit_expires_on"?: string | null,"phone"?: string,"reserve_bps"?: number | null,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: Database["public"]['Enums']["vendor_status"],"stripe_account_id"?: string | null,"submitted_at"?: string | null,"terms_note"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -214,7 +214,7 @@ isOneToOne: false
                            },
 "vendor_terms":
 { Args: { "p_vendor": string }; Returns: {
-              "commission_bps": number,"commission_is_default": boolean,"payout_frequency": Database["public"]['Enums']["payout_frequency"],"payout_weekday": number
+              "commission_bps": number,"commission_is_default": boolean,"first_payout_delay_days": number,"new_kitchen_daily_order_limit": number,"new_kitchen_days": number,"new_kitchen_until": string,"payout_frequency": Database["public"]['Enums']["payout_frequency"],"payout_weekday": number,"protections_are_default": boolean,"reserve_bps": number
             }[]
                            }
           }

@@ -119,6 +119,20 @@ grants and an RLS test for each policy, and every milestone ends with E2E tests 
   - Turning cities on one at a time.
   - Staging and backups need accounts only the founder can create.
 
+## Kitchen accountability (founder, 2026-12-22)
+
+- Kitchens carry the cost of refunds, chargebacks, Stripe dispute fees and negative balances they cause. Fraud
+  by a customer when the kitchen delivered properly stays with Tiffin Picks.
+- Four protections, defaults in admin, overridable per kitchen:
+  - 10% reserve held back for the first 60 days after approval, then paid out.
+  - First payout at least 14 days after the first delivery.
+  - Up to 25 orders per delivery day during the first 60 days.
+- The kitchen agreement outline (DRAFT, for the lawyer) lists every responsibility. It covers liability
+  insurance; the amount is to be set before launch.
+- Stripe setup confirmed in the dashboard: destination charges, platform covers losses and pays fees, Express
+  dashboard, embedded onboarding. Kitchen payouts are set to manual and run by our own scheduled job, which
+  applies each kitchen's schedule and protections.
+
 ## Needs outside advice before launch (not before building)
 
 - **Sales tax:** whether GST applies to meals sold through a platform, and who collects it, the kitchen

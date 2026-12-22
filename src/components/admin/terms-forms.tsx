@@ -16,7 +16,100 @@ function Saved({ state }: { state: FormState }) {
   );
 }
 
-type PlatformDefaults = { commissionPercent: string; payoutFrequency: string; payoutWeekday: number };
+type ProtectionValues = {
+  reservePercent: string;
+  newKitchenDays: string;
+  firstPayoutDelayDays: string;
+  orderLimit: string;
+};
+
+/** The four new-kitchen protections. On the platform form every field is required except the order limit; on a
+ * kitchen's form blank means "use the default" and the placeholders show the defaults. */
+function ProtectionFields({
+  prefix,
+  state,
+  current,
+  defaults,
+}: {
+  prefix: string;
+  state: FormState;
+  current: ProtectionValues;
+  defaults?: ProtectionValues;
+}) {
+  const e = state.errors ?? {};
+  const blank = defaults ? "Leave blank for the default." : undefined;
+  const fields = [
+    {
+      name: "reserve",
+      label: "Reserve held back (%)",
+      hint: `Share of each payout kept during the new-kitchen period, then paid out. ${blank ?? ""}`,
+      value: current.reservePercent,
+      placeholder: defaults?.reservePercent,
+      mode: "decimal" as const,
+    },
+    {
+      name: "newKitchenDays",
+      label: "New-kitchen period (days)",
+      hint: `Counted from first approval. ${blank ?? ""}`,
+      value: current.newKitchenDays,
+      placeholder: defaults?.newKitchenDays,
+      mode: "numeric" as const,
+    },
+    {
+      name: "firstPayoutDelayDays",
+      label: "First payout delay (days)",
+      hint: `Days after the first delivery before the first payout. ${blank ?? ""}`,
+      value: current.firstPayoutDelayDays,
+      placeholder: defaults?.firstPayoutDelayDays,
+      mode: "numeric" as const,
+    },
+    {
+      name: "orderLimit",
+      label: "Daily order limit while new",
+      hint: defaults
+        ? "Leave blank for the default. Enter 0 for no limit."
+        : "Orders per delivery day. Leave blank for no limit.",
+      value: current.orderLimit,
+      placeholder: defaults?.orderLimit || (defaults ? "No limit" : undefined),
+      mode: "numeric" as const,
+    },
+  ];
+  return (
+    <fieldset className="space-y-3">
+      <legend className="font-semibold">New-kitchen protections</legend>
+      <div className="grid gap-5 sm:grid-cols-2">
+        {fields.map((f) => (
+          <Field
+            key={f.name}
+            id={`${prefix}-${f.name}`}
+            label={f.label}
+            hint={f.hint.trim()}
+            error={e[f.name]}
+          >
+            {(d) => (
+              <Input
+                id={`${prefix}-${f.name}`}
+                name={f.name}
+                inputMode={f.mode}
+                placeholder={f.placeholder}
+                defaultValue={value(state, f.name) ?? f.value}
+                aria-invalid={!!e[f.name]}
+                aria-describedby={d}
+              />
+            )}
+          </Field>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+type PlatformDefaults = {
+  commissionPercent: string;
+  payoutFrequency: string;
+  payoutWeekday: number;
+  protections: ProtectionValues;
+};
 
 export function PlatformTermsForm({ current }: { current: PlatformDefaults }) {
   const [state, action, pending] = useActionState(updatePlatformTerms, initialFormState);
@@ -71,6 +164,7 @@ export function PlatformTermsForm({ current }: { current: PlatformDefaults }) {
           )}
         </Field>
       </div>
+      <ProtectionFields prefix="p" state={state} current={current.protections} />
       <div className="flex flex-wrap items-center gap-4">
         <Button type="submit" disabled={pending}>
           {pending ? "Saving…" : "Save defaults"}
@@ -86,10 +180,19 @@ type KitchenTerms = {
   commissionPercent: string; // "" = default
   payoutFrequency: string; // "default" or a frequency
   payoutWeekday: string; // "default" or 1-7
+  protections: ProtectionValues; // "" = default
   note: string;
 };
 
-export function KitchenTermsForm({ current, defaults }: { current: KitchenTerms; defaults: string[] }) {
+export function KitchenTermsForm({
+  current,
+  defaults,
+  defaultProtections,
+}: {
+  current: KitchenTerms;
+  defaults: string[];
+  defaultProtections: ProtectionValues;
+}) {
   const [state, action, pending] = useActionState(updateKitchenTerms, initialFormState);
   const e = state.errors ?? {};
   const [defaultCommission, defaultFrequency, defaultWeekday] = defaults;
@@ -152,6 +255,12 @@ export function KitchenTermsForm({ current, defaults }: { current: KitchenTerms;
           )}
         </Field>
       </div>
+      <ProtectionFields
+        prefix="k"
+        state={state}
+        current={current.protections}
+        defaults={defaultProtections}
+      />
       <Field
         id="k-note"
         label="Why these terms?"
