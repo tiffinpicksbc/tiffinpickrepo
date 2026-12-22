@@ -28,7 +28,7 @@ describe("catering forms", () => {
     for (const bad of [
       { guests: "6" },
       { guests: "12.5" },
-      { city: "seattle" },
+      { city: "Seattle, WA" },
       { diets: ["paleo"] },
       { deliverAt: "25:00" },
       { budget: "lots" },

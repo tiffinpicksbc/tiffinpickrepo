@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { CITIES } from "@/lib/constants/cities";
+import { cityValue } from "@/lib/constants/cities";
 import { checkbox, email, optionalText, requiredPhone } from "@/lib/validation/fields";
 
 /** The delivery details a customer gives at checkout. Prices are never taken from the form. */
@@ -12,7 +12,7 @@ export const orderFormSchema = z
       .min(1, "Please enter your name.")
       .max(80, "Please keep this under 80 characters."),
     phone: requiredPhone,
-    city: z.enum(CITIES.map((c) => c.value) as [string, ...string[]], "Please pick your city."),
+    city: cityValue("Please pick your city."),
     address: z
       .string()
       .trim()

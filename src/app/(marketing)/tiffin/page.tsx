@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CAMPUSES } from "@/lib/constants/campuses";
-import { CITIES, citySlug, REGIONS, shortCityLabel } from "@/lib/constants/cities";
+import { citySlug, REGIONS } from "@/lib/constants/cities";
+import { cityOptions } from "@/server/cities";
 
 export const metadata: Metadata = {
   title: "Cities we serve",
@@ -10,7 +11,8 @@ export const metadata: Metadata = {
   alternates: { canonical: "/tiffin" },
 };
 
-export default function CitiesPage() {
+export default async function CitiesPage() {
+  const cities = await cityOptions();
   return (
     <div className="mx-auto max-w-6xl px-4 pt-10 pb-6 sm:pt-16">
       <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">Cities we serve</h1>
@@ -24,27 +26,29 @@ export default function CitiesPage() {
             {r.label}
           </h2>
           <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {CITIES.filter((c) => c.region === r.value).map((c) => {
-              const campuses = CAMPUSES.filter((k) => k.city === c.value).length;
-              return (
-                <li key={c.value}>
-                  <Link
-                    href={`/tiffin/${citySlug(c.value)}`}
-                    className="flex min-h-16 items-center justify-between gap-3 rounded-2xl border border-line px-4 py-3 hover:border-ink"
-                  >
-                    <span>
-                      <span className="block font-semibold">{shortCityLabel(c.value)}</span>
-                      {campuses > 0 && (
-                        <span className="block text-sm text-muted">
-                          {campuses} {campuses === 1 ? "campus" : "campuses"}
-                        </span>
-                      )}
-                    </span>
-                    <span aria-hidden="true">→</span>
-                  </Link>
-                </li>
-              );
-            })}
+            {cities
+              .filter((c) => c.region === r.value)
+              .map((c) => {
+                const campuses = CAMPUSES.filter((k) => k.city === c.value).length;
+                return (
+                  <li key={c.value}>
+                    <Link
+                      href={`/tiffin/${citySlug(c.value)}`}
+                      className="flex min-h-16 items-center justify-between gap-3 rounded-2xl border border-line px-4 py-3 hover:border-ink"
+                    >
+                      <span>
+                        <span className="block font-semibold">{c.short}</span>
+                        {campuses > 0 && (
+                          <span className="block text-sm text-muted">
+                            {campuses} {campuses === 1 ? "campus" : "campuses"}
+                          </span>
+                        )}
+                      </span>
+                      <span aria-hidden="true">→</span>
+                    </Link>
+                  </li>
+                );
+              })}
           </ul>
         </section>
       ))}

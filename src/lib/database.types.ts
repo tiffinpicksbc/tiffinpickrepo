@@ -81,6 +81,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "orders"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "catering_requests_city_fkey"
+      columns: ["city"]
+isOneToOne: false
+      referencedRelation: "service_cities"
+      referencedColumns: ["city"]
     }
                   ]
                 },"deliveries": {
@@ -245,6 +251,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "catering_quotes"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "orders_delivery_city_fkey"
+      columns: ["delivery_city"]
+isOneToOne: false
+      referencedRelation: "service_cities"
+      referencedColumns: ["city"]
     },{
       foreignKeyName: "orders_plan_id_fkey"
       columns: ["plan_id"]
@@ -415,14 +427,14 @@ isOneToOne: false
                   ]
                 },"service_cities": {
                   Row: {
-                    "city": string,"opened_at": string | null,"orders_open": boolean,"updated_at": string,"updated_by": string | null
+                    "added_at": string | null,"added_by": string | null,"built_in": boolean,"city": string,"health_authority": string | null,"label": string | null,"opened_at": string | null,"orders_open": boolean,"region": string | null,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "city": string,"opened_at"?: string | null,"orders_open"?: boolean,"updated_at"?: string,"updated_by"?: string | null
+                    "added_at"?: string | null,"added_by"?: string | null,"built_in"?: boolean,"city": string,"health_authority"?: string | null,"label"?: string | null,"opened_at"?: string | null,"orders_open"?: boolean,"region"?: string | null,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "city"?: string,"opened_at"?: string | null,"orders_open"?: boolean,"updated_at"?: string,"updated_by"?: string | null
+                    "added_at"?: string | null,"added_by"?: string | null,"built_in"?: boolean,"city"?: string,"health_authority"?: string | null,"label"?: string | null,"opened_at"?: string | null,"orders_open"?: boolean,"region"?: string | null,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     
@@ -540,6 +552,12 @@ isOneToOne: false
                   }
                   Relationships: [
                     {
+      foreignKeyName: "vendor_zones_city_fkey"
+      columns: ["city"]
+isOneToOne: false
+      referencedRelation: "service_cities"
+      referencedColumns: ["city"]
+    },{
       foreignKeyName: "vendor_zones_vendor_id_fkey"
       columns: ["vendor_id"]
 isOneToOne: false
@@ -559,7 +577,13 @@ isOneToOne: false
                     "about"?: string | null,"agreement_accepted_at"?: string | null,"agreement_version"?: string | null,"base_city"?: string,"business_name"?: string,"catering_cancel_hours"?: number | null,"commission_bps"?: number | null,"created_at"?: string,"currency"?: string,"daily_capacity"?: number | null,"deleted_at"?: string | null,"delivery_fee_cents"?: number,"first_approved_at"?: string | null,"first_payout_delay_days"?: number | null,"id"?: string,"is_test"?: boolean,"leaving_on"?: string | null,"leaving_reason"?: string | null,"leaving_requested_at"?: string | null,"min_order_cents"?: number,"new_kitchen_daily_order_limit"?: number | null,"new_kitchen_days"?: number | null,"offers_catering"?: boolean,"owner_id"?: string,"payout_frequency"?: Database["public"]['Enums']["payout_frequency"] | null,"payout_weekday"?: number | null,"payouts_enabled"?: boolean,"permit_checked_at"?: string | null,"permit_checked_by"?: string | null,"permit_expires_on"?: string | null,"phone"?: string,"reserve_bps"?: number | null,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"slug"?: string,"status"?: Database["public"]['Enums']["vendor_status"],"stripe_account_id"?: string | null,"stripe_details_due"?: boolean,"stripe_payout_failed_at"?: string | null,"submitted_at"?: string | null,"terms_note"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
-                    
+                    {
+      foreignKeyName: "vendors_base_city_fkey"
+      columns: ["base_city"]
+isOneToOne: false
+      referencedRelation: "service_cities"
+      referencedColumns: ["city"]
+    }
                   ]
                 },"waitlist_students": {
                   Row: {
@@ -573,7 +597,13 @@ isOneToOne: false
                     "budget_range"?: string | null,"campus"?: string | null,"city"?: string | null,"consent_at"?: string | null,"consent_email"?: boolean,"consent_text"?: string | null,"consent_version"?: string | null,"created_at"?: string,"cuisines"?: (string)[],"deleted_at"?: string | null,"diets"?: (string)[],"email"?: string,"first_name"?: string | null,"id"?: string,"phone"?: string | null,"postal_prefix"?: string | null,"preferred_start"?: string | null
                   }
                   Relationships: [
-                    
+                    {
+      foreignKeyName: "waitlist_students_city_fkey"
+      columns: ["city"]
+isOneToOne: false
+      referencedRelation: "service_cities"
+      referencedColumns: ["city"]
+    }
                   ]
                 },"waitlist_vendors": {
                   Row: {
@@ -587,7 +617,13 @@ isOneToOne: false
                     "already_delivers"?: boolean | null,"business_name"?: string | null,"city"?: string | null,"consent_at"?: string | null,"consent_email"?: boolean,"consent_text"?: string | null,"consent_version"?: string | null,"contact_name"?: string,"created_at"?: string,"cuisines"?: (string)[],"daily_capacity"?: number | null,"deleted_at"?: string | null,"delivery_areas"?: (string)[],"email"?: string,"id"?: string,"permit_authority"?: string | null,"permit_status"?: string,"phone"?: string
                   }
                   Relationships: [
-                    
+                    {
+      foreignKeyName: "waitlist_vendors_city_fkey"
+      columns: ["city"]
+isOneToOne: false
+      referencedRelation: "service_cities"
+      referencedColumns: ["city"]
+    }
                   ]
                 }
           }
@@ -606,7 +642,13 @@ isOneToOne: false
                   }
                   ComputedFields: never
                   Relationships: [
-                    
+                    {
+      foreignKeyName: "waitlist_students_city_fkey"
+      columns: ["city"]
+isOneToOne: false
+      referencedRelation: "service_cities"
+      referencedColumns: ["city"]
+    }
                   ]
                 },"student_demand_by_diet": {
                   Row: {
@@ -627,6 +669,9 @@ isOneToOne: false
                            },
 "accept_vendor_agreement":
 { Args: { "p_version": string }; Returns: undefined
+                           },
+"add_service_city":
+{ Args: { "p_health_authority": string,"p_label": string,"p_region": string }; Returns: string
                            },
 "admin_cancel_kitchen_leaving":
 { Args: { "p_vendor": string }; Returns: undefined
@@ -925,6 +970,11 @@ isOneToOne: false
                            },
 "send_catering_quote":
 { Args: { "p_delivery_fee_cents": number,"p_food_cents": number,"p_menu": string,"p_request": string,"p_valid_until": string }; Returns: string
+                           },
+"service_city_list":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "built_in": boolean,"city": string,"health_authority": string,"label": string,"orders_open": boolean,"region": string
+            }[]
                            },
 "set_city_orders_open":
 { Args: { "p_city": string,"p_open": boolean }; Returns: boolean

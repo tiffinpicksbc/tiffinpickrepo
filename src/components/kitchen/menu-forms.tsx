@@ -5,7 +5,7 @@ import { FormMessage, value, values } from "@/components/forms/form-parts";
 import { Button } from "@/components/ui/button";
 import { ChoiceGroup, Field, Input, Select, Textarea } from "@/components/ui/field";
 import { ALLERGENS } from "@/lib/constants/allergens";
-import { CITIES } from "@/lib/constants/cities";
+import type { CityOption } from "@/lib/constants/cities";
 import { PICKABLE_DIETS } from "@/lib/constants/options";
 import { ISO_WEEKDAYS, PLAN_KINDS } from "@/lib/validation/menu";
 import { initialFormState, type FormState } from "@/server/actions/form-state";
@@ -253,7 +253,13 @@ export type DeliveryValues = {
   days: Record<number, { start: string; end: string } | undefined>;
 };
 
-export function DeliveryForm({ current }: { current: DeliveryValues }) {
+export function DeliveryForm({
+  current,
+  cities,
+}: {
+  current: DeliveryValues;
+  cities: readonly CityOption[];
+}) {
   const [state, action, pending] = useActionState(saveDeliverySettings, initialFormState);
   const e = state.errors ?? {};
   const sent = state.status === "error" && state.values;
@@ -265,7 +271,7 @@ export function DeliveryForm({ current }: { current: DeliveryValues }) {
         name="cities"
         legend="Cities you deliver to"
         type="checkbox"
-        options={CITIES}
+        options={cities.map((c) => ({ value: c.value, label: c.label }))}
         selected={sent ? values(state, "cities") : current.cities}
         error={e.cities}
       />

@@ -9,7 +9,7 @@ import {
 } from "@/components/kitchen/forms";
 import { StripeOnboarding } from "@/components/kitchen/stripe-onboarding";
 import { Button } from "@/components/ui/button";
-import { healthAuthorityFor } from "@/lib/constants/health-authorities";
+import { cityOptions, healthAuthorityOf } from "@/server/cities";
 import { VENDOR_AGREEMENT_SECTIONS, VENDOR_AGREEMENT_VERSION } from "@/lib/legal/vendor-agreement";
 import { describePayouts, describeProtections, formatBps } from "@/lib/marketplace/terms";
 import { eventDateLabel } from "@/lib/validation/catering";
@@ -44,7 +44,7 @@ const dateLabel = (iso: string) =>
 async function Portal({ searchParams }: { searchParams: SearchParams }) {
   const { payouts } = await searchParams;
   const { supabase, user } = await requireKitchenUser();
-  const kitchen = await myKitchen(supabase, user.id);
+  const [kitchen, cities] = await Promise.all([myKitchen(supabase, user.id), cityOptions()]);
 
   const header = (
     <div className="flex flex-wrap items-start justify-between gap-4">
@@ -68,7 +68,7 @@ async function Portal({ searchParams }: { searchParams: SearchParams }) {
         {header}
         <Step n={1} title="Your kitchen" done={false}>
           <p className="mb-5 text-muted">Start with the basics. You can change these later.</p>
-          <KitchenDetailsForm isNew />
+          <KitchenDetailsForm isNew cities={cities} />
         </Step>
       </div>
     );
@@ -123,7 +123,7 @@ async function Portal({ searchParams }: { searchParams: SearchParams }) {
   const docsDone = has("health_permit") && has("foodsafe");
   const agreed = kitchen.agreement_version === VENDOR_AGREEMENT_VERSION;
   const canSubmit = kitchen.status === "draft" || kitchen.status === "rejected";
-  const authority = healthAuthorityFor(kitchen.base_city);
+  const authority = await healthAuthorityOf(kitchen.base_city);
 
   return (
     <div className="space-y-8">
@@ -245,6 +245,7 @@ async function Portal({ searchParams }: { searchParams: SearchParams }) {
 
       <Step n={1} title="Your kitchen" done>
         <KitchenDetailsForm
+          cities={cities}
           isNew={false}
           current={{
             businessName: kitchen.business_name,

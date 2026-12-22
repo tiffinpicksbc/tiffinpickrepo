@@ -11,7 +11,7 @@ import { HeroDelivery } from "@/components/landing/hero-delivery";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Select } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
-import { CITIES, shortCityLabel } from "@/lib/constants/cities";
+import { BUILT_IN_CITIES } from "@/lib/constants/cities";
 import { DIETS } from "@/lib/constants/options";
 import { DEMO_DELIVERIES, DEMO_WAITLIST_NEARBY } from "@/lib/demo/dashboard";
 import {
@@ -24,6 +24,7 @@ import {
   type DemoKitchen,
 } from "@/lib/demo/kitchens";
 import { site } from "@/lib/site";
+import { cityOptions } from "@/server/cities";
 
 const reasons = [
   { title: "Permit checked", body: "We list a kitchen only after checking its food permit documents." },
@@ -48,7 +49,7 @@ const organizationJsonLd = {
   url: site.url,
   logo: `${site.url}/icon.svg`,
   description: site.description,
-  areaServed: CITIES.map((c) => ({ "@type": "City", name: shortCityLabel(c.value) })),
+  areaServed: BUILT_IN_CITIES.map((c) => ({ "@type": "City", name: c.short })),
 };
 
 const websiteJsonLd = {
@@ -59,7 +60,8 @@ const websiteJsonLd = {
   inLanguage: "en-CA",
 };
 
-export default function HomePage() {
+export default async function HomePage() {
+  const cities = await cityOptions();
   const featured = sortDemoKitchens([...DEMO_KITCHENS], "per_meal").slice(0, 8);
   const lowestPerMeal = Math.min(...comparePreview.map(lowestPerMealCents));
   const lowestTrial = Math.min(...comparePreview.map((k) => k.trialPriceCents));
@@ -90,7 +92,7 @@ export default function HomePage() {
                 Where should it come?
               </label>
               <Select id="hero-city" name="city" defaultValue="" className="font-semibold">
-                <CityOptions placeholder="Choose your city" />
+                <CityOptions placeholder="Choose your city" cities={cities} />
               </Select>
             </div>
             <Button type="submit" className="self-end">
@@ -237,7 +239,7 @@ export default function HomePage() {
             <p className="mt-6 text-white/90">One email when we launch in your city. Unsubscribe any time.</p>
           </div>
           <div className="rounded-2xl bg-surface p-5 text-ink shadow-xl sm:p-6">
-            <CustomerWaitlistForm />
+            <CustomerWaitlistForm cities={cities} />
           </div>
         </div>
       </section>

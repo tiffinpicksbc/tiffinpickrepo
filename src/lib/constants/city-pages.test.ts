@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CITIES, cityAreas, cityFromSlug, citySlug } from "./cities";
+import { CITIES, cityAreas, cityFromSlug, citySlug, shortCityLabel } from "./cities";
 
 describe("city page helpers", () => {
   it("turn every city into a unique slug and back", () => {
@@ -16,5 +16,19 @@ describe("city page helpers", () => {
     expect(cityAreas("langley_township")).toEqual(["Willoughby", "Walnut Grove", "Aldergrove"]);
     expect(cityAreas("burnaby")).toEqual([]);
     expect(cityAreas("langley_city")).toEqual([]);
+  });
+});
+
+describe("cities admins add", () => {
+  it("read back as their name and get a page", () => {
+    expect(shortCityLabel("salt_spring_island")).toBe("Salt Spring Island");
+    expect(shortCityLabel("delta")).toBe("Delta");
+    const added = {
+      value: "squamish",
+      label: "Squamish",
+      short: "Squamish",
+      region: "metro_vancouver" as const,
+    };
+    expect(cityFromSlug("squamish", [added])?.label).toBe("Squamish");
   });
 });

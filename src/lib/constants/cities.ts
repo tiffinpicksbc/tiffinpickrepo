@@ -1,7 +1,10 @@
+import { z } from "zod";
+
 // Where Tiffin Picks operates: every Metro Vancouver member jurisdiction (21 municipalities, Electoral
 // Area A and Tsawwassen First Nation) plus the Fraser Valley. Labels name well-known neighbourhoods so
 // people who say "Langley" or "North Van" can find the right one.
-// The database checks `city` against these values (supabase/migrations) — change both together.
+// These are the built-in cities. Admins add more at /admin/cities (stored in public.service_cities, read on the
+// server with serviceCities() in src/server/cities.ts); every list a person sees comes from there.
 
 export const CITIES = [
   { value: "vancouver", label: "Vancouver", region: "metro_vancouver" },
@@ -72,21 +75,41 @@ export const REGIONS = [
   { value: "fraser_valley", label: "Fraser Valley" },
 ] as const;
 
-/** Short label for tight spaces such as cards: "Delta" instead of "Delta (Ladner, …)". */
+/** The shape of a city value; the server checks the value is on the list (`isServiceCity`, and a foreign key). */
+export const cityValue = (message = "Please choose a city.") =>
+  z.string(message).regex(/^[a-z][a-z0-9_]{1,39}$/, message);
+
+export type Region = (typeof REGIONS)[number]["value"];
+
+/** A city as forms and lists use it, built-in or added by an admin. */
+export type CityOption = { value: string; label: string; short: string; region: Region };
+
+/** The built-in cities as options. */
+export const BUILT_IN_CITIES: CityOption[] = CITIES.map((c) => ({
+  value: c.value,
+  label: c.label,
+  short: "short" in c ? c.short : c.label,
+  region: c.region,
+}));
+
+/** A name for a value no list knows yet, so an added city still reads well: `salt_spring_island` → "Salt Spring Island". */
+const fromValue = (value: string) => value.replaceAll("_", " ").replace(/\b[a-z]/g, (ch) => ch.toUpperCase());
+
+/** Short label for tight spaces such as cards: "Delta" instead of "Delta (Ladner, …)". Admin-added cities are stored
+ * from their name, so their value reads back as the name. */
 export function shortCityLabel(value: string): string {
-  const city = CITIES.find((c) => c.value === value);
-  if (!city) return value;
-  return "short" in city ? city.short : city.label;
+  return BUILT_IN_CITIES.find((c) => c.value === value)?.short ?? fromValue(value);
 }
 
 /** URL slug for a city page: `north_vancouver_city` → `north-vancouver-city`. */
-export const citySlug = (value: City) => value.replaceAll("_", "-");
+export const citySlug = (value: string) => value.replaceAll("_", "-");
 
 /** The city for a URL slug, or undefined. */
-export const cityFromSlug = (slug: string) => CITIES.find((c) => citySlug(c.value) === slug);
+export const cityFromSlug = (slug: string, cities: readonly CityOption[] = BUILT_IN_CITIES) =>
+  cities.find((c) => citySlug(c.value) === slug);
 
 /** Neighbourhoods named in a city's label: "Surrey (incl. Cloverdale, Newton, Fleetwood)" → the three. */
-export function cityAreas(value: City): string[] {
+export function cityAreas(value: string): string[] {
   const inside = CITIES.find((c) => c.value === value)?.label.match(/\(([^)]+)\)/)?.[1];
   if (!inside || !inside.includes(",")) return [];
   return inside

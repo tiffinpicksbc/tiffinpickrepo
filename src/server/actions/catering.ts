@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { CITIES } from "@/lib/constants/cities";
+import { BUILT_IN_CITIES, shortCityLabel } from "@/lib/constants/cities";
 import { logError } from "@/lib/log";
 import { site } from "@/lib/site";
 import { checkoutSessionParams, type CheckoutOrder } from "@/lib/stripe/checkout";
@@ -40,7 +40,8 @@ function dbMessage(error: { code?: string; message?: string } | null, fallback: 
   return fallback;
 }
 
-const cityLabel = (value: string) => CITIES.find((c) => c.value === value)?.label ?? value;
+const cityLabel = (value: string) =>
+  BUILT_IN_CITIES.find((c) => c.value === value)?.label ?? shortCityLabel(value);
 
 async function ownerEmail(ownerId: string) {
   const { data } = await createServiceClient().auth.admin.getUserById(ownerId);

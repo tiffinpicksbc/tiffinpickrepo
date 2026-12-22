@@ -1,6 +1,4 @@
-import { CITIES, shortCityLabel } from "@/lib/constants/cities";
 import {
-  CITY_HEALTH_AUTHORITY,
   DOCUMENTS_WE_CHECK,
   HEALTH_AUTHORITIES,
   HEALTH_INFO_CHECKED_ON,
@@ -15,11 +13,12 @@ const checkedOn = new Date(`${HEALTH_INFO_CHECKED_ON}T12:00:00Z`).toLocaleDateSt
   timeZone: "UTC",
 });
 
-const citiesFor = (id: HealthAuthorityId) =>
-  CITIES.filter((c) => CITY_HEALTH_AUTHORITY[c.value] === id).map((c) => shortCityLabel(c.value));
+type PermitCity = { short: string; healthAuthority: HealthAuthorityId };
 
 /** Permit guidance for kitchens, taken from the health authorities' own websites. */
-export function HealthAuthorityGuide() {
+export function HealthAuthorityGuide({ cities }: { cities: readonly PermitCity[] }) {
+  const citiesFor = (id: HealthAuthorityId) =>
+    cities.filter((c) => c.healthAuthority === id).map((c) => c.short);
   return (
     <section
       aria-labelledby="permits-heading"
