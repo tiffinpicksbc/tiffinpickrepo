@@ -283,6 +283,32 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"reconciliation_findings": {
+                  Row: {
+                    "actual_cents": number,"created_at": string,"expected_cents": number,"id": string,"kind": string,"order_id": string | null,"resolution_note": string | null,"resolved_at": string | null,"resolved_by": string | null,"run_on": string,"subject": string,"vendor_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actual_cents": number,"created_at"?: string,"expected_cents": number,"id"?: string,"kind": string,"order_id"?: string | null,"resolution_note"?: string | null,"resolved_at"?: string | null,"resolved_by"?: string | null,"run_on": string,"subject": string,"vendor_id"?: string | null
+                  }
+                  Update: {
+                    "actual_cents"?: number,"created_at"?: string,"expected_cents"?: number,"id"?: string,"kind"?: string,"order_id"?: string | null,"resolution_note"?: string | null,"resolved_at"?: string | null,"resolved_by"?: string | null,"run_on"?: string,"subject"?: string,"vendor_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "reconciliation_findings_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reconciliation_findings_vendor_id_fkey"
+      columns: ["vendor_id"]
+isOneToOne: false
+      referencedRelation: "vendors"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"reviews": {
                   Row: {
                     "city": string,"comment": string | null,"created_at": string,"customer_id": string,"hidden_at": string | null,"hidden_reason": string | null,"id": string,"on_time": number,"order_id": string,"portion": number,"taste": number,"updated_at": string,"vendor_id": string
@@ -626,6 +652,11 @@ isOneToOne: false
               "business_name": string,"complaints": number,"listed": boolean,"meals_delivered": number,"meals_failed": number,"meals_on_time": number,"orders": number,"rating": number,"refunds_cents": number,"reviews": number,"vendor_id": string
             }[]
                            },
+"kitchen_ledger_balances":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "balance_cents": number,"stripe_account_id": string,"vendor_id": string
+            }[]
+                           },
 "kitchen_payable":
 { Args: { "p_vendor": string }; Returns: {
               "balance_cents": number,"first_payout_on": string,"held_cents": number,"payable_cents": number,"reserve_cents": number,"reserve_until": string
@@ -639,6 +670,11 @@ isOneToOne: false
 "kitchen_reviews":
 { Args: { "p_slug": string }; Returns: {
               "city": string,"comment": string,"created_at": string,"on_time": number,"portion": number,"taste": number
+            }[]
+                           },
+"ledger_for_charges":
+{ Args: { "p_charges": (string)[],"p_payment_intents": (string)[] }; Returns: {
+              "charge_id": string,"order_id": string,"recorded": boolean,"refunded_cents": number,"vendor_id": string
             }[]
                            },
 "live_kitchen":
@@ -730,6 +766,9 @@ isOneToOne: false
 { Args: { "p_issue": string,"p_kitchen_at_fault": boolean,"p_note": string,"p_refund_cents": number }; Returns: {
               "kitchen_at_fault": boolean,"payment_intent": string,"refund_cents": number
             }[]
+                           },
+"resolve_reconciliation_finding":
+{ Args: { "p_finding": string,"p_note": string }; Returns: undefined
                            },
 "resume_my_order":
 { Args: { "p_from": string,"p_order": string }; Returns: string
