@@ -100,4 +100,17 @@ describe("closing a date", () => {
     await closeDay(5);
     expect((await meals(id)).filter((m) => m.status === "scheduled").map((m) => m.day)).toEqual([4, 7]);
   });
+  it("still closes the day when there is no room for the meal yet; the meal stays owed", async () => {
+    const id = await order("active", [3]);
+    await db.query("update public.vendors set daily_capacity = 1 where id = $1", [kitchenId]);
+    const filler = await order("active", [4]);
+    await db.query(
+      `insert into public.deliveries (order_id, vendor_id, deliver_on, window_start, window_end)
+       select $1, $2, ${TODAY} + d, '11:30', '13:30' from generate_series(5, 130) d`,
+      [filler, kitchenId],
+    );
+    await closeDay(3);
+    expect(await meals(id)).toEqual([{ day: 3, status: "skipped", kitchen_closed: true }]);
+    expect(await one("select public.meals_owed($1) as owed", [id])).toEqual({ owed: 1 });
+  });
 });

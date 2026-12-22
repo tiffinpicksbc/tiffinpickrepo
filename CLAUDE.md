@@ -236,7 +236,8 @@ pnpm exec supabase migration new <name>
   `kitchen_closed`, and adds it back at the end of the plan with `top_up_meals()` (next open day, not closed, under
   capacity). `addClosedDate` then emails each moved customer once (`emailKitchenClosed`, key
   `kitchen-closed/<delivery id>`); the order page shows "Kitchen closed, moved to the end". Reopening a date moves
-  nothing back.
+  nothing back. If the kitchen has no room in the coming weeks, closing still works (`20270115000000`): the meal stays
+  skipped and owed (`meals_owed()`, refunded on cancel, added back at the next top-up) and the email says so.
 - Scheduled jobs (`20270104000000_scheduled_jobs`, workflow "Scheduled jobs"): `.github/workflows/jobs.yml` calls
   `POST https://tiffinpicks.ca/api/jobs/<name>` with `Authorization: Bearer <JOBS_SECRET>` (daily
   `permit-reminders`, `health` every 6 hours, or by hand). The route answers 503 while `JOBS_SECRET` is unset, 401
