@@ -2,8 +2,10 @@ import "server-only";
 import type Stripe from "stripe";
 import { site } from "@/lib/site";
 import { formatCents } from "@/lib/validation/menu";
+import { logError } from "@/lib/log";
 import { sendEmail } from "@/server/email";
 import { stripe } from "@/server/stripe/client";
+import { takeBack } from "@/server/stripe/kitchen-money";
 import { createServiceClient } from "@/server/supabase/service";
 
 // Webhook handlers for orders. Every one is safe to run twice: the database functions record each Stripe
@@ -40,6 +42,7 @@ export async function handleCheckoutPaid(session: Stripe.Checkout.Session) {
   const email = session.customer_details?.email ?? session.customer_email;
   // Sent on the first delivery of the event only; Resend's idempotency key covers a crash in between.
   if (first && email) await sendOrderConfirmation(orderId, email);
+  if (first) await sendKitchenNewOrder(orderId);
   if (first) await sendGiftNotice(orderId);
 }
 
@@ -128,11 +131,11 @@ export async function handleChargeRefunded(charge: Stripe.Charge) {
   }
 }
 
-/** charge.dispute.created: a chargeback. The kitchen is accountable for chargebacks it causes. */
+/** charge.dispute.created: the customer disputed the payment with their bank. Recorded, and the kitchen told. */
 export async function handleDisputeCreated(dispute: Stripe.Dispute) {
   const paymentIntentId = idOf(dispute.payment_intent);
   if (!paymentIntentId) return;
-  check(
+  const known = check(
     await createServiceClient().rpc("record_dispute", {
       p_payment_intent: paymentIntentId,
       p_dispute: dispute.id,
@@ -140,6 +143,78 @@ export async function handleDisputeCreated(dispute: Stripe.Dispute) {
     }),
     "record_dispute",
   );
+  if (known) await emailKitchenDispute(paymentIntentId, dispute);
+}
+
+/**
+ * charge.dispute.closed: a lost chargeback is the kitchen's (founder, 2026-12-22: the order is between the kitchen
+ * and the customer). The amount the bank took and its fee are taken back from the kitchen's transfers, so they come
+ * off its payouts and its ledger still matches Stripe. A won or withdrawn dispute changes nothing.
+ */
+export async function handleDisputeClosed(dispute: Stripe.Dispute) {
+  if (dispute.status !== "lost") return;
+  const paymentIntentId = idOf(dispute.payment_intent);
+  if (!paymentIntentId) return;
+  const { data: order } = await createServiceClient()
+    .from("orders")
+    .select("id, code, vendor_id")
+    .eq("stripe_payment_intent_id", paymentIntentId)
+    .maybeSingle();
+  if (!order) return;
+  const lost = disputeCost(dispute);
+  if (lost <= 0) return;
+  const taken = await takeBack({
+    vendorId: order.vendor_id,
+    orderId: order.id,
+    amount: lost,
+    note: `Chargeback lost on order ${order.code} (amount and bank fee)`,
+    key: `dispute-${dispute.id}`,
+    actorId: null,
+  });
+  if (taken < lost) {
+    logError("stripe.dispute_take_back_short", {
+      dispute: dispute.id,
+      lost,
+      taken,
+      vendorId: order.vendor_id,
+    });
+  }
+}
+
+/** What a dispute cost the platform: the amount withdrawn plus fees, less anything reinstated. */
+export function disputeCost(dispute: Pick<Stripe.Dispute, "balance_transactions">): number {
+  return -dispute.balance_transactions.reduce((sum, bt) => sum + bt.net, 0);
+}
+
+async function emailKitchenDispute(paymentIntentId: string, dispute: Stripe.Dispute) {
+  const db = createServiceClient();
+  const { data: order } = await db
+    .from("orders")
+    .select("code, vendors(owner_id)")
+    .eq("stripe_payment_intent_id", paymentIntentId)
+    .maybeSingle();
+  const ownerId = order?.vendors?.owner_id;
+  if (!order || !ownerId) return;
+  const { data: owner } = await db.auth.admin.getUserById(ownerId);
+  const to = owner?.user?.email;
+  if (!to) return;
+  const due = dispute.evidence_details?.due_by
+    ? new Date(dispute.evidence_details.due_by * 1000).toLocaleDateString("en-CA", {
+        month: "long",
+        day: "numeric",
+        timeZone: "America/Vancouver",
+      })
+    : null;
+  await sendEmail({
+    to,
+    subject: `The customer disputed the payment for order ${order.code}`,
+    idempotencyKey: `kitchen-dispute/${dispute.id}`,
+    text: [
+      `The customer asked their bank to reverse the ${formatCents(dispute.amount)} payment for order ${order.code}.`,
+      "If the bank decides against the order, that amount and the bank's dispute fee come off your payouts.",
+      `If you delivered the meals, send what shows it (delivery times, drop-off photos, messages with the customer) to ${site.contactEmail}${due ? ` by ${due}` : ""}, and we'll send it to the bank to contest the dispute.`,
+    ].join("\n\n"),
+  });
 }
 
 /** Plain email: what was ordered, when meals start, and where to follow the order. */
@@ -169,7 +244,37 @@ export async function sendOrderConfirmation(orderId: string, to: string) {
       `Thanks for your order. You paid ${formatCents(order.total_cents)} for ${order.plan_name ?? "your plan"} (${order.meals} ${order.meals === 1 ? "meal" : "meals"}) from ${kitchen}.`,
       `${kitchen} confirms new orders, usually within a day. If it can't take yours, you get a full refund.${first ? ` Your first meal is planned for ${first}.` : ""}`,
       `Follow your order, and see each meal: ${site.url}/account/orders/${orderId}`,
-      "Tiffin Picks brings customers and local kitchens together. The kitchen cooks and delivers your meals.",
+      `Your order is with ${kitchen}, which cooks and delivers your meals. If something is wrong with a meal, report it on your order page: ${kitchen} decides what to do under its own policy and answers you. You can change or cancel meals up to 12 hours before their delivery window; cancelling refunds every meal not yet on its way.`,
+      "Tiffin Picks brings customers and local kitchens together.",
+    ].join("\n\n"),
+  });
+}
+
+/** Tells the kitchen's owner about a new paid order: what was bought, for whom and when, and what it earns. */
+export async function sendKitchenNewOrder(orderId: string) {
+  const db = createServiceClient();
+  const { data: order } = await db
+    .from("orders")
+    .select(
+      "code, plan_name, meals, total_cents, commission_cents, customer_name, delivery_city, vendors(owner_id), deliveries(deliver_on)",
+    )
+    .eq("id", orderId)
+    .single();
+  const ownerId = order?.vendors?.owner_id;
+  if (!order || !ownerId) return;
+  const { data: owner } = await db.auth.admin.getUserById(ownerId);
+  const to = owner?.user?.email;
+  if (!to) return;
+  const first = (order.deliveries ?? []).map((d) => d.deliver_on).sort()[0];
+  await sendEmail({
+    to,
+    subject: `New order ${order.code}: please accept or decline it`,
+    idempotencyKey: `kitchen-new-order/${orderId}`,
+    text: [
+      `${order.customer_name} paid ${formatCents(order.total_cents)} for ${order.plan_name ?? "a plan"} (${order.meals} ${order.meals === 1 ? "meal" : "meals"}), delivered in ${order.delivery_city}.${first ? ` The first meal is planned for ${new Date(`${first}T12:00:00Z`).toLocaleDateString("en-CA", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" })}.` : ""}`,
+      `You earn ${formatCents(order.total_cents - order.commission_cents)} after our commission, paid out for meals you deliver.`,
+      `Accept or decline it, and see the delivery details: ${site.url}/kitchen/orders`,
+      "The order is between you and the customer: you cook and deliver it, answer any problem with a meal under your own policy, and refunds, chargebacks and their fees for this order come off your payouts.",
     ].join("\n\n"),
   });
 }

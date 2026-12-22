@@ -15,7 +15,8 @@ type Move = {
   amount: number;
   note: string;
   key: string;
-  actorId: string;
+  /** Who did it, for the audit log; null when Stripe did (a lost chargeback). */
+  actorId: string | null;
 };
 
 async function record(m: Move, kind: "transfer_reversal" | "adjustment", amount: number, object: string) {
@@ -26,7 +27,7 @@ async function record(m: Move, kind: "transfer_reversal" | "adjustment", amount:
     p_amount_cents: amount,
     p_stripe_object: object,
     p_note: m.note,
-    p_actor: m.actorId,
+    p_actor: m.actorId as string,
   });
   if (error) throw new Error(`record_kitchen_money failed: ${error.code}`);
 }

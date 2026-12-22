@@ -8,6 +8,7 @@ import {
   handleChargeRefunded,
   handleCheckoutExpired,
   handleCheckoutPaid,
+  handleDisputeClosed,
   handleDisputeCreated,
 } from "@/server/stripe/orders";
 import { createServiceClient } from "@/server/supabase/service";
@@ -92,6 +93,9 @@ async function handle(v: Verified) {
       return;
     case "charge.dispute.created":
       if (!event.account) await handleDisputeCreated(event.data.object);
+      return;
+    case "charge.dispute.closed":
+      if (!event.account) await handleDisputeClosed(event.data.object);
       return;
     default:
       return;

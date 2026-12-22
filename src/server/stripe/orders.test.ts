@@ -3,10 +3,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 const rpc = vi.fn();
 const single = vi.fn();
+const maybeSingle = vi.fn();
 vi.mock("@/server/supabase/service", () => ({
   createServiceClient: () => ({
     rpc,
-    from: () => ({ select: () => ({ eq: () => ({ single }) }) }),
+    from: () => ({ select: () => ({ eq: () => ({ single, maybeSingle }) }) }),
   }),
 }));
 const sendEmail = vi.fn();
@@ -18,7 +19,11 @@ const stripeApi = {
 };
 vi.mock("@/server/stripe/client", () => ({ stripe: () => stripeApi }));
 
-const { handleChargeRefunded, handleCheckoutExpired, handleCheckoutPaid } = await import("./orders");
+const takeBack = vi.fn();
+vi.mock("@/server/stripe/kitchen-money", () => ({ takeBack }));
+
+const { disputeCost, handleChargeRefunded, handleCheckoutExpired, handleCheckoutPaid, handleDisputeClosed } =
+  await import("./orders");
 
 const ORDER = "11111111-1111-4111-8111-111111111111";
 const session = (over: object = {}) =>
@@ -112,5 +117,41 @@ describe("other order events", () => {
       [null, null], // goodwill: the refunded total moves, nothing is taken from the kitchen
       [null, "fr_1"],
     ]);
+  });
+});
+
+describe("chargebacks", () => {
+  const dispute = (over: object = {}) =>
+    ({
+      id: "dp_1",
+      status: "lost",
+      payment_intent: "pi_1",
+      amount: 7250,
+      balance_transactions: [{ net: -7250 - 1500 }],
+      ...over,
+    }) as never;
+
+  it("costs the amount withdrawn plus the fee, less anything reinstated", () => {
+    expect(disputeCost({ balance_transactions: [{ net: -8750 }] } as never)).toBe(8750);
+    expect(disputeCost({ balance_transactions: [{ net: -8750 }, { net: 7250 }] } as never)).toBe(1500);
+  });
+
+  it("takes a lost chargeback and its fee back from the kitchen, once per dispute", async () => {
+    maybeSingle.mockResolvedValue({ data: { id: ORDER, code: "TP-1", vendor_id: "v1" } });
+    takeBack.mockResolvedValue(8750);
+    await handleDisputeClosed(dispute());
+    expect(takeBack).toHaveBeenCalledWith({
+      vendorId: "v1",
+      orderId: ORDER,
+      amount: 8750,
+      note: "Chargeback lost on order TP-1 (amount and bank fee)",
+      key: "dispute-dp_1",
+      actorId: null,
+    });
+  });
+
+  it("does nothing for a won dispute", async () => {
+    await handleDisputeClosed(dispute({ status: "won" }));
+    expect(takeBack).not.toHaveBeenCalled();
   });
 });
