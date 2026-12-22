@@ -41,6 +41,11 @@ test("ordering a plan asks the customer to sign in, then shows the price and del
   await page.getByLabel("Phone").fill("604 555 0177");
   await page.getByLabel("City").selectOption({ index: 1 });
   await page.getByLabel("Delivery address").fill("12 Test Ave, Unit 3");
+  // A gift needs to say who it is from.
+  await page.getByLabel(/This is a gift/).check();
+  await page.getByRole("button", { name: /Continue to payment/ }).click();
+  await expect(page.getByText("Please say who the gift is from.")).toBeVisible();
+  await page.getByLabel("From", { exact: true }).fill("Ravi");
   await page.getByRole("button", { name: /Continue to payment/ }).click();
   await expect(formAlert(page)).toContainText("Online payment isn't switched on yet");
   // Nothing was placed or held.

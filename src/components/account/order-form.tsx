@@ -128,7 +128,7 @@ export function OrderForm({ planId, cities, defaults, minDate, maxDate, totalLab
         <label className="flex items-start gap-2">
           <input type="checkbox" name="gift" defaultChecked={v("gift") === "on"} className="mt-1 size-4" />
           <span>
-            This is a gift. <span className="text-muted">Use their name, phone and address above.</span>
+            This is a gift. <span className="text-muted">Put their name, number and address above.</span>
           </span>
         </label>
         <Field

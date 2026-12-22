@@ -85,7 +85,10 @@ async function renewalReminders(db: Db): Promise<JobResult> {
         ].join("\n\n"),
       });
       if (sent.sent) {
-        await db.from("orders").update({ renewal_reminded_at: new Date().toISOString() }).eq("id", r.order_id);
+        await db
+          .from("orders")
+          .update({ renewal_reminded_at: new Date().toISOString() })
+          .eq("id", r.order_id);
         emailed++;
       }
     }
