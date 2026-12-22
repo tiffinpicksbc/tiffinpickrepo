@@ -7,7 +7,7 @@ import { CustomerWaitlistForm } from "@/components/forms/customer-waitlist-form"
 import { JsonLd } from "@/components/json-ld";
 import { Faq, FAQ, faqJsonLd } from "@/components/landing/faq";
 import { OrderJourney } from "@/components/landing/order-journey";
-import { TiffinCarrier } from "@/components/landing/tiffin-carrier";
+import { HeroDelivery } from "@/components/landing/hero-delivery";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Select } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
@@ -40,7 +40,6 @@ const dietLinks = DIETS.filter((d) => d.value !== "no_preference");
 const comparePreview = ["newton-family-rasoi", "fleetwood-veg-tiffin", "willoughby-rasoi"]
   .map(findDemoKitchen)
   .filter((k): k is DemoKitchen => Boolean(k));
-const heroKitchen = DEMO_KITCHENS[0];
 
 const organizationJsonLd = {
   "@context": "https://schema.org",
@@ -106,11 +105,10 @@ export default function HomePage() {
           </p>
         </div>
 
-        <figure className="mx-auto w-full max-w-sm lg:max-w-none">
-          <TiffinCarrier id="hero" items={heroKitchen.sampleMenu} />
+        <figure className="order-first mx-auto w-full max-w-md lg:order-none lg:max-w-none">
+          <HeroDelivery />
           <figcaption className="mt-2 text-sm text-muted">
-            A weekday lunch from {heroKitchen.name}, a sample kitchen in {shortCityLabel(heroKitchen.city)}:{" "}
-            {formatCad(lowestPerMealCents(heroKitchen))} a meal on a plan.
+            You order, a home kitchen near you cooks it, and the kitchen brings it to your door.
           </figcaption>
         </figure>
       </section>
