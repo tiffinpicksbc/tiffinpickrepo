@@ -2,37 +2,67 @@ import "server-only";
 import { kitchenOrNull } from "@/server/kitchen/auth";
 import { stripeReady } from "@/server/stripe/client";
 import {
+  createOnboardingSession,
   ensureConnectedAccount,
-  expressDashboardLink,
-  onboardingLink,
   syncConnectedAccount,
 } from "@/server/stripe/connect";
+import { stripe } from "@/server/stripe/client";
 
-const go = (location: string) => new Response(null, { status: 303, headers: { Location: location } });
+const json = (body: unknown, status = 200) =>
+  Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
-/**
- * Shared by the payout routes: only the signed-in owner of an approved (or submitted) kitchen gets a Stripe link.
- * Relative redirects keep the browser on the host that holds the session cookie.
- */
-export async function payoutRedirect(kind: "onboard" | "return" | "dashboard") {
+/** Same-origin requests only: these routes act on the signed-in kitchen's Stripe account. */
+function fromOurSite(request: Request) {
+  const origin = request.headers.get("origin");
+  return origin !== null && origin === new URL(request.url).origin;
+}
+
+/** The signed-in owner's kitchen, if it may set up payouts (sent for review or approved). */
+async function payoutKitchen() {
   const session = await kitchenOrNull();
-  if (!session) return go("/kitchen/login");
-  const { kitchen, user } = session;
-  if (!kitchen || !["submitted", "approved"].includes(kitchen.status)) return go("/kitchen");
-  if (!stripeReady()) return go("/kitchen?payouts=unavailable");
+  if (!session?.kitchen) return null;
+  if (!["submitted", "approved"].includes(session.kitchen.status)) return null;
+  return session;
+}
+
+/** Account Session client secret for embedded onboarding. Creates the Stripe account on first use. */
+export async function onboardingSession(request: Request) {
+  if (!fromOurSite(request)) return json({ error: "Forbidden" }, 403);
+  const session = await payoutKitchen();
+  if (!session) return json({ error: "Sign in to your kitchen first." }, 401);
+  if (!stripeReady()) return json({ error: "Payout setup is not open yet." }, 503);
   try {
-    if (kind === "return") {
-      if (kitchen.stripe_account_id) await syncConnectedAccount(kitchen.stripe_account_id);
-      return go("/kitchen?payouts=returned#payouts");
-    }
-    if (kind === "dashboard") {
-      if (!kitchen.stripe_account_id) return go("/kitchen#payouts");
-      return go(await expressDashboardLink(kitchen.stripe_account_id));
-    }
-    const accountId = await ensureConnectedAccount(kitchen, user.email);
-    return go(await onboardingLink(accountId));
+    const accountId = await ensureConnectedAccount(session.kitchen!, session.user.email);
+    return json({ clientSecret: await createOnboardingSession(accountId) });
   } catch (error) {
-    console.error("payout setup failed", error instanceof Error ? error.message : error);
+    console.error("onboarding session failed", error instanceof Error ? error.message : error);
+    return json({ error: "We couldn't reach Stripe. Please try again in a few minutes." }, 502);
+  }
+}
+
+/** Re-reads the kitchen's Stripe status (after the owner closes the onboarding form). */
+export async function syncPayoutStatus(request: Request) {
+  if (!fromOurSite(request)) return json({ error: "Forbidden" }, 403);
+  const session = await payoutKitchen();
+  if (!session?.kitchen?.stripe_account_id) return json({ error: "No payout account yet." }, 404);
+  try {
+    return json(await syncConnectedAccount(session.kitchen.stripe_account_id));
+  } catch (error) {
+    console.error("payout status sync failed", error instanceof Error ? error.message : error);
+    return json({ error: "We couldn't reach Stripe." }, 502);
+  }
+}
+
+/** Opens the kitchen's Express dashboard (payout history, bank details) in a single-use link. */
+export async function expressDashboard() {
+  const session = await payoutKitchen();
+  const go = (to: string) => new Response(null, { status: 303, headers: { Location: to } });
+  if (!session?.kitchen?.stripe_account_id || !stripeReady()) return go("/kitchen#payouts");
+  try {
+    const link = await stripe().accounts.createLoginLink(session.kitchen.stripe_account_id);
+    return go(link.url);
+  } catch (error) {
+    console.error("express dashboard link failed", error instanceof Error ? error.message : error);
     return go("/kitchen?payouts=error#payouts");
   }
 }

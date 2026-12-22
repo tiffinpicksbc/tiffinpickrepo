@@ -1,84 +1,78 @@
 import { describe, expect, it } from "vitest";
-import { accountIdFromEvent, canReceivePayouts, newKitchenAccount } from "./account";
-import { isTestModeKey, toStripeForm } from "./form";
-import { signPayload, verifyStripeSignature } from "./signature";
+import {
+  canReceivePayouts,
+  detailsDue,
+  isAccountStatusEvent,
+  isTestModeKey,
+  isTestPublishableKey,
+  newKitchenAccount,
+} from "./account";
 
-describe("Stripe form encoding", () => {
-  it("brackets nested keys and skips empty values", () => {
-    expect(
-      decodeURIComponent(
-        toStripeForm({
-          country: "CA",
-          capabilities: { transfers: { requested: true } },
-          metadata: { vendor_id: "abc", none: undefined },
-          expand: ["external_accounts"],
-          skip: null,
-        }),
-      ),
-    ).toBe(
-      "country=CA&capabilities[transfers][requested]=true&metadata[vendor_id]=abc&expand[0]=external_accounts",
-    );
-  });
-
-  it("allows test-mode keys only", () => {
+describe("Stripe keys", () => {
+  it("allow sandbox keys only", () => {
     expect(isTestModeKey("sk_test_abc")).toBe(true);
     expect(isTestModeKey("rk_test_abc")).toBe(true);
     expect(isTestModeKey("sk_live_abc")).toBe(false);
     expect(isTestModeKey("")).toBe(false);
-  });
-});
-
-describe("webhook signatures", () => {
-  const secret = "whsec_test_secret";
-  const body = '{"id":"evt_1","type":"account.updated"}';
-  const now = 1_800_000_000;
-
-  it("accept a fresh, correct signature", async () => {
-    const sig = await signPayload(body, secret, now);
-    expect(await verifyStripeSignature(body, `t=${now},v1=${sig},v0=ignored`, secret, now + 10)).toBe(true);
-  });
-
-  it("reject a changed body, a wrong secret, an old timestamp or a missing header", async () => {
-    const sig = await signPayload(body, secret, now);
-    const header = `t=${now},v1=${sig}`;
-    expect(await verifyStripeSignature(body.replace("1", "2"), header, secret, now)).toBe(false);
-    expect(await verifyStripeSignature(body, header, "whsec_other", now)).toBe(false);
-    expect(await verifyStripeSignature(body, header, secret, now + 301)).toBe(false);
-    expect(await verifyStripeSignature(body, null, secret, now)).toBe(false);
-    expect(await verifyStripeSignature(body, "t=abc,v1=", secret, now)).toBe(false);
+    expect(isTestPublishableKey("pk_test_abc")).toBe(true);
+    expect(isTestPublishableKey("pk_live_abc")).toBe(false);
   });
 });
 
 describe("kitchen accounts", () => {
-  it("are recipients in Canada that ask for transfers", () => {
+  it("are created exactly as locked with Stripe", () => {
     const body = newKitchenAccount({ id: "v1", business_name: "Asha's Kitchen" }, "a@example.invalid");
-    expect(body.identity.country).toBe("ca");
-    expect(body.configuration.recipient.capabilities.stripe_balance.stripe_transfers.requested).toBe(true);
-    expect(body.metadata.vendor_id).toBe("v1");
+    expect(body).toMatchObject({
+      dashboard: "express",
+      identity: { country: "ca" },
+      configuration: {
+        recipient: { capabilities: { stripe_balance: { stripe_transfers: { requested: true } } } },
+      },
+      defaults: {
+        currency: "cad",
+        responsibilities: { fees_collector: "application", losses_collector: "application" },
+      },
+      contact_email: "a@example.invalid",
+      display_name: "Asha's Kitchen",
+      metadata: { vendor_id: "v1" },
+    });
+    expect(Object.keys(body.configuration)).toEqual(["recipient"]);
   });
 
   it("can be paid only once transfers are active", () => {
-    const with_ = (status: string) => ({
+    const withStatus = (status: string) => ({
       id: "acct_1",
       configuration: { recipient: { capabilities: { stripe_balance: { stripe_transfers: { status } } } } },
     });
-    expect(canReceivePayouts(with_("active"))).toBe(true);
-    expect(canReceivePayouts(with_("pending"))).toBe(false);
+    expect(canReceivePayouts(withStatus("active"))).toBe(true);
+    expect(canReceivePayouts(withStatus("restricted"))).toBe(false);
     expect(canReceivePayouts({ id: "acct_1" })).toBe(false);
   });
 
-  it("find the account an event is about", () => {
-    expect(
-      accountIdFromEvent({
-        type: "v2.core.account[configuration.recipient].capability_status_updated",
-        related_object: { id: "acct_2", type: "v2.core.account" },
-      }),
-    ).toBe("acct_2");
-    expect(
-      accountIdFromEvent({ type: "account.updated", data: { object: { id: "acct_3", object: "account" } } }),
-    ).toBe("acct_3");
-    expect(
-      accountIdFromEvent({ type: "payment_intent.succeeded", data: { object: { id: "pi_1" } } }),
-    ).toBeNull();
+  it("need details when Stripe is waiting on the kitchen for something due now", () => {
+    const entry = (awaiting: string, status: string) => ({
+      id: "acct_1",
+      requirements: { entries: [{ awaiting_action_from: awaiting, minimum_deadline: { status } }] },
+    });
+    expect(detailsDue(entry("user", "currently_due"))).toBe(true);
+    expect(detailsDue(entry("user", "past_due"))).toBe(true);
+    expect(detailsDue(entry("user", "eventually_due"))).toBe(false);
+    expect(detailsDue(entry("stripe", "currently_due"))).toBe(false);
+    expect(detailsDue({ id: "acct_1", requirements: { entries: [] } })).toBe(false);
+  });
+});
+
+describe("thin account events", () => {
+  it("that can change a kitchen's status are recognised", () => {
+    for (const type of [
+      "v2.core.account.updated",
+      "v2.core.account[requirements].updated",
+      "v2.core.account[configuration.recipient].capability_status_updated",
+      "v2.core.account[configuration.recipient].updated",
+    ]) {
+      expect(isAccountStatusEvent(type)).toBe(true);
+    }
+    expect(isAccountStatusEvent("v2.core.account_link.returned")).toBe(false);
+    expect(isAccountStatusEvent("payment_intent.succeeded")).toBe(false);
   });
 });

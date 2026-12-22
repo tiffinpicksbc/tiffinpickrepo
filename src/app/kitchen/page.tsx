@@ -7,6 +7,7 @@ import {
   KitchenDetailsForm,
   SubmitForReviewForm,
 } from "@/components/kitchen/forms";
+import { StripeOnboarding } from "@/components/kitchen/stripe-onboarding";
 import { Button } from "@/components/ui/button";
 import { healthAuthorityFor } from "@/lib/constants/health-authorities";
 import { VENDOR_AGREEMENT_SECTIONS, VENDOR_AGREEMENT_VERSION } from "@/lib/legal/vendor-agreement";
@@ -15,6 +16,7 @@ import { documentKindLabel, todayInVancouver } from "@/lib/validation/kitchen";
 import { removeKitchenDocument } from "@/server/actions/kitchen";
 import { signOutKitchen } from "@/server/actions/kitchen-auth";
 import { myKitchen, requireKitchenUser } from "@/server/kitchen/auth";
+import { serverEnv } from "@/server/env";
 import { stripeReady } from "@/server/stripe/client";
 
 export const metadata: Metadata = { title: "Your kitchen" };
@@ -194,16 +196,13 @@ async function Portal({ searchParams }: { searchParams: SearchParams }) {
       {(kitchen.status === "submitted" || kitchen.status === "approved") && (
         <Step n={5} title="Get paid" done={kitchen.payouts_enabled}>
           <div id="payouts" className="scroll-mt-24 space-y-4">
-            <PayoutsMessage
-              code={typeof payouts === "string" ? payouts : undefined}
-              enabled={kitchen.payouts_enabled}
-            />
+            <PayoutsMessage code={typeof payouts === "string" ? payouts : undefined} />
             {!stripeReady() ? (
               <p className="text-muted">Payout setup opens soon. We&apos;ll email you when it does.</p>
-            ) : kitchen.payouts_enabled ? (
+            ) : kitchen.payouts_enabled && !kitchen.stripe_details_due ? (
               <>
                 <p className="text-muted">
-                  Payouts are on. Stripe sends your earnings to your bank on your payout schedule.
+                  Payouts are on. We pay your earnings into your bank through Stripe on your payout schedule.
                 </p>
                 <form action="/kitchen/payouts/dashboard" method="post">
                   <Button type="submit" variant="secondary">
@@ -214,15 +213,14 @@ async function Portal({ searchParams }: { searchParams: SearchParams }) {
             ) : (
               <>
                 <p className="text-muted">
-                  We pay you through Stripe, which checks your identity and holds your bank details; we never
-                  see them. It takes about five minutes. Your kitchen goes live once your permit is checked
-                  and payouts are on.
+                  {kitchen.stripe_details_due && kitchen.stripe_account_id
+                    ? "Stripe needs a few more details before we can pay you. Continue below."
+                    : "We pay you through Stripe, which checks your identity and holds your bank details; we never see them. It takes about five minutes, right here. Your kitchen goes live once your permit is checked and payouts are on."}
                 </p>
-                <form action="/kitchen/payouts/start" method="post">
-                  <Button type="submit">
-                    {kitchen.stripe_account_id ? "Continue payout setup" : "Set up payouts with Stripe"}
-                  </Button>
-                </form>
+                <StripeOnboarding
+                  publishableKey={serverEnv.stripePublishableKey()!}
+                  started={!!kitchen.stripe_account_id}
+                />
               </>
             )}
           </div>
@@ -280,23 +278,13 @@ function YourTerms({ terms }: { terms: Terms }) {
   );
 }
 
-function PayoutsMessage({ code, enabled }: { code?: string; enabled: boolean }) {
-  if (code === "error") {
-    return (
-      <p role="alert" className="rounded-xl border border-danger bg-surface p-4 text-danger">
-        We couldn&apos;t reach Stripe. Please try again in a few minutes.
-      </p>
-    );
-  }
-  if (code === "returned" && !enabled) {
-    return (
-      <p role="status" className="rounded-xl bg-turmeric-soft p-4">
-        Stripe still needs a few details, or is checking them. Continue below, or check back in a little
-        while.
-      </p>
-    );
-  }
-  return null;
+function PayoutsMessage({ code }: { code?: string }) {
+  if (code !== "error") return null;
+  return (
+    <p role="alert" className="rounded-xl border border-danger bg-surface p-4 text-danger">
+      We couldn&apos;t reach Stripe. Please try again in a few minutes.
+    </p>
+  );
 }
 
 type Kitchen = NonNullable<Awaited<ReturnType<typeof myKitchen>>>;
