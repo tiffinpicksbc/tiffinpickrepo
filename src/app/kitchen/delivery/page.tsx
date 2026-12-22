@@ -68,8 +68,8 @@ async function Delivery() {
       </Panel>
       <Panel id="closed-heading" title="Days you are closed">
         <p className="mb-4 text-muted">
-          Holidays or days off. Customers cannot get deliveries on these dates, and their meals move to your
-          next delivery day.
+          Holidays or days off. No one can book these dates. Meals already booked on a date you close move to
+          the end of each customer&apos;s plan, and we email those customers.
         </p>
         {(closed ?? []).length > 0 && (
           <ul className="mb-6 divide-y divide-line">

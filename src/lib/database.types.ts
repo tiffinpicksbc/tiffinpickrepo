@@ -39,14 +39,14 @@ export type Database = {
                   ]
                 },"deliveries": {
                   Row: {
-                    "courier_name": string | null,"created_at": string,"deliver_on": string,"delivered_at": string | null,"delivered_photo_path": string | null,"dispatched_at": string | null,"eta_from": string | null,"eta_to": string | null,"failure_reason": string | null,"id": string,"order_id": string,"status": Database["public"]['Enums']["delivery_status"],"updated_at": string,"vendor_id": string,"window_end": string,"window_start": string,"meal_changeable": boolean | null
+                    "courier_name": string | null,"created_at": string,"deliver_on": string,"delivered_at": string | null,"delivered_photo_path": string | null,"dispatched_at": string | null,"eta_from": string | null,"eta_to": string | null,"failure_reason": string | null,"id": string,"kitchen_closed": boolean,"order_id": string,"status": Database["public"]['Enums']["delivery_status"],"updated_at": string,"vendor_id": string,"window_end": string,"window_start": string,"meal_changeable": boolean | null
                   }
                   ComputedFields: "meal_changeable"
                   Insert: {
-                    "courier_name"?: string | null,"created_at"?: string,"deliver_on": string,"delivered_at"?: string | null,"delivered_photo_path"?: string | null,"dispatched_at"?: string | null,"eta_from"?: string | null,"eta_to"?: string | null,"failure_reason"?: string | null,"id"?: string,"order_id": string,"status"?: Database["public"]['Enums']["delivery_status"],"updated_at"?: string,"vendor_id": string,"window_end": string,"window_start": string
+                    "courier_name"?: string | null,"created_at"?: string,"deliver_on": string,"delivered_at"?: string | null,"delivered_photo_path"?: string | null,"dispatched_at"?: string | null,"eta_from"?: string | null,"eta_to"?: string | null,"failure_reason"?: string | null,"id"?: string,"kitchen_closed"?: boolean,"order_id": string,"status"?: Database["public"]['Enums']["delivery_status"],"updated_at"?: string,"vendor_id": string,"window_end": string,"window_start": string
                   }
                   Update: {
-                    "courier_name"?: string | null,"created_at"?: string,"deliver_on"?: string,"delivered_at"?: string | null,"delivered_photo_path"?: string | null,"dispatched_at"?: string | null,"eta_from"?: string | null,"eta_to"?: string | null,"failure_reason"?: string | null,"id"?: string,"order_id"?: string,"status"?: Database["public"]['Enums']["delivery_status"],"updated_at"?: string,"vendor_id"?: string,"window_end"?: string,"window_start"?: string
+                    "courier_name"?: string | null,"created_at"?: string,"deliver_on"?: string,"delivered_at"?: string | null,"delivered_photo_path"?: string | null,"dispatched_at"?: string | null,"eta_from"?: string | null,"eta_to"?: string | null,"failure_reason"?: string | null,"id"?: string,"kitchen_closed"?: boolean,"order_id"?: string,"status"?: Database["public"]['Enums']["delivery_status"],"updated_at"?: string,"vendor_id"?: string,"window_end"?: string,"window_start"?: string
                   }
                   Relationships: [
                     {
@@ -586,6 +586,7 @@ isOneToOne: false
 "eta_to": string | null,
 "failure_reason": string | null,
 "id": string,
+"kitchen_closed": boolean,
 "order_id": string,
 "status": Database["public"]['Enums']["delivery_status"],
 "updated_at": string,

@@ -220,6 +220,12 @@ pnpm exec supabase migration new <name>
   back for refunds it caused, problems, rating) and demand against coverage (`city_coverage()`: waitlist customers,
   listed kitchens delivering there, ordering open, orders in 30 days). Admins only; counts and totals, no personal
   data. "On time" = the kitchen marked it delivered before the window ended (Vancouver time).
+- Holidays skipped automatically (`20270112000000_holiday_skips`): when a kitchen adds a closed date, a trigger
+  (`skip_meals_on_closed_date()`) skips every scheduled meal of an awaiting or active order that day, marks it
+  `kitchen_closed`, and adds it back at the end of the plan with `top_up_meals()` (next open day, not closed, under
+  capacity). `addClosedDate` then emails each moved customer once (`emailKitchenClosed`, key
+  `kitchen-closed/<delivery id>`); the order page shows "Kitchen closed, moved to the end". Reopening a date moves
+  nothing back.
 - Scheduled jobs (`20270104000000_scheduled_jobs`): `.github/workflows/scheduled-jobs.yml` calls
   `POST https://tiffinpicks.ca/api/jobs/<name>` with `Authorization: Bearer <JOBS_SECRET>` (daily
   `permit-reminders`, `health` every 6 hours, or by hand). The route answers 503 while `JOBS_SECRET` is unset, 401
