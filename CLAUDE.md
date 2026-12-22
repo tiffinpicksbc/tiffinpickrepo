@@ -161,7 +161,13 @@ pnpm exec supabase migration new <name>
   expires after 31 minutes, idempotency key `checkout-<order id>`). The webhook (`server/stripe/orders.ts`)
   marks it paid (`mark_order_paid()`: awaiting the kitchen, charge and commission in the ledger, confirmation
   email once), cancels expired checkouts (`cancel_unpaid_order()`), and records refunds, commission refunds and
-  chargebacks (`record_refund()`, `record_dispute()`), each Stripe object once.
+  chargebacks (`record_refund()`, `record_dispute()`), each Stripe object once. The kitchen's owner is emailed each
+  new paid order (`sendKitchenNewOrder`, key `kitchen-new-order/<id>`); both emails say the order is between the
+  customer and the kitchen. **Chargebacks are the kitchen's** (founder, 2026-12-22): `charge.dispute.created` records
+  the dispute and emails the kitchen (send proof to hello@ so we can contest); `charge.dispute.closed` with status
+  `lost` takes the amount and the bank's fee (`disputeCost()`, from the dispute's balance transactions) back from the
+  kitchen's transfers (`takeBack`, key `dispute-<id>`), so it comes off its payouts. The Stripe webhook must send
+  `charge.dispute.closed`.
 - Order changes (milestone 4, on `/account/orders/<id>`): skip a meal (`skip_my_meal()`, moved to the end of
   the plan), pause (`pause_my_order()`, every changeable meal skipped) and resume from a date
   (`resume_my_order()`, owed meals rescheduled by `top_up_meals()`), and cancel (`cancel_my_order()`). A meal is
