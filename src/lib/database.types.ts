@@ -37,6 +37,52 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"catering_quotes": {
+                  Row: {
+                    "created_at": string,"currency": string,"delivery_fee_cents": number,"food_cents": number,"id": string,"menu": string,"request_id": string,"status": string,"updated_at": string,"valid_until": string,"vendor_id": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"currency"?: string,"delivery_fee_cents"?: number,"food_cents": number,"id"?: string,"menu": string,"request_id": string,"status"?: string,"updated_at"?: string,"valid_until": string,"vendor_id": string,"version"?: number
+                  }
+                  Update: {
+                    "created_at"?: string,"currency"?: string,"delivery_fee_cents"?: number,"food_cents"?: number,"id"?: string,"menu"?: string,"request_id"?: string,"status"?: string,"updated_at"?: string,"valid_until"?: string,"vendor_id"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "catering_quotes_request_id_fkey"
+      columns: ["request_id"]
+isOneToOne: false
+      referencedRelation: "catering_requests"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "catering_quotes_vendor_id_fkey"
+      columns: ["vendor_id"]
+isOneToOne: false
+      referencedRelation: "vendors"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"catering_requests": {
+                  Row: {
+                    "booked_order_id": string | null,"budget_cents": number | null,"city": string,"closed_at": string | null,"code": string,"created_at": string,"customer_id": string,"deliver_at": string,"details": string | null,"diets": (string)[],"event_on": string,"guests": number,"id": string,"status": string,"updated_at": string,"catering_bookable": boolean | null
+                  }
+                  ComputedFields: "catering_bookable"
+                  Insert: {
+                    "booked_order_id"?: string | null,"budget_cents"?: number | null,"city": string,"closed_at"?: string | null,"code"?: string,"created_at"?: string,"customer_id": string,"deliver_at": string,"details"?: string | null,"diets"?: (string)[],"event_on": string,"guests": number,"id"?: string,"status"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "booked_order_id"?: string | null,"budget_cents"?: number | null,"city"?: string,"closed_at"?: string | null,"code"?: string,"created_at"?: string,"customer_id"?: string,"deliver_at"?: string,"details"?: string | null,"diets"?: (string)[],"event_on"?: string,"guests"?: number,"id"?: string,"status"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "catering_requests_booked_order_id_fkey"
+      columns: ["booked_order_id"]
+isOneToOne: false
+      referencedRelation: "orders"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"deliveries": {
                   Row: {
                     "courier_name": string | null,"created_at": string,"deliver_on": string,"delivered_at": string | null,"delivered_photo_path": string | null,"dispatched_at": string | null,"eta_from": string | null,"eta_to": string | null,"failure_reason": string | null,"id": string,"kitchen_closed": boolean,"order_id": string,"status": Database["public"]['Enums']["delivery_status"],"updated_at": string,"vendor_id": string,"window_end": string,"window_start": string,"meal_changeable": boolean | null
@@ -194,6 +240,12 @@ isOneToOne: false
                   }
                   Relationships: [
                     {
+      foreignKeyName: "orders_catering_quote_fk"
+      columns: ["catering_quote_id"]
+isOneToOne: false
+      referencedRelation: "catering_quotes"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "orders_plan_id_fkey"
       columns: ["plan_id"]
 isOneToOne: false
@@ -269,14 +321,14 @@ isOneToOne: false
                   ]
                 },"platform_settings": {
                   Row: {
-                    "change_cutoff_hours": number,"checkout_hold_minutes": number,"default_commission_bps": number,"default_first_payout_delay_days": number,"default_new_kitchen_daily_order_limit": number | null,"default_new_kitchen_days": number,"default_payout_frequency": Database["public"]['Enums']["payout_frequency"],"default_payout_weekday": number,"default_reserve_bps": number,"id": boolean,"updated_at": string,"updated_by": string | null
+                    "catering_min_days_ahead": number,"change_cutoff_hours": number,"checkout_hold_minutes": number,"default_commission_bps": number,"default_first_payout_delay_days": number,"default_new_kitchen_daily_order_limit": number | null,"default_new_kitchen_days": number,"default_payout_frequency": Database["public"]['Enums']["payout_frequency"],"default_payout_weekday": number,"default_reserve_bps": number,"id": boolean,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "change_cutoff_hours"?: number,"checkout_hold_minutes"?: number,"default_commission_bps"?: number,"default_first_payout_delay_days"?: number,"default_new_kitchen_daily_order_limit"?: number | null,"default_new_kitchen_days"?: number,"default_payout_frequency"?: Database["public"]['Enums']["payout_frequency"],"default_payout_weekday"?: number,"default_reserve_bps"?: number,"id"?: boolean,"updated_at"?: string,"updated_by"?: string | null
+                    "catering_min_days_ahead"?: number,"change_cutoff_hours"?: number,"checkout_hold_minutes"?: number,"default_commission_bps"?: number,"default_first_payout_delay_days"?: number,"default_new_kitchen_daily_order_limit"?: number | null,"default_new_kitchen_days"?: number,"default_payout_frequency"?: Database["public"]['Enums']["payout_frequency"],"default_payout_weekday"?: number,"default_reserve_bps"?: number,"id"?: boolean,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "change_cutoff_hours"?: number,"checkout_hold_minutes"?: number,"default_commission_bps"?: number,"default_first_payout_delay_days"?: number,"default_new_kitchen_daily_order_limit"?: number | null,"default_new_kitchen_days"?: number,"default_payout_frequency"?: Database["public"]['Enums']["payout_frequency"],"default_payout_weekday"?: number,"default_reserve_bps"?: number,"id"?: boolean,"updated_at"?: string,"updated_by"?: string | null
+                    "catering_min_days_ahead"?: number,"change_cutoff_hours"?: number,"checkout_hold_minutes"?: number,"default_commission_bps"?: number,"default_first_payout_delay_days"?: number,"default_new_kitchen_daily_order_limit"?: number | null,"default_new_kitchen_days"?: number,"default_payout_frequency"?: Database["public"]['Enums']["payout_frequency"],"default_payout_weekday"?: number,"default_reserve_bps"?: number,"id"?: boolean,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     
@@ -497,14 +549,14 @@ isOneToOne: false
                   ]
                 },"vendors": {
                   Row: {
-                    "about": string | null,"agreement_accepted_at": string | null,"agreement_version": string | null,"base_city": string,"business_name": string,"commission_bps": number | null,"created_at": string,"currency": string,"daily_capacity": number | null,"deleted_at": string | null,"delivery_fee_cents": number,"first_approved_at": string | null,"first_payout_delay_days": number | null,"id": string,"min_order_cents": number,"new_kitchen_daily_order_limit": number | null,"new_kitchen_days": number | null,"owner_id": string,"payout_frequency": Database["public"]['Enums']["payout_frequency"] | null,"payout_weekday": number | null,"payouts_enabled": boolean,"permit_checked_at": string | null,"permit_checked_by": string | null,"permit_expires_on": string | null,"phone": string,"reserve_bps": number | null,"review_note": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"slug": string,"status": Database["public"]['Enums']["vendor_status"],"stripe_account_id": string | null,"stripe_details_due": boolean,"stripe_payout_failed_at": string | null,"submitted_at": string | null,"terms_note": string | null,"updated_at": string,"vendor_is_listed": boolean | null,"vendor_is_live": boolean | null
+                    "about": string | null,"agreement_accepted_at": string | null,"agreement_version": string | null,"base_city": string,"business_name": string,"commission_bps": number | null,"created_at": string,"currency": string,"daily_capacity": number | null,"deleted_at": string | null,"delivery_fee_cents": number,"first_approved_at": string | null,"first_payout_delay_days": number | null,"id": string,"min_order_cents": number,"new_kitchen_daily_order_limit": number | null,"new_kitchen_days": number | null,"offers_catering": boolean,"owner_id": string,"payout_frequency": Database["public"]['Enums']["payout_frequency"] | null,"payout_weekday": number | null,"payouts_enabled": boolean,"permit_checked_at": string | null,"permit_checked_by": string | null,"permit_expires_on": string | null,"phone": string,"reserve_bps": number | null,"review_note": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"slug": string,"status": Database["public"]['Enums']["vendor_status"],"stripe_account_id": string | null,"stripe_details_due": boolean,"stripe_payout_failed_at": string | null,"submitted_at": string | null,"terms_note": string | null,"updated_at": string,"vendor_is_listed": boolean | null,"vendor_is_live": boolean | null
                   }
                   ComputedFields: "vendor_is_listed" | "vendor_is_live"
                   Insert: {
-                    "about"?: string | null,"agreement_accepted_at"?: string | null,"agreement_version"?: string | null,"base_city": string,"business_name": string,"commission_bps"?: number | null,"created_at"?: string,"currency"?: string,"daily_capacity"?: number | null,"deleted_at"?: string | null,"delivery_fee_cents"?: number,"first_approved_at"?: string | null,"first_payout_delay_days"?: number | null,"id"?: string,"min_order_cents"?: number,"new_kitchen_daily_order_limit"?: number | null,"new_kitchen_days"?: number | null,"owner_id": string,"payout_frequency"?: Database["public"]['Enums']["payout_frequency"] | null,"payout_weekday"?: number | null,"payouts_enabled"?: boolean,"permit_checked_at"?: string | null,"permit_checked_by"?: string | null,"permit_expires_on"?: string | null,"phone": string,"reserve_bps"?: number | null,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"slug": string,"status"?: Database["public"]['Enums']["vendor_status"],"stripe_account_id"?: string | null,"stripe_details_due"?: boolean,"stripe_payout_failed_at"?: string | null,"submitted_at"?: string | null,"terms_note"?: string | null,"updated_at"?: string
+                    "about"?: string | null,"agreement_accepted_at"?: string | null,"agreement_version"?: string | null,"base_city": string,"business_name": string,"commission_bps"?: number | null,"created_at"?: string,"currency"?: string,"daily_capacity"?: number | null,"deleted_at"?: string | null,"delivery_fee_cents"?: number,"first_approved_at"?: string | null,"first_payout_delay_days"?: number | null,"id"?: string,"min_order_cents"?: number,"new_kitchen_daily_order_limit"?: number | null,"new_kitchen_days"?: number | null,"offers_catering"?: boolean,"owner_id": string,"payout_frequency"?: Database["public"]['Enums']["payout_frequency"] | null,"payout_weekday"?: number | null,"payouts_enabled"?: boolean,"permit_checked_at"?: string | null,"permit_checked_by"?: string | null,"permit_expires_on"?: string | null,"phone": string,"reserve_bps"?: number | null,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"slug": string,"status"?: Database["public"]['Enums']["vendor_status"],"stripe_account_id"?: string | null,"stripe_details_due"?: boolean,"stripe_payout_failed_at"?: string | null,"submitted_at"?: string | null,"terms_note"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "about"?: string | null,"agreement_accepted_at"?: string | null,"agreement_version"?: string | null,"base_city"?: string,"business_name"?: string,"commission_bps"?: number | null,"created_at"?: string,"currency"?: string,"daily_capacity"?: number | null,"deleted_at"?: string | null,"delivery_fee_cents"?: number,"first_approved_at"?: string | null,"first_payout_delay_days"?: number | null,"id"?: string,"min_order_cents"?: number,"new_kitchen_daily_order_limit"?: number | null,"new_kitchen_days"?: number | null,"owner_id"?: string,"payout_frequency"?: Database["public"]['Enums']["payout_frequency"] | null,"payout_weekday"?: number | null,"payouts_enabled"?: boolean,"permit_checked_at"?: string | null,"permit_checked_by"?: string | null,"permit_expires_on"?: string | null,"phone"?: string,"reserve_bps"?: number | null,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"slug"?: string,"status"?: Database["public"]['Enums']["vendor_status"],"stripe_account_id"?: string | null,"stripe_details_due"?: boolean,"stripe_payout_failed_at"?: string | null,"submitted_at"?: string | null,"terms_note"?: string | null,"updated_at"?: string
+                    "about"?: string | null,"agreement_accepted_at"?: string | null,"agreement_version"?: string | null,"base_city"?: string,"business_name"?: string,"commission_bps"?: number | null,"created_at"?: string,"currency"?: string,"daily_capacity"?: number | null,"deleted_at"?: string | null,"delivery_fee_cents"?: number,"first_approved_at"?: string | null,"first_payout_delay_days"?: number | null,"id"?: string,"min_order_cents"?: number,"new_kitchen_daily_order_limit"?: number | null,"new_kitchen_days"?: number | null,"offers_catering"?: boolean,"owner_id"?: string,"payout_frequency"?: Database["public"]['Enums']["payout_frequency"] | null,"payout_weekday"?: number | null,"payouts_enabled"?: boolean,"permit_checked_at"?: string | null,"permit_checked_by"?: string | null,"permit_expires_on"?: string | null,"phone"?: string,"reserve_bps"?: number | null,"review_note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"slug"?: string,"status"?: Database["public"]['Enums']["vendor_status"],"stripe_account_id"?: string | null,"stripe_details_due"?: boolean,"stripe_payout_failed_at"?: string | null,"submitted_at"?: string | null,"terms_note"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -567,7 +619,10 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "accept_order":
+            "accept_catering_quote":
+{ Args: { "p_address": string,"p_customer_name": string,"p_notes": string,"p_phone": string,"p_quote": string }; Returns: string
+                           },
+"accept_order":
 { Args: { "p_order": string }; Returns: undefined
                            },
 "accept_vendor_agreement":
@@ -603,6 +658,22 @@ isOneToOne: false
 "cancel_unpaid_order":
 { Args: { "p_order": string }; Returns: boolean
                            },
+"catering_bookable":
+{ Args: { "p_request": Omit<Database["public"]['Tables']["catering_requests"]['Row'], Database["public"]['Tables']["catering_requests"]['ComputedFields']> }; Returns: boolean
+                           },
+"catering_kitchen_matches":
+{ Args: { "p_request": Omit<Database["public"]['Tables']["catering_requests"]['Row'], Database["public"]['Tables']["catering_requests"]['ComputedFields']>,"p_vendor": Omit<Database["public"]['Tables']["vendors"]['Row'], Database["public"]['Tables']["vendors"]['ComputedFields']> }; Returns: boolean
+                           },
+"catering_pending_checkouts":
+{ Args: { "p_quote": string }; Returns: {
+              "order_id": string,"stripe_checkout_session_id": string
+            }[]
+                           },
+"catering_request_kitchens":
+{ Args: { "p_request": string }; Returns: {
+              "business_name": string,"owner_id": string,"vendor_id": string
+            }[]
+                           },
 "checkout_details":
 { Args: { "p_order": string }; Returns: {
               "code": string,"commission_cents": number,"created_at": string,"delivery_fee_cents": number,"kitchen_name": string,"kitchen_slug": string,"meals": number,"order_id": string,"plan_name": string,"stripe_account_id": string,"subtotal_cents": number,"total_cents": number
@@ -619,8 +690,14 @@ isOneToOne: false
 "city_orders_open":
 { Args: { "p_city": string }; Returns: boolean
                            },
+"close_my_catering_request":
+{ Args: { "p_request": string }; Returns: undefined
+                           },
 "complete_order_if_done":
 { Args: { "p_order": string }; Returns: undefined
+                           },
+"create_catering_request":
+{ Args: { "p_budget_cents": number,"p_city": string,"p_deliver_at": string,"p_details": string,"p_diets": (string)[],"p_event_on": string,"p_guests": number }; Returns: string
                            },
 "create_my_kitchen":
 { Args: { "p_base_city": string,"p_business_name": string,"p_phone": string }; Returns: string
@@ -680,6 +757,11 @@ isOneToOne: false
                            },
 "join_kitchen_waitlist":
 { Args: { "p_plan": string }; Returns: string
+                           },
+"kitchen_catering_requests":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "budget_cents": number,"can_quote": boolean,"city": string,"code": string,"deliver_at": string,"delivery_fee_cents": number,"details": string,"diets": (string)[],"event_on": string,"food_cents": number,"guests": number,"menu": string,"order_id": string,"quote_id": string,"quote_status": string,"request_id": string,"request_status": string,"valid_until": string
+            }[]
                            },
 "kitchen_health":
 { Args: { "p_from": string,"p_to": string }; Returns: {
@@ -744,6 +826,9 @@ isOneToOne: false
                            },
 "meals_owed":
 { Args: { "p_order": string }; Returns: number
+                           },
+"my_catering_request":
+{ Args: { "p_request": string }; Returns: Json
                            },
 "my_order":
 { Args: { "p_order": string }; Returns: Json
@@ -819,6 +904,9 @@ isOneToOne: false
               "deliver_on": string,"window_end": string,"window_start": string
             }[]
                            },
+"send_catering_quote":
+{ Args: { "p_delivery_fee_cents": number,"p_food_cents": number,"p_menu": string,"p_request": string,"p_valid_until": string }; Returns: string
+                           },
 "set_city_orders_open":
 { Args: { "p_city": string,"p_open": boolean }; Returns: boolean
                            },
@@ -864,6 +952,9 @@ isOneToOne: false
                            },
 "waitlist_place_ordered":
 { Args: { "p_place": string }; Returns: boolean
+                           },
+"withdraw_catering_quote":
+{ Args: { "p_quote": string }; Returns: undefined
                            }
           }
           Enums: {

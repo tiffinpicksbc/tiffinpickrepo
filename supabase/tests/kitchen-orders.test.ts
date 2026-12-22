@@ -46,10 +46,12 @@ const tryAs = (userId: string, sql: string, params: unknown[] = []) =>
 
 async function insertOrder(status: string, paymentIntent: string | null = null) {
   const { id } = await one(
-    `insert into public.orders (customer_id, vendor_id, catering_quote_id, status, meals, customer_name,
+    `with test_plan as (insert into public.plans (vendor_id, kind, name, what_is_in_a_meal, meals, price_cents)
+       values ($2, 'weekly', 'Test plan', 'Test meal', 5, 5000) returning id)
+     insert into public.orders (customer_id, vendor_id, plan_id, status, meals, customer_name,
        delivery_phone, delivery_city, delivery_address, starts_on, subtotal_cents, delivery_fee_cents, total_cents,
        commission_bps, commission_cents, paid_at, stripe_payment_intent_id)
-     values ($1, $2, gen_random_uuid(), $3::public.order_status, 2, 'Test Customer', '+16045550111', 'surrey', '1 Test St, Surrey',
+     values ($1, $2, (select id from test_plan), $3::public.order_status, 2, 'Test Customer', '+16045550111', 'surrey', '1 Test St, Surrey',
        ${today}, 6000, 1000, 7000, 1500, 900, case when $3::public.order_status = 'pending_payment' then null else now() end, $4)
      returning id`,
     [customerId, kitchenId, status, paymentIntent],
