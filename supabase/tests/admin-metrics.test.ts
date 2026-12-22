@@ -43,10 +43,12 @@ beforeEach(async () => {
   ).id;
   const customer = await createUser(db);
   const { id: orderId } = await one(
-    `insert into public.orders (customer_id, vendor_id, catering_quote_id, status, meals, customer_name,
+    `with test_plan as (insert into public.plans (vendor_id, kind, name, what_is_in_a_meal, meals, price_cents)
+       values ($2, 'weekly', 'Test plan', 'Test meal', 5, 5000) returning id)
+     insert into public.orders (customer_id, vendor_id, plan_id, status, meals, customer_name,
        delivery_phone, delivery_city, delivery_address, starts_on, subtotal_cents, delivery_fee_cents,
        total_cents, commission_bps, commission_cents, paid_at, refunded_cents)
-     values ($1, $2, gen_random_uuid(), 'active', 3, 'C', '+16045550111', 'surrey', '1 Test St',
+     values ($1, $2, (select id from test_plan), 'active', 3, 'C', '+16045550111', 'surrey', '1 Test St',
        current_date - 3, 3000, 0, 3000, 1500, 450, now() - interval '3 days', 500) returning id`,
     [customer, kitchenId],
   );

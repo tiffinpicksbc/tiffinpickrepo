@@ -48,12 +48,15 @@ export async function paidOrder(
     [customerId, `e2e-customer-${customerId}@example.invalid`],
   );
   const days = opts.days ?? [1];
+  // The order points at a hidden plan, so the kitchen's public page never shows it.
   const [order] = await sql(
-    `insert into public.orders (customer_id, vendor_id, catering_quote_id, status, plan_name, plan_kind,
+    `with test_plan as (insert into public.plans (vendor_id, kind, name, what_is_in_a_meal, meals, price_cents, active, deleted_at)
+       values ($2, 'weekly', 'Test plan', 'Test meal', 5, 5000, false, now()) returning id)
+     insert into public.orders (customer_id, vendor_id, plan_id, status, plan_name, plan_kind,
        what_is_in_a_meal, meals, customer_name, delivery_phone, delivery_city, delivery_address, delivery_notes,
        starts_on, subtotal_cents, delivery_fee_cents, total_cents, commission_bps, commission_cents, paid_at,
        stripe_payment_intent_id)
-     values ($1, $2, gen_random_uuid(), $3, 'Weekday lunch', 'weekly', 'Dal, sabzi, 4 rotis, rice', $4, $5,
+     values ($1, $2, (select id from test_plan), $3, 'Weekday lunch', 'weekly', 'Dal, sabzi, 4 rotis, rice', $4, $5,
        '+16045550199', $6, $7, 'Ring the side door', ${today} + $8::int, 6500, $9, 6500 + $9, 1500, 975, now(), $10)
      returning id, code`,
     [

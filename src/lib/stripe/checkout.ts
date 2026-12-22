@@ -16,6 +16,8 @@ export type CheckoutOrder = {
   delivery_fee_cents: number;
   total_cents: number;
   commission_cents: number;
+  /** Set for a catering booking: the request it answers. */
+  catering_request_id?: string | null;
 };
 
 /** Stripe's minimum: a Checkout Session must stay open at least 30 minutes. The database holds slots for 35. */
@@ -25,6 +27,7 @@ export function checkoutSessionParams(
   order: CheckoutOrder,
   opts: { siteUrl: string; email: string; now: Date },
 ): Stripe.Checkout.SessionCreateParams {
+  const catering = !!order.catering_request_id;
   const meals = `${order.meals} ${order.meals === 1 ? "meal" : "meals"}`;
   const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = [
     {
@@ -33,7 +36,7 @@ export function checkoutSessionParams(
         currency: "cad",
         unit_amount: order.subtotal_cents,
         product_data: {
-          name: `${order.plan_name ?? "Tiffin plan"} · ${meals}`,
+          name: catering ? (order.plan_name ?? "Catering") : `${order.plan_name ?? "Tiffin plan"}, ${meals}`,
           description: order.kitchen_name,
         },
       },
@@ -45,7 +48,7 @@ export function checkoutSessionParams(
       price_data: {
         currency: "cad",
         unit_amount: order.delivery_fee_cents,
-        product_data: { name: `Delivery (${meals})` },
+        product_data: { name: catering ? "Delivery" : `Delivery (${meals})` },
       },
     });
   }
@@ -64,6 +67,8 @@ export function checkoutSessionParams(
     },
     expires_at: Math.floor(opts.now.getTime() / 1000) + CHECKOUT_MINUTES * 60,
     success_url: `${opts.siteUrl}/account/orders/${order.order_id}?paid=1`,
-    cancel_url: `${opts.siteUrl}/kitchens/${order.kitchen_slug}#plans`,
+    cancel_url: catering
+      ? `${opts.siteUrl}/account/catering/${order.catering_request_id}`
+      : `${opts.siteUrl}/kitchens/${order.kitchen_slug}#plans`,
   };
 }

@@ -46,6 +46,7 @@ it("signed-out visitors can call only the public browse and checkout-preview fun
 
 it("signed-in users can call only these privileged functions, each of which checks who is calling", async () => {
   expect(await callable("authenticated", true)).toEqual([
+    "accept_catering_quote",
     "accept_order",
     "accept_vendor_agreement",
     "admin_metrics",
@@ -56,11 +57,14 @@ it("signed-in users can call only these privileged functions, each of which chec
     "checkout_preview",
     "city_coverage",
     "city_orders_open",
+    "close_my_catering_request",
+    "create_catering_request",
     "create_my_kitchen",
     "decline_order",
     "dispatch_delivery",
     "is_admin",
     "join_kitchen_waitlist",
+    "kitchen_catering_requests",
     "kitchen_health",
     "kitchen_payable",
     "kitchen_ratings",
@@ -71,6 +75,7 @@ it("signed-in users can call only these privileged functions, each of which chec
     "live_kitchens",
     "mark_delivered",
     "mark_delivery_failed",
+    "my_catering_request",
     "my_order",
     "my_orders",
     "open_cities",
@@ -82,6 +87,7 @@ it("signed-in users can call only these privileged functions, each of which chec
     "resume_my_order",
     "review_kitchen",
     "review_my_order",
+    "send_catering_quote",
     "set_city_orders_open",
     "set_review_hidden",
     "skip_my_meal",
@@ -89,5 +95,6 @@ it("signed-in users can call only these privileged functions, each of which chec
     "submit_my_kitchen",
     "vendor_is_listed",
     "vendor_terms",
+    "withdraw_catering_quote",
   ]);
 });

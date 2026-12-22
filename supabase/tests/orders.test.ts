@@ -38,10 +38,12 @@ async function as<T>(userId: string, fn: () => Promise<T>): Promise<T> {
 
 const insertOrder = (status: string, paid: boolean, extra = "") =>
   db.query(
-    `insert into public.orders (customer_id, vendor_id, catering_quote_id, status, meals, customer_name,
+    `with test_plan as (insert into public.plans (vendor_id, kind, name, what_is_in_a_meal, meals, price_cents)
+       values ($2, 'weekly', 'Test plan', 'Test meal', 5, 5000) returning id)
+     insert into public.orders (customer_id, vendor_id, plan_id, status, meals, customer_name,
        delivery_phone, delivery_city, delivery_address, starts_on, subtotal_cents, delivery_fee_cents, total_cents,
        commission_bps, commission_cents, paid_at ${extra ? ", " + extra.split("=")[0] : ""})
-     values ($1, $2, gen_random_uuid(), $3, 5, 'Test Customer', '+16045550111', 'surrey', '1 Test St, Surrey',
+     values ($1, $2, (select id from test_plan), $3, 5, 'Test Customer', '+16045550111', 'surrey', '1 Test St, Surrey',
        current_date + 1, 6000, 1000, 7000, 1500, 900, ${paid ? "now()" : "null"} ${extra ? ", " + extra.split("=")[1] : ""})
      returning id`,
     [customerId, kitchenId, status],

@@ -158,6 +158,11 @@ async function Portal({ searchParams }: { searchParams: SearchParams }) {
                 label: "Problems",
                 detail: openProblems ? `${openProblems} to answer` : "Nothing to answer",
               },
+              {
+                href: "/kitchen/catering",
+                label: "Catering",
+                detail: kitchen.offers_catering ? "Requests and quotes" : "Off",
+              },
               { href: "/kitchen/reviews", label: "Reviews", detail: "What customers say" },
             ].map((item) => (
               <li key={item.href}>

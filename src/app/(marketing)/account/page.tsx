@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { orderStatusLabel } from "@/lib/marketplace/orders";
+import { CATERING_REQUEST_STATUS_LABELS } from "@/lib/validation/catering";
 import { formatCents } from "@/lib/validation/menu";
 import { requireCustomer } from "@/server/account/auth";
 import { signOutCustomer } from "@/server/actions/account-auth";
@@ -20,6 +21,11 @@ export default async function AccountPage() {
   const { supabase, user } = await requireCustomer();
   const { data } = await supabase.rpc("my_orders");
   const orders = data ?? [];
+  const { data: catering } = await supabase
+    .from("catering_requests")
+    .select("id, code, guests, event_on, status")
+    .order("event_on", { ascending: false })
+    .limit(20);
 
   return (
     <div className="mx-auto max-w-3xl px-4 pt-8 pb-16">
@@ -68,6 +74,40 @@ export default async function AccountPage() {
           ))}
         </ul>
       )}
+
+      <section aria-labelledby="catering-heading" className="mt-12 border-t border-line pt-8">
+        <div className="flex flex-wrap items-baseline justify-between gap-3">
+          <h2 id="catering-heading" className="text-xl font-bold">
+            Catering
+          </h2>
+          <ButtonLink href="/account/catering/new" variant="secondary">
+            Ask for catering quotes
+          </ButtonLink>
+        </div>
+        {(catering ?? []).length === 0 ? (
+          <p className="mt-2 text-muted">
+            Hosting 10 or more? Local kitchens can quote for your party, puja or office lunch.
+          </p>
+        ) : (
+          <ul className="mt-4 space-y-3">
+            {(catering ?? []).map((c) => (
+              <li key={c.id}>
+                <Link
+                  href={`/account/catering/${c.id}`}
+                  className="block rounded-2xl border border-line p-4 hover:border-ink"
+                >
+                  <span className="font-semibold">
+                    {c.guests} guests on {dateLabel(c.event_on)}
+                  </span>
+                  <span className="mt-1 block text-sm text-muted">
+                    {CATERING_REQUEST_STATUS_LABELS[c.status]}, request {c.code}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }

@@ -130,6 +130,12 @@ wait on the founder:
   Cloudflare.
 - **Scheduled jobs** run only once the `JOBS_SECRET` Actions secret reaches the workflow (it arrives empty now).
 
+### Catering (milestone 7, 2026-12-22)
+
+Built: requests, quotes, booking and payment through the same checkout, kitchen and admin pages. Open questions for
+the founder: catering cancellation (today the plan rule applies: a full refund up to 12 hours before), how far ahead
+an event must be (3 days, a setting), and whether customers should see a kitchen's rating on its quote.
+
 ## Kitchen accountability (founder, 2026-12-22)
 
 - Kitchens carry the cost of refunds, chargebacks, Stripe dispute fees and negative balances they cause. Fraud
