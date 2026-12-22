@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CITIES, REGIONS } from "@/lib/constants/cities";
+import { REGIONS, type CityOption } from "@/lib/constants/cities";
 import { HONEYPOT_FIELD, type FormState } from "@/server/actions/form-state";
 
 /** Visually hidden field that only bots fill in. */
@@ -51,18 +51,20 @@ export function trackEvent(name: string) {
   (window as Window & { plausible?: (event: string) => void }).plausible?.(name);
 }
 
-/** City dropdown grouped by region. Every form that asks "where" uses this list. */
-export function CityOptions({ placeholder }: { placeholder: string }) {
+/** City dropdown grouped by region. Every form that asks "where" uses it, with the list from `serviceCities()`. */
+export function CityOptions({ placeholder, cities }: { placeholder: string; cities: readonly CityOption[] }) {
   return (
     <>
       <option value="">{placeholder}</option>
       {REGIONS.map((r) => (
         <optgroup key={r.value} label={r.label}>
-          {CITIES.filter((c) => c.region === r.value).map((c) => (
-            <option key={c.value} value={c.value}>
-              {c.label}
-            </option>
-          ))}
+          {cities
+            .filter((c) => c.region === r.value)
+            .map((c) => (
+              <option key={c.value} value={c.value}>
+                {c.label}
+              </option>
+            ))}
         </optgroup>
       ))}
     </>

@@ -11,7 +11,7 @@ import { CityOptions } from "@/components/forms/form-parts";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Select } from "@/components/ui/field";
 import { ALLERGENS, allergenLabel } from "@/lib/constants/allergens";
-import { CITIES, shortCityLabel } from "@/lib/constants/cities";
+import { BUILT_IN_CITIES, shortCityLabel } from "@/lib/constants/cities";
 import { DIETS, labelFor } from "@/lib/constants/options";
 import {
   DEMO_KITCHEN_NAMES,
@@ -34,7 +34,7 @@ export const metadata: Metadata = {
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
-const cityValues = new Set<string>(CITIES.map((c) => c.value));
+const cityValues = new Set<string>(BUILT_IN_CITIES.map((c) => c.value));
 const dietChoices = DIETS.filter((d) => d.value !== "no_preference");
 // Only allergens some sample kitchen lists, so every chip changes the results.
 const avoidChoices = ALLERGENS.filter((a) => DEMO_KITCHENS.some((k) => listsAllergen(k, a.value))).map(
@@ -118,7 +118,7 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
               defaultValue={city}
               className="border-0 bg-cream font-semibold"
             >
-              <CityOptions placeholder="All cities" />
+              <CityOptions placeholder="All cities" cities={BUILT_IN_CITIES} />
             </Select>
           </FilterSelect>
           <LocationButton selectId="demo-city" compact />

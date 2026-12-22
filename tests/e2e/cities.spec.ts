@@ -36,12 +36,12 @@ test("browse marks cities where ordering is not open yet", async ({ page }) => {
 test("an admin opens and closes ordering in a city, and it is logged", async ({ page }) => {
   const { id } = await signInWithLink(page, { admin: true, next: "/admin/cities" });
   await expect(page.getByRole("heading", { level: 1, name: "Cities" })).toBeVisible();
-  await expect(page.getByText("Ordering is open in 1 of 29 cities.")).toBeVisible();
+  await expect(page.getByText(/^Ordering is open in 1 of \d+ cities\.$/)).toBeVisible();
   await expectAccessible(page);
 
   await page.getByRole("button", { name: "Open ordering in Delta" }).click();
   await expect(page.getByRole("button", { name: "Close ordering in Delta" })).toBeVisible();
-  await expect(page.getByText("Ordering is open in 2 of 29 cities.")).toBeVisible();
+  await expect(page.getByText(/^Ordering is open in 2 of \d+ cities\.$/)).toBeVisible();
   await page.goto("/kitchens?city=delta");
   await expect(page.getByText(/Ordering opens soon/)).toHaveCount(0);
 
@@ -53,4 +53,35 @@ test("an admin opens and closes ordering in a city, and it is logged", async ({ 
     [id],
   );
   expect(log.map((r) => r.action)).toEqual(["open_city_orders", "close_city_orders"]);
+});
+
+test("admins add a city: it gets a page and shows in every city list, with ordering closed", async ({
+  page,
+}) => {
+  // Cities can't be removed, so each run adds its own.
+  const name = `Testville ${Date.now().toString(36)}${Math.floor(Math.random() * 1000)}`;
+  const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  await signInWithLink(page, { admin: true, next: "/admin/cities" });
+  await expect(page.getByRole("heading", { level: 2, name: "Add a city" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Add city" }).click();
+  await expect(page.getByText("Enter the city's name.")).toBeVisible();
+
+  await page.getByLabel("City name").fill("Surrey");
+  await page.getByLabel("Region").selectOption({ label: "Metro Vancouver" });
+  await page.getByLabel("Food permits from").selectOption({ label: "Fraser Health" });
+  await page.getByRole("button", { name: "Add city" }).click();
+  await expect(page.getByText("Surrey is already on the list.")).toBeVisible();
+
+  await page.getByLabel("City name").fill(name);
+  await page.getByRole("button", { name: "Add city" }).click();
+  await expect(page.getByText(`${name} added.`)).toBeVisible();
+  await expect(page.getByRole("button", { name: `Open ordering in ${name}` })).toBeVisible();
+  await expectAccessible(page);
+
+  await page.goto(`/tiffin/${slug}`);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(name);
+  await page.goto("/vendors");
+  await page.getByLabel("Where is your kitchen?").selectOption({ label: name });
+  await expect(page.getByText(`Food permits for ${name} come from Fraser Health.`)).toBeVisible();
 });

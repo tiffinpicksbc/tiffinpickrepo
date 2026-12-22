@@ -37,7 +37,7 @@ describe("customerWaitlistSchema", () => {
   });
 
   it("rejects unknown cities, campuses and diets, and invalid emails", () => {
-    expect(customerWaitlistSchema.safeParse({ ...valid, city: "seattle" }).success).toBe(false);
+    expect(customerWaitlistSchema.safeParse({ ...valid, city: "Seattle, WA" }).success).toBe(false);
     expect(customerWaitlistSchema.safeParse({ ...valid, campus: "hogwarts" }).success).toBe(false);
     expect(customerWaitlistSchema.safeParse({ ...valid, diets: ["keto"] }).success).toBe(false);
     expect(customerWaitlistSchema.safeParse({ ...valid, email: "not-an-email" }).success).toBe(false);

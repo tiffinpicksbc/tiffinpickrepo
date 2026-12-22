@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { CITIES } from "@/lib/constants/cities";
+import { cityValue } from "@/lib/constants/cities";
 import { PICKABLE_DIETS } from "@/lib/constants/options";
 import { optionalText, requiredPhone } from "@/lib/validation/fields";
 import { dollarsToCents } from "@/lib/validation/menu";
@@ -31,7 +31,7 @@ const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Pick a time.");
 
 /** A customer's event request. */
 export const cateringRequestSchema = z.object({
-  city: z.enum(CITIES.map((c) => c.value) as [string, ...string[]], "Please pick the event's city."),
+  city: cityValue("Please pick the event's city."),
   eventOn: z.iso.date("Please pick the event date."),
   deliverAt: time,
   guests: z.coerce

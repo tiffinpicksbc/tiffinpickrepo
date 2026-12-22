@@ -1,5 +1,7 @@
 "use client";
 
+import type { CityOption } from "@/lib/constants/cities";
+
 import { useActionState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { ChoiceGroup, Field, Input, Select } from "@/components/ui/field";
@@ -11,7 +13,13 @@ import { joinCustomerWaitlist } from "@/server/actions/waitlist";
 import { CityOptions, FormMessage, Honeypot, PrivacyNotice, trackEvent, value, values } from "./form-parts";
 
 /** `defaultCity` pre-selects the city, for example on a city page. */
-export function CustomerWaitlistForm({ defaultCity }: { defaultCity?: string } = {}) {
+export function CustomerWaitlistForm({
+  defaultCity,
+  cities,
+}: {
+  defaultCity?: string;
+  cities: readonly CityOption[];
+}) {
   const [state, action, pending] = useActionState(joinCustomerWaitlist, initialFormState);
   const done = useRef<HTMLDivElement>(null);
   const e = state.errors ?? {};
@@ -71,7 +79,7 @@ export function CustomerWaitlistForm({ defaultCity }: { defaultCity?: string } =
               aria-invalid={!!e.city}
               aria-describedby={d}
             >
-              <CityOptions placeholder="Choose your city" />
+              <CityOptions placeholder="Choose your city" cities={cities} />
             </Select>
           )}
         </Field>

@@ -1,6 +1,5 @@
 import { z } from "zod";
-import { CITIES } from "@/lib/constants/cities";
-import { valuesOf } from "@/lib/constants/options";
+import { cityValue } from "@/lib/constants/cities";
 import { optionalText, requiredPhone } from "./fields";
 
 export const kitchenDetailsSchema = z.object({
@@ -9,7 +8,7 @@ export const kitchenDetailsSchema = z.object({
     .trim()
     .min(2, "Please enter your kitchen's name.")
     .max(80, "Please keep the name under 80 characters."),
-  city: z.enum(valuesOf(CITIES), "Please choose where your kitchen is."),
+  city: cityValue("Please choose where your kitchen is."),
   phone: requiredPhone,
   about: optionalText(1000),
 });

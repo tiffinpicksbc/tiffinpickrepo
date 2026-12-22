@@ -107,7 +107,7 @@ describe("creating a kitchen", () => {
     await actAs(db, { userId: ownerId });
     expect(
       await errorCode(db, "select public.create_my_kitchen('X Kitchen', 'seattle', '+16045550111')"),
-    ).toBe("23514");
+    ).toBe("23503");
     expect(await errorCode(db, "select public.create_my_kitchen('X Kitchen', 'surrey', '604')")).toBe(
       "23514",
     );

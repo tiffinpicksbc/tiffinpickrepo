@@ -1,5 +1,7 @@
 "use server";
 
+import { isServiceCity } from "@/server/cities";
+
 import { revalidatePath } from "next/cache";
 import { VENDOR_AGREEMENT_VERSION } from "@/lib/legal/vendor-agreement";
 import { formDataToObject, fieldErrors } from "@/lib/validation/waitlist";
@@ -22,6 +24,9 @@ export async function saveKitchenDetails(_prev: FormState, form: FormData): Prom
   const raw = formDataToObject(form) as Record<string, string>;
   const parsed = kitchenDetailsSchema.safeParse(raw);
   if (!parsed.success) return { status: "error", errors: fieldErrors(parsed.error), values: raw };
+  if (!(await isServiceCity(parsed.data.city))) {
+    return { status: "error", errors: { city: "Please choose a city from the list." }, values: raw };
+  }
   const session = await kitchenOrNull();
   if (!session) return SIGNED_OUT;
   const { supabase, kitchen } = session;

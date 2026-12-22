@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { CAMPUSES } from "@/lib/constants/campuses";
-import { CITIES } from "@/lib/constants/cities";
+import { cityValue } from "@/lib/constants/cities";
 import { PERMIT_STATUSES, PICKABLE_DIETS, valuesOf } from "@/lib/constants/options";
 import { checkbox, email, optionalText, requiredPhone } from "@/lib/validation/fields";
 
@@ -10,7 +10,7 @@ const optionalEnum = <T extends readonly [string, ...string[]]>(values: T) =>
     .optional()
     .transform((v) => (v ? v : undefined));
 
-const city = z.enum(valuesOf(CITIES), "Please choose your city.");
+const city = cityValue("Please choose your city.");
 
 /** Customer waitlist: as short as possible. Only email and city are required. */
 export const customerWaitlistSchema = z.object({
@@ -34,11 +34,12 @@ export const kitchenInterestSchema = z.object({
   businessName: optionalText(120),
   email,
   phone: requiredPhone,
-  city: z.enum(valuesOf(CITIES), "Please choose where your kitchen is."),
+  city: cityValue("Please choose where your kitchen is."),
   deliveryAreas: z
-    .array(z.enum(valuesOf(CITIES)))
-    .max(CITIES.length)
-    .default([]),
+    .array(cityValue())
+    .max(200)
+    .default([])
+    .transform((d) => Array.from(new Set(d))),
   permitStatus: z.enum(valuesOf(PERMIT_STATUSES), "Please tell us about your food permit."),
   consentEmail: checkbox,
 });

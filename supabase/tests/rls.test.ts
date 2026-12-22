@@ -260,14 +260,14 @@ describe("table constraints", () => {
         db,
         "insert into public.waitlist_students (email, city) values ('z@test.invalid', 'Surrey')",
       ),
-    ).toBe("23514");
+    ).toBe("23503");
     expect(
       await errorCode(
         db,
         `insert into public.waitlist_vendors (contact_name, email, phone, city, permit_status)
          values ('x', 'z@test.invalid', '+16045550100', 'seattle', 'no')`,
       ),
-    ).toBe("23514");
+    ).toBe("23503");
   });
 
   it("rejects a full postal code (only the prefix may be stored)", async () => {

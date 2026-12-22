@@ -40,9 +40,9 @@ const asAdmin = async (sql: string, params: unknown[] = []) => {
 describe("service cities", () => {
   it("hold every city in src/lib/constants/cities.ts, all closed to start", async () => {
     const fromCode = CITIES.map((c) => c.value).sort();
-    const fromDb = (await rows("select city, orders_open from public.service_cities order by city")).map(
-      (r) => r.city,
-    );
+    const fromDb = (
+      await rows("select city, orders_open from public.service_cities where built_in order by city")
+    ).map((r) => r.city);
     expect(fromDb).toEqual(fromCode);
     // The table starts closed (the local seed may open cities for development; the migration never does).
     const created = await rows(
@@ -143,5 +143,84 @@ describe("reading cities", () => {
     }
     await actAs(db, "anon");
     expect(await errorCode(db, "select * from public.service_cities")).toBe(INSUFFICIENT_PRIVILEGE);
+  });
+});
+
+describe("adding a city", () => {
+  const add = (label: string, region = "metro_vancouver", authority = "vch") =>
+    db.query("select public.add_service_city($1, $2, $3) as city", [label, region, authority]);
+
+  it("is done by admins: the city is on the list, closed, usable everywhere, and logged", async () => {
+    await actAs(db, { userId: adminId });
+    expect((await add("  Squamish ")).rows[0].city).toBe("squamish");
+    expect((await add("Salt Spring Island", "fraser_valley", "fraser")).rows[0].city).toBe(
+      "salt_spring_island",
+    );
+    await reset();
+    const city = await one("select * from public.service_cities where city = 'squamish'");
+    expect(city).toMatchObject({
+      built_in: false,
+      label: "Squamish",
+      region: "metro_vancouver",
+      orders_open: false,
+    });
+    expect(city.added_by).toBe(adminId);
+    expect((await one("select public.is_service_city('squamish') as ok")).ok).toBe(true);
+    // Anyone can read the list.
+    await actAs(db, "anon");
+    const list = await rows("select city, built_in, label from public.service_city_list()");
+    await reset();
+    expect(list).toContainEqual({ city: "squamish", built_in: false, label: "Squamish" });
+    expect(list.filter((c) => c.built_in)).toHaveLength(CITIES.length);
+    // A kitchen can deliver there.
+    const [{ id: vendorId }] = await rows(
+      `insert into public.vendors (owner_id, business_name, base_city, phone, slug)
+       values ($1, 'Squamish Kitchen', 'squamish', '+16045550100', 'squamish-kitchen') returning id`,
+      [ownerId],
+    );
+    await db.query("insert into public.vendor_zones (vendor_id, city) values ($1, 'squamish')", [vendorId]);
+    const log = await one(
+      "select action, target_id, actor_id from public.audit_log where action = 'add_service_city' and target_id = 'squamish'",
+    );
+    expect(log).toEqual({ action: "add_service_city", target_id: "squamish", actor_id: adminId });
+  });
+
+  it("refuses a city already on the list, bad names, regions and authorities", async () => {
+    await actAs(db, { userId: adminId });
+    expect(await errorCode(db, "select public.add_service_city('Surrey', 'metro_vancouver', 'fraser')")).toBe(
+      "23505",
+    );
+    expect(await errorCode(db, "select public.add_service_city('1', 'metro_vancouver', 'fraser')")).toBe(
+      "22023",
+    );
+    expect(await errorCode(db, "select public.add_service_city('Kamloops', 'interior', 'fraser')")).toBe(
+      "23514",
+    );
+    expect(
+      await errorCode(db, "select public.add_service_city('Kamloops', 'fraser_valley', 'interior')"),
+    ).toBe("23514");
+  });
+
+  it("is refused to customers, kitchens and anon", async () => {
+    for (const userId of [customerId, ownerId]) {
+      await actAs(db, { userId });
+      expect(
+        await errorCode(db, "select public.add_service_city('Squamish', 'metro_vancouver', 'vch')"),
+      ).toBe(INSUFFICIENT_PRIVILEGE);
+      await reset();
+    }
+    await actAs(db, "anon");
+    expect(await errorCode(db, "select public.add_service_city('Squamish', 'metro_vancouver', 'vch')")).toBe(
+      INSUFFICIENT_PRIVILEGE,
+    );
+  });
+
+  it("leaves cities off the list unusable", async () => {
+    expect(
+      await errorCode(
+        db,
+        "insert into public.vendor_zones (vendor_id, city) values (gen_random_uuid(), 'toronto')",
+      ),
+    ).toBe("23503");
   });
 });

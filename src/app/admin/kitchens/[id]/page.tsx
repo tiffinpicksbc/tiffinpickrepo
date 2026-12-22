@@ -6,7 +6,7 @@ import { Suspense } from "react";
 import { KitchenListing } from "@/components/admin/kitchen-listing";
 import { DocumentReviewForm, KitchenDecisionForm } from "@/components/admin/kitchen-review";
 import { shortCityLabel } from "@/lib/constants/cities";
-import { healthAuthorityFor } from "@/lib/constants/health-authorities";
+import { healthAuthorityOf } from "@/server/cities";
 import { vendorStatusLabel } from "@/lib/marketplace/vendor-status";
 import { documentKindLabel } from "@/lib/validation/kitchen";
 import { Button } from "@/components/ui/button";
@@ -45,7 +45,7 @@ async function Review({ params }: { params: Params }) {
     const { data } = await supabase.storage.from("vendor-documents").createSignedUrl(d.storage_path, 300);
     if (data) links.set(d.id, data.signedUrl);
   }
-  const authority = healthAuthorityFor(k.base_city);
+  const authority = await healthAuthorityOf(k.base_city);
   const terms = owner?.[0];
 
   return (

@@ -5,23 +5,25 @@ import { Suspense } from "react";
 import { CustomerWaitlistForm } from "@/components/forms/customer-waitlist-form";
 import { JsonLd } from "@/components/json-ld";
 import { CAMPUSES } from "@/lib/constants/campuses";
-import { CITIES, cityAreas, cityFromSlug, citySlug, REGIONS, shortCityLabel } from "@/lib/constants/cities";
+import { BUILT_IN_CITIES, cityAreas, cityFromSlug, citySlug, REGIONS } from "@/lib/constants/cities";
 import { site } from "@/lib/site";
 import { liveKitchens, openCities } from "@/server/kitchens";
+import { cityOptions } from "@/server/cities";
 
 // One page per service city, for people searching "tiffin service in <city>". These pages make no claim that
 // kitchens are already there: they explain the launch and collect waitlist sign-ups for that city.
 
 type Params = Promise<{ city: string }>;
 
+// Built-in cities are built ahead; cities admins add are rendered when first asked for.
 export function generateStaticParams() {
-  return CITIES.map((c) => ({ city: citySlug(c.value) }));
+  return BUILT_IN_CITIES.map((c) => ({ city: citySlug(c.value) }));
 }
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
-  const city = cityFromSlug((await params).city);
+  const city = cityFromSlug((await params).city, await cityOptions());
   if (!city) return {};
-  const name = shortCityLabel(city.value);
+  const name = city.short;
   return {
     title: `Indian tiffin service in ${name}`,
     description: `Home-style Indian tiffin from local kitchens that deliver in ${name}. Compare prices, menus and delivery days. Made for students, open to everyone. Join the waitlist.`,
@@ -45,13 +47,14 @@ const expectations = [
 ];
 
 export default async function CityPage({ params }: { params: Params }) {
-  const city = cityFromSlug((await params).city);
+  const cities = await cityOptions();
+  const city = cityFromSlug((await params).city, cities);
   if (!city) notFound();
-  const name = shortCityLabel(city.value);
+  const name = city.short;
   const areas = cityAreas(city.value);
   const campuses = CAMPUSES.filter((c) => c.city === city.value);
   const region = REGIONS.find((r) => r.value === city.region)!;
-  const nearby = CITIES.filter((c) => c.region === city.region && c.value !== city.value);
+  const nearby = cities.filter((c) => c.region === city.region && c.value !== city.value);
   const url = `${site.url}/tiffin/${citySlug(city.value)}`;
 
   return (
@@ -148,7 +151,7 @@ export default async function CityPage({ params }: { params: Params }) {
             Join the {name} waitlist
           </h2>
           <p className="mt-1 mb-6 text-muted">Takes 20 seconds. We&apos;ll email you when we launch here.</p>
-          <CustomerWaitlistForm defaultCity={city.value} />
+          <CustomerWaitlistForm defaultCity={city.value} cities={cities} />
         </section>
       </div>
 
@@ -178,7 +181,7 @@ export default async function CityPage({ params }: { params: Params }) {
                 href={`/tiffin/${citySlug(c.value)}`}
                 className="text-muted hover:text-ink hover:underline"
               >
-                Tiffin in {shortCityLabel(c.value)}
+                Tiffin in {c.short}
               </Link>
             </li>
           ))}

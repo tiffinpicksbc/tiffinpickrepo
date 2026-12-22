@@ -1,5 +1,7 @@
 "use server";
 
+import { serviceCities } from "@/server/cities";
+
 import { revalidatePath } from "next/cache";
 import {
   closedDateSchema,
@@ -126,6 +128,14 @@ export async function saveDeliverySettings(_prev: FormState, form: FormData): Pr
   const raw = formDataToObject(form, ["cities"]);
   const parsed = parseDeliverySettings(raw);
   if (!parsed.success) return { status: "error", errors: parsed.errors, values: raw as FormState["values"] };
+  const known = new Set((await serviceCities()).map((c) => c.value));
+  if (parsed.data.cities.some((c) => !known.has(c))) {
+    return {
+      status: "error",
+      errors: { cities: "Pick cities from the list." },
+      values: raw as FormState["values"],
+    };
+  }
   const own = await ownKitchen();
   if ("error" in own) return own.error!;
   const { supabase, kitchen } = own;

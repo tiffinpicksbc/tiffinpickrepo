@@ -240,8 +240,13 @@ describe("delivery settings", () => {
   });
 
   it("refuse cities we do not serve, short or backwards windows and impossible amounts", async () => {
+    // A city off the list (public.service_cities) breaks the foreign key.
+    expect(
+      await errorCode(db, "insert into public.vendor_zones (vendor_id, city) values ($1, 'toronto')", [
+        kitchenId,
+      ]),
+    ).toBe("23503");
     for (const [sql, params] of [
-      ["insert into public.vendor_zones (vendor_id, city) values ($1, 'toronto')", [kitchenId]],
       ["insert into public.vendor_delivery_days values ($1, 8, '11:30', '13:30')", [kitchenId]],
       ["insert into public.vendor_delivery_days values ($1, 1, '13:30', '11:30')", [kitchenId]],
       ["insert into public.vendor_delivery_days values ($1, 1, '11:30', '11:45')", [kitchenId]],

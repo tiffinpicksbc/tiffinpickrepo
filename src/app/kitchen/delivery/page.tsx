@@ -1,3 +1,4 @@
+import { cityOptions } from "@/server/cities";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ClosedDateForm, DeliveryForm } from "@/components/kitchen/menu-forms";
@@ -30,7 +31,7 @@ const dateLabel = (iso: string) =>
 async function Delivery() {
   const { supabase, kitchen } = await requireMyKitchen();
   const today = todayInVancouver();
-  const [{ data: zones }, { data: days }, { data: closed }] = await Promise.all([
+  const [{ data: zones }, { data: days }, { data: closed }, allCities] = await Promise.all([
     supabase.from("vendor_zones").select("city").eq("vendor_id", kitchen.id),
     supabase
       .from("vendor_delivery_days")
@@ -42,6 +43,7 @@ async function Delivery() {
       .eq("vendor_id", kitchen.id)
       .gte("closed_on", today)
       .order("closed_on"),
+    cityOptions(),
   ]);
   const cities = (zones ?? []).map((z) => z.city);
 
@@ -52,6 +54,7 @@ async function Delivery() {
     >
       <Panel id="settings-heading" title="Where and when you deliver">
         <DeliveryForm
+          cities={allCities}
           current={{
             cities: cities.length > 0 ? cities : [kitchen.base_city],
             fee: centsToField(kitchen.delivery_fee_cents),

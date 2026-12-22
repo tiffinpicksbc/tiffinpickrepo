@@ -329,6 +329,15 @@ pnpm exec supabase migration new <name>
   before taking an order. Browse still shows kitchens everywhere and says "Ordering opens soon" where a city is
   not open (`openCities()` in `src/server/kitchens.ts`, helpers in `lib/marketplace/listing.ts`; a failed lookup
   counts as closed). The local seed opens Surrey only (SAMPLE).
+  Admins add cities themselves (founder, 2026-12-22, `20270130000000_admin_cities`): "Add a city" on `/admin/cities`
+  (`add_service_city(label, region, health_authority)`: admin only, audited, value made from the name, ordering
+  closed; no removing, since rows point at it). `service_cities` is the one list: built-in rows (`built_in`, labels,
+  neighbourhoods and map centres in `lib/constants/cities.ts`) and added rows (label, region, `fraser`/`vch`). Every
+  table that stores a city has a foreign key to it, and `is_service_city()` reads it. The server reads the list with
+  `serviceCities()` / `cityOptions()` (`src/server/cities.ts`, anyone can call `service_city_list()`; built-in only
+  if the lookup fails) and passes it to forms (`CityOptions cities`); Zod checks only a city value's shape
+  (`cityValue()`), so actions check `isServiceCity()`. Added cities get a `/tiffin/<city>` page on first visit and
+  are in the sitemap; "Use my location" doesn't know them yet. Adding a city revalidates the whole site.
 - Reliability: CI's "Secret scan" job runs a pinned, checksum-verified gitleaks over every commit and fails on a
   leaked key (add a `.gitleaks.toml` allowlist entry, with a comment saying why, only for sample values that are
   not secrets). Dependabot (`.github/dependabot.yml`) opens npm updates weekly and GitHub Actions updates monthly,
@@ -370,8 +379,8 @@ eta_to)` (Vancouver times; defaults to the delivery window), `mark_delivered(pho
 - Wording: the site speaks to **customers** ("made for students, open to everyone") and **kitchens**. The
   database tables keep their first names, `waitlist_students` (all customers) and `waitlist_vendors`.
 - Forms stay short: ask only what is needed now. Customers: email and city (diets optional, any number). Kitchens: name, phone,
-  email, city, permit status. Cities come from `src/lib/constants/cities.ts`, mirrored by
-  `public.is_service_city()` in the database.
+  email, city, permit status. Cities come from `serviceCities()` (built-in cities in
+  `src/lib/constants/cities.ts` plus those admins add); never list cities from the constant in a form.
 - Mobile-first: design and test at 360px wide first. WCAG 2.1 AA basics on every page.
 - Look and feel (design pass, 2026-12-22): white pages, one brand green (`brand`), turmeric only in the logo and
   notices, tiffin steel (`steel`, `steel-dark`) for rules and outlines. Type: Mukta for text (`font-sans`) and Rozha One
