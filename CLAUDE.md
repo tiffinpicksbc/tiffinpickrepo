@@ -180,9 +180,10 @@ pnpm exec supabase migration new <name>
 - Scheduled jobs (`20270104000000_scheduled_jobs`): `.github/workflows/scheduled-jobs.yml` calls
   `POST https://tiffinpicks.ca/api/jobs/<name>` with `Authorization: Bearer <JOBS_SECRET>` (daily
   `permit-reminders`, `health` every 6 hours, or by hand). The route answers 503 while `JOBS_SECRET` is unset, 401
-  for a wrong token (compared in constant time, `lib/jobs/auth.ts`), 404 for an unknown job. `JOBS_SECRET` is read
-  like the optional Stripe secrets and is **not** declared in `cloudflare.config.ts`, so the local Worker never
-  has it (E2E checks the 503; `route.test.ts` covers the rest). Jobs live in `src/server/jobs/run.ts` and record
+  for a wrong token (compared in constant time, `lib/jobs/auth.ts`), 404 for an unknown job. `JOBS_SECRET` is a
+  declared Worker secret in `cloudflare.config.ts` (set in Cloudflare 2026-12-22; deploys keep only declared
+  secrets, so an undeclared one disappears on the next deploy). Local and CI leave it unset (E2E checks the 503;
+  `route.test.ts` covers the rest). Jobs live in `src/server/jobs/run.ts` and record
   each run in `job_runs` once per Vancouver day (`start_job_run()` / `finish_job_run()`, service role only;
   admins read). `permit-reminders`: `queue_permit_reminders()` records reminders 30, 14 and 3 days before an
   approved kitchen's checked permit expires (`permit_reminders`, once per kitchen, expiry and step) and returns
