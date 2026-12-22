@@ -102,11 +102,19 @@ pnpm exec supabase migration new <name>
   Admins review at `/admin/kitchens/<id>`: documents through 5-minute signed URLs, then `review_kitchen()`,
   which approves only with an accepted unexpired permit and FOODSAFE and records the permit check.
   `vendor_is_live()` also needs Stripe payouts enabled. Local Supabase and CI must run `storage-api`.
-- Stripe (`src/server/stripe/`, fetch-based so it runs on Workers; no SDK): `STRIPE_SECRET_KEY` must be a test-mode
-  key or every call refuses. Kitchens are **Accounts v2 recipient** accounts (Stripe refuses new v1 Connect
-  accounts): we take the payment and transfer the kitchen's share. `/kitchen/payouts/start` creates the account
-  and sends the owner to Stripe's hosted onboarding; `/return` and the webhook (`/api/stripe/webhook`, signature
-  checked, each event stored once in `stripe_events`) set `payouts_enabled` when `stripe_transfers` is active.
+- Stripe Connect, configuration locked with Stripe (2026-12-22): Accounts v2 `recipient`, Express dashboard,
+  `fees_collector` and `losses_collector` = application, **destination charges** (PaymentIntent on the platform,
+  `transfer_data.destination`, `application_fee_amount`, never `on_behalf_of`; refunds with `reverse_transfer`),
+  **embedded onboarding** (Connect.js `account-onboarding` + `notification-banner`). Official `stripe` SDK with
+  the fetch client, API version pinned in `lib/stripe/account.ts` (`STRIPE_API_VERSION`); sandbox keys only
+  (`sk_test_`/`rk_test_`, `pk_test_`), anything else is refused. Kitchen payouts are set to **manual** at account
+  creation: our own payout job (milestone 6) pays each kitchen on its schedule and applies its protections.
+  `payouts_enabled` = `stripe_transfers` active; `stripe_details_due` sends the owner back through onboarding.
+  Webhooks: `/api/stripe/webhook` (snapshot events, platform and connected accounts) and
+  `/api/stripe/thin-webhook` (thin v2 events); both verify against any configured secret, fail closed without
+  one, store each event once in `stripe_events` and return 500 so Stripe retries a failed handler.
+  Stripe secrets must be declared as Worker secrets in `cloudflare.config.ts` once the founder has set them in
+  Cloudflare (declaring a secret that is not set blocks deploys).
 - Admin flow: `requireAdmin()` decides what to render. Reads go through RLS (`is_admin()`). Exports are
   logged in `audit_log`.
 

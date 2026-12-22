@@ -1,72 +1,74 @@
 import "server-only";
-import { site } from "@/lib/site";
-import { canReceivePayouts, newKitchenAccount, type V2Account } from "@/lib/stripe/account";
-import { stripeV2 } from "@/server/stripe/client";
+import { canReceivePayouts, detailsDue, type KitchenAccount, newKitchenAccount } from "@/lib/stripe/account";
+import { stripe } from "@/server/stripe/client";
 import { createServiceClient } from "@/server/supabase/service";
 
+type Kitchen = { id: string; business_name: string; stripe_account_id: string | null };
+
 /**
- * The kitchen's Stripe account (Accounts v2, recipient), created on first use. The id is saved with the service
- * role because kitchens cannot write Stripe columns themselves.
+ * The kitchen's Stripe account, created on first use (Accounts v2, recipient, Express dashboard). Payouts are
+ * set to manual: our payout job pays each kitchen on its own schedule and applies its protections. The id is
+ * stored on the kitchen with the service role; it never comes from the browser.
  */
-export async function ensureConnectedAccount(
-  kitchen: { id: string; business_name: string; stripe_account_id: string | null },
-  email?: string,
-) {
+export async function ensureConnectedAccount(kitchen: Kitchen, email?: string) {
   if (kitchen.stripe_account_id) return kitchen.stripe_account_id;
-  const account = await stripeV2<V2Account>(
-    "POST",
-    "/v2/core/accounts",
-    newKitchenAccount(kitchen, email),
-    `account-${kitchen.id}`,
+  const s = stripe();
+  const account = await s.v2.core.accounts.create(newKitchenAccount(kitchen, email), {
+    idempotencyKey: `kitchen-account-${kitchen.id}`,
+  });
+  await s.balanceSettings.update(
+    { payments: { payouts: { schedule: { interval: "manual" } } } },
+    { stripeAccount: account.id, idempotencyKey: `kitchen-manual-payouts-${account.id}` },
   );
   const { error } = await createServiceClient()
     .from("vendors")
-    .update({ stripe_account_id: account.id })
+    .update({ stripe_account_id: account.id, stripe_details_due: true })
     .eq("id", kitchen.id)
     .is("stripe_account_id", null);
   if (error) throw new Error(`Could not save Stripe account: ${error.message}`);
   return account.id;
 }
 
-/** A one-time Stripe-hosted link where the kitchen adds its identity and bank details. */
-export async function onboardingLink(accountId: string) {
-  const link = await stripeV2<{ url: string }>("POST", "/v2/core/account_links", {
+/** A short-lived Account Session for the embedded onboarding form and notification banner. */
+export async function createOnboardingSession(accountId: string) {
+  const session = await stripe().accountSessions.create({
     account: accountId,
-    use_case: {
-      type: "account_onboarding",
-      account_onboarding: {
-        configurations: ["recipient"],
-        refresh_url: `${site.url}/kitchen/payouts/refresh`,
-        return_url: `${site.url}/kitchen/payouts/return`,
-      },
+    components: {
+      account_onboarding: { enabled: true, features: { external_account_collection: true } },
+      notification_banner: { enabled: true, features: { external_account_collection: true } },
     },
   });
-  return link.url;
+  return session.client_secret;
 }
 
-/** A link to the kitchen's Stripe Express dashboard (payout history, bank details). */
-export async function expressDashboardLink(accountId: string) {
-  const link = await stripeV2<{ url: string }>("POST", "/v2/core/account_links", {
-    account: accountId,
-    use_case: {
-      type: "account_dashboard",
-      account_dashboard: { refresh_url: `${site.url}/kitchen#payouts` },
-    },
-  });
-  return link.url;
-}
-
-/** Reads the account from Stripe and mirrors "can be paid" onto the kitchen. */
+/** Reads the account from Stripe and mirrors "can be paid" and "details needed" onto the kitchen. */
 export async function syncConnectedAccount(accountId: string) {
-  const account = await stripeV2<V2Account>(
-    "GET",
-    `/v2/core/accounts/${encodeURIComponent(accountId)}?include=configuration.recipient`,
-  );
-  const enabled = canReceivePayouts(account);
+  const account = (await stripe().v2.core.accounts.retrieve(accountId, {
+    include: ["configuration.recipient", "requirements"],
+  })) as unknown as KitchenAccount;
+  const status = { payouts_enabled: canReceivePayouts(account), stripe_details_due: detailsDue(account) };
   const { error } = await createServiceClient()
     .from("vendors")
-    .update({ payouts_enabled: enabled })
+    .update(status)
     .eq("stripe_account_id", accountId);
   if (error) throw new Error(`Could not update payouts status: ${error.message}`);
-  return enabled;
+  return status;
+}
+
+/** A payout to the kitchen's bank failed: record it for admins (the kitchen sees it in Stripe's banner). */
+export async function recordPayoutFailure(accountId: string, payoutId: string, failureCode: string | null) {
+  const db = createServiceClient();
+  const { data: kitchen } = await db
+    .from("vendors")
+    .update({ stripe_payout_failed_at: new Date().toISOString() })
+    .eq("stripe_account_id", accountId)
+    .select("id")
+    .maybeSingle();
+  await db.from("audit_log").insert({
+    actor_id: null,
+    action: "stripe_payout_failed",
+    target_table: "vendors",
+    target_id: kitchen?.id ?? null,
+    metadata: { account: accountId, payout: payoutId, failure_code: failureCode },
+  });
 }

@@ -3,17 +3,20 @@ import type { NextConfig } from "next";
 const isDev = process.env.NODE_ENV !== "production";
 
 // The browser never talks to Supabase directly (all data access is server-side),
-// so connect-src only needs our own origin and Plausible.
+// so connect-src only needs our own origin, Plausible and Stripe (Connect.js).
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' https://plausible.io${isDev ? " 'unsafe-eval'" : ""}`,
+  // Stripe Connect.js (embedded payout onboarding in the kitchen portal) loads from connect-js.stripe.com and
+  // js.stripe.com and renders in their frames.
+  `script-src 'self' 'unsafe-inline' https://plausible.io https://connect-js.stripe.com https://js.stripe.com${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
+  "img-src 'self' data: blob: https://*.stripe.com",
   "font-src 'self'",
-  "connect-src 'self' https://plausible.io",
+  "connect-src 'self' https://plausible.io https://api.stripe.com https://connect-js.stripe.com",
+  "frame-src https://connect-js.stripe.com https://js.stripe.com",
   "object-src 'none'",
   "base-uri 'self'",
-  // Payout setup posts to our server, which redirects to Stripe's hosted onboarding.
+  // The "open your payouts dashboard" button posts to our server, which redirects to Stripe's Express dashboard.
   "form-action 'self' https://connect.stripe.com",
   "frame-ancestors 'none'",
 ].join("; ");

@@ -18,5 +18,16 @@ export const serverEnv = {
   rateLimitSalt: () => required("RATE_LIMIT_SALT", process.env.RATE_LIMIT_SALT),
   /** Stripe secret key, or null when payments are not set up on this deployment yet. */
   stripeSecretKey: () => process.env.STRIPE_SECRET_KEY || null,
-  stripeWebhookSecret: () => process.env.STRIPE_WEBHOOK_SECRET || null,
+  /** Publishable (pk_test_) key: public by design, sent to the browser for Connect.js. */
+  stripePublishableKey: () => process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || null,
+  /**
+   * Signing secrets of the webhook destinations: snapshot events for the platform account and for connected
+   * accounts, and thin (v2) events. Each is optional; a request must verify against one of them.
+   */
+  stripeWebhookSecrets: () =>
+    [
+      process.env.STRIPE_WEBHOOK_SECRET,
+      process.env.STRIPE_CONNECT_WEBHOOK_SECRET,
+      process.env.STRIPE_THIN_WEBHOOK_SECRET,
+    ].filter((s): s is string => !!s),
 };

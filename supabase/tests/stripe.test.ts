@@ -89,3 +89,18 @@ describe("kitchen Stripe columns", () => {
     ).toBe(INSUFFICIENT_PRIVILEGE);
   });
 });
+
+describe("Stripe-driven audit entries", () => {
+  it("can be written by the server (service role) with no actor", async () => {
+    await db.query("set local role service_role");
+    await db.query(
+      `insert into public.audit_log (actor_id, action, target_table, target_id, metadata)
+       values (null, 'stripe_payout_failed', 'vendors', $1, '{"payout": "po_test"}')`,
+      [kitchenId],
+    );
+    await db.query("reset role");
+    expect(
+      (await db.query("select action from public.audit_log where target_id = $1", [kitchenId])).rows,
+    ).toEqual([{ action: "stripe_payout_failed" }]);
+  });
+});

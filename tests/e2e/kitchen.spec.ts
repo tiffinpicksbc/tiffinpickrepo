@@ -114,18 +114,31 @@ test("a kitchen cannot see another kitchen's portal or the admin pages", async (
   await expect(page).toHaveURL(/error=not-admin/);
 });
 
-test("the Stripe webhook refuses unsigned requests", async ({ request }) => {
-  const response = await request.post("/api/stripe/webhook", {
-    data: { id: "evt_forged", type: "v2.core.account.updated", livemode: false },
-    headers: { "stripe-signature": "t=1,v1=00" },
+for (const path of ["/api/stripe/webhook", "/api/stripe/thin-webhook"]) {
+  test(`${path} refuses requests without a valid Stripe signature`, async ({ request }) => {
+    const id = `evt_forged_${Date.now()}`;
+    for (const headers of [{}, { "stripe-signature": "t=1,v1=00" }] as Record<string, string>[]) {
+      const response = await request.post(path, {
+        data: { id, object: "event", type: "payment_intent.succeeded", livemode: false },
+        headers,
+      });
+      // 400 with signing secrets configured, 503 without any (fail closed); never accepted.
+      expect([400, 503]).toContain(response.status());
+    }
+    expect(await sql("select id from public.stripe_events where id = $1", [id])).toHaveLength(0);
   });
-  // 400 with a webhook secret configured, 503 without one; never accepted.
-  expect([400, 503]).toContain(response.status());
-  expect(await sql("select id from public.stripe_events where id = 'evt_forged'")).toHaveLength(0);
-});
+}
 
-test("payout routes send signed-out visitors to sign in", async ({ request }) => {
-  const response = await request.post("/kitchen/payouts/start", { maxRedirects: 0 });
-  expect(response.status()).toBe(303);
-  expect(response.headers().location).toBe("/kitchen/login");
+test("payout setup only answers the signed-in kitchen, from our own site", async ({ request, baseURL }) => {
+  // No Origin header (another site's form or a script): refused before anything else.
+  expect((await request.post("/kitchen/payouts/session")).status()).toBe(403);
+  expect((await request.post("/kitchen/payouts/sync")).status()).toBe(403);
+  // Our origin but signed out.
+  const signedOut = await request.post("/kitchen/payouts/session", { headers: { origin: baseURL! } });
+  expect(signedOut.status()).toBe(401);
+  expect(await signedOut.json()).not.toHaveProperty("clientSecret");
+  // The dashboard button sends signed-out visitors back to the portal.
+  const dashboard = await request.post("/kitchen/payouts/dashboard", { maxRedirects: 0 });
+  expect(dashboard.status()).toBe(303);
+  expect(dashboard.headers().location).toBe("/kitchen#payouts");
 });
