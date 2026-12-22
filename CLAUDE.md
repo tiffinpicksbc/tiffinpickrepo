@@ -222,6 +222,25 @@ pnpm exec supabase migration new <name>
   `pnpm test:e2e`): `/`, `/kitchens` and the SAMPLE Surrey kitchen page on a Pixel 7 with slow 4G and a 4x slower
   CPU, measured on the built Worker: LCP ≤ 2.5 s, CLS ≤ 0.1, total blocking time ≤ 400 ms, JavaScript ≤ 800 KB.
   Tighten budgets as the site gets faster; never loosen one to make a change pass without the founder.
+- Kitchen orders (milestone 5, `20270107000000_kitchen_orders`, `/kitchen/orders`): new paid orders
+  (`awaiting_kitchen`) with what the kitchen earns (total less `commission_cents`), then active, paused and past
+  orders, and how full the next 14 days are (meals against `vendors.daily_capacity`, orders against the new-kitchen
+  daily limit from `vendor_terms()`; checkout's `schedule_meals()` enforces both). `accept_order()` → `active` (approved
+  kitchens only). `decline_order(reason)` → `declined`, scheduled meals `cancelled`, `decline_refund_status`
+  `pending` (or `not_needed` without a Stripe payment); declining again changes nothing. The server then refunds in
+  full (`server/kitchen/decline-refund.ts`: `reverse_transfer`, `refund_application_fee`, idempotency key
+  `decline-<orderId>`, an already-refunded charge is recorded rather than refunded) and records it with
+  `record_decline_refund()` (service role) → `requested`. A pending refund can be retried from the past orders list;
+  the ledger entry comes from Stripe's `charge.refunded` webhook, never from here.
+- Prep sheet and delivery list (`/kitchen/prep`, default tomorrow; `/kitchen/deliveries`, default today; Vancouver
+  dates, `?date=`): meals per plan with the day's `vendor_menu_days` dishes, printable (`print:hidden` on the portal
+  chrome); drop-offs of accepted orders grouped by city with a `tel:` link and a Google Maps search link (no API
+  key, no tracking). Dispatch, on the day or after only, for active orders: `dispatch_delivery(courier, eta_from,
+eta_to)` (Vancouver times; defaults to the delivery window), `mark_delivered(photo_path)` and
+  `mark_delivery_failed(reason)`; the last open meal completes the order. Drop-off photos: private bucket
+  `delivery-photos` under `<vendor_id>/`, real image type checked on the server, read through 5-minute signed URLs;
+  the owner, admins and that order's customer can read an attached photo. Every change is audited in `audit_log`.
+  The customer is emailed (`server/kitchen/customer-emails.ts`, through `sendEmail`) when an order is declined and when a meal goes out.
 - Admin flow: `requireAdmin()` decides what to render. Reads go through RLS (`is_admin()`). Exports are
   logged in `audit_log`.
 
