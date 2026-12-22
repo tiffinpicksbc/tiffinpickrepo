@@ -58,10 +58,40 @@ const commission = z.string().transform((v, ctx) => {
 const frequency = z.enum(["weekly", "biweekly", "monthly"], { message: "Pick how often to pay out." });
 const weekday = z.coerce.number().int().min(1, "Pick a weekday.").max(7, "Pick a weekday.");
 
+/** A whole number in a range, from a text field. */
+const wholeNumber = (min: number, max: number, message: string) =>
+  z
+    .string()
+    .trim()
+    .regex(/^\d{1,4}$/, message)
+    .transform(Number)
+    .refine((n) => n >= min && n <= max, message);
+
+const blankIsNull = <T extends z.ZodType>(schema: T) =>
+  z.union([z.literal("").transform(() => null), schema]);
+
+const reserve = z.string().transform((v, ctx) => {
+  const bps = percentToBps(v);
+  if (bps === null) {
+    ctx.addIssue({ code: "custom", message: "Enter a percentage from 0 to 50, like 10." });
+    return z.NEVER;
+  }
+  return bps;
+});
+const newKitchenDays = wholeNumber(0, 365, "Enter a number of days from 0 to 365.");
+const firstPayoutDelay = wholeNumber(0, 60, "Enter a number of days from 0 to 60.");
+
 export const platformTermsSchema = z.object({
   commission,
   payoutFrequency: frequency,
   payoutWeekday: weekday,
+  reserve,
+  newKitchenDays,
+  firstPayoutDelayDays: firstPayoutDelay,
+  // Blank = no daily limit for new kitchens.
+  orderLimit: blankIsNull(
+    wholeNumber(1, 1000, "Enter a limit from 1 to 1000, or leave it blank for no limit."),
+  ),
 });
 
 /** Per-kitchen terms. Blank or "default" fields fall back to the platform default (stored as null). */
@@ -70,9 +100,48 @@ export const kitchenTermsSchema = z.object({
   commission: z.union([z.literal("").transform(() => null), commission]),
   payoutFrequency: z.union([z.literal("default").transform(() => null), frequency]),
   payoutWeekday: z.union([z.literal("default").transform(() => null), weekday]),
+  reserve: blankIsNull(reserve),
+  newKitchenDays: blankIsNull(newKitchenDays),
+  firstPayoutDelayDays: blankIsNull(firstPayoutDelay),
+  // Blank = default; 0 = no limit for this kitchen.
+  orderLimit: blankIsNull(
+    wholeNumber(0, 1000, "Enter a limit from 0 to 1000 (0 means no limit), or leave it blank."),
+  ),
   note: z
     .string()
     .trim()
     .max(300, "Keep the note under 300 characters.")
     .transform((v) => v || null),
 });
+
+export type Protections = {
+  reserveBps: number;
+  newKitchenDays: number;
+  firstPayoutDelayDays: number;
+  dailyOrderLimit: number | null;
+};
+
+/** Plain-language lines for the new-kitchen protections, as shown to admins and to the kitchen. */
+export function describeProtections(p: Protections): string[] {
+  const lines: string[] = [];
+  if (p.newKitchenDays === 0) {
+    lines.push("No new-kitchen period.");
+  } else {
+    lines.push(
+      p.reserveBps === 0
+        ? `No reserve held back during the first ${p.newKitchenDays} days.`
+        : `${formatBps(p.reserveBps)} of each payout held back for the first ${p.newKitchenDays} days, then paid out.`,
+    );
+    lines.push(
+      p.dailyOrderLimit === null
+        ? `No daily order limit during the first ${p.newKitchenDays} days.`
+        : `Up to ${p.dailyOrderLimit} orders per delivery day during the first ${p.newKitchenDays} days.`,
+    );
+  }
+  lines.push(
+    p.firstPayoutDelayDays === 0
+      ? "First payout on the next payout day after the first delivery."
+      : `First payout at least ${p.firstPayoutDelayDays} days after the first delivery.`,
+  );
+  return lines;
+}

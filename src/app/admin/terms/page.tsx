@@ -3,7 +3,12 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { PlatformTermsForm } from "@/components/admin/terms-forms";
 import { shortCityLabel } from "@/lib/constants/cities";
-import { describePayouts, formatBps, type PayoutFrequency } from "@/lib/marketplace/terms";
+import {
+  describePayouts,
+  describeProtections,
+  formatBps,
+  type PayoutFrequency,
+} from "@/lib/marketplace/terms";
 import { vendorStatusLabel } from "@/lib/marketplace/vendor-status";
 import { requireAdmin } from "@/server/admin/auth";
 
@@ -24,7 +29,7 @@ async function Terms() {
     supabase
       .from("vendors")
       .select(
-        "id, business_name, base_city, status, commission_bps, payout_frequency, payout_weekday, terms_note",
+        "id, business_name, base_city, status, commission_bps, payout_frequency, payout_weekday, terms_note, reserve_bps, new_kitchen_days, first_payout_delay_days, new_kitchen_daily_order_limit",
       )
       .is("deleted_at", null)
       .order("business_name"),
@@ -33,7 +38,11 @@ async function Terms() {
 
   const defaultBps = settings.default_commission_bps;
   const custom = (kitchens ?? []).filter(
-    (k) => k.commission_bps !== null || k.payout_frequency !== null || k.payout_weekday !== null,
+    (k) =>
+      k.commission_bps !== null ||
+      k.payout_frequency !== null ||
+      k.payout_weekday !== null ||
+      hasCustomProtections(k),
   ).length;
 
   return (
@@ -57,11 +66,27 @@ async function Terms() {
           Now: {formatBps(defaultBps)} commission, paid out{" "}
           {describePayouts(settings.default_payout_frequency, settings.default_payout_weekday).toLowerCase()}.
         </p>
+        <ul className="-mt-3 mb-5 list-disc space-y-1 pl-5 text-sm text-muted">
+          {describeProtections({
+            reserveBps: settings.default_reserve_bps,
+            newKitchenDays: settings.default_new_kitchen_days,
+            firstPayoutDelayDays: settings.default_first_payout_delay_days,
+            dailyOrderLimit: settings.default_new_kitchen_daily_order_limit,
+          }).map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
         <PlatformTermsForm
           current={{
             commissionPercent: formatBps(defaultBps).replace("%", ""),
             payoutFrequency: settings.default_payout_frequency,
             payoutWeekday: settings.default_payout_weekday,
+            protections: {
+              reservePercent: formatBps(settings.default_reserve_bps).replace("%", ""),
+              newKitchenDays: String(settings.default_new_kitchen_days),
+              firstPayoutDelayDays: String(settings.default_first_payout_delay_days),
+              orderLimit: settings.default_new_kitchen_daily_order_limit?.toString() ?? "",
+            },
           }}
         />
       </section>
@@ -95,6 +120,9 @@ async function Terms() {
                 <th scope="col" className="p-3">
                   Payouts
                 </th>
+                <th scope="col" className="p-3">
+                  Protections
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -126,12 +154,15 @@ async function Terms() {
                     <td className="p-3">
                       {describePayouts(frequency, weekday)} <Tag custom={customPayouts} />
                     </td>
+                    <td className="p-3">
+                      <Tag custom={hasCustomProtections(k)} />
+                    </td>
                   </tr>
                 );
               })}
               {!kitchens?.length && (
                 <tr>
-                  <td colSpan={4} className="p-3 text-muted">
+                  <td colSpan={5} className="p-3 text-muted">
                     No kitchens yet. They appear here once kitchen sign-up opens.
                   </td>
                 </tr>
@@ -141,6 +172,20 @@ async function Terms() {
         </div>
       </section>
     </div>
+  );
+}
+
+function hasCustomProtections(k: {
+  reserve_bps: number | null;
+  new_kitchen_days: number | null;
+  first_payout_delay_days: number | null;
+  new_kitchen_daily_order_limit: number | null;
+}) {
+  return (
+    k.reserve_bps !== null ||
+    k.new_kitchen_days !== null ||
+    k.first_payout_delay_days !== null ||
+    k.new_kitchen_daily_order_limit !== null
   );
 }
 

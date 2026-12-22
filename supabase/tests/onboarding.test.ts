@@ -297,6 +297,28 @@ describe("admin review", () => {
     ).toEqual({ live: true });
   });
 
+  it("records the first approval once, so a suspension and re-approval keep the new-kitchen period", async () => {
+    const id = await submittedKitchen();
+    await db.query("update public.vendor_documents set status = 'accepted' where vendor_id = $1", [id]);
+    await actAs(db, { userId: adminId });
+    expect(await review(id, "approved")).toBeNull();
+    await db.query("reset role");
+    const first = (await one("select first_approved_at from public.vendors where id = $1", [id]))
+      .first_approved_at;
+    expect(first).not.toBeNull();
+    await db.query(
+      "update public.vendors set first_approved_at = first_approved_at - interval '10 days' where id = $1",
+      [id],
+    );
+    await actAs(db, { userId: adminId });
+    expect(await review(id, "suspended")).toBeNull();
+    expect(await review(id, "approved")).toBeNull();
+    await db.query("reset role");
+    const after = (await one("select first_approved_at from public.vendors where id = $1", [id]))
+      .first_approved_at;
+    expect(after.getTime()).toBe(first.getTime() - 10 * 86400000);
+  });
+
   it("refuses an expired permit", async () => {
     const id = await submittedKitchen();
     await db.query("update public.vendor_documents set status = 'accepted' where vendor_id = $1", [id]);

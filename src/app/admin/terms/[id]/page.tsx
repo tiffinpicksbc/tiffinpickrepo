@@ -28,7 +28,7 @@ async function KitchenTerms({ params }: { params: Params }) {
     supabase
       .from("vendors")
       .select(
-        "id, business_name, base_city, status, commission_bps, payout_frequency, payout_weekday, terms_note",
+        "id, business_name, base_city, status, commission_bps, payout_frequency, payout_weekday, terms_note, reserve_bps, new_kitchen_days, first_payout_delay_days, new_kitchen_daily_order_limit, first_approved_at",
       )
       .eq("id", id)
       .maybeSingle(),
@@ -47,6 +47,7 @@ async function KitchenTerms({ params }: { params: Params }) {
         <h1 className="text-3xl font-bold tracking-tight">{kitchen.business_name}</h1>
         <p className="mt-1 text-muted">
           {shortCityLabel(kitchen.base_city)} · {vendorStatusLabel(kitchen.status)}
+          {kitchen.first_approved_at && <> · first approved {kitchen.first_approved_at.slice(0, 10)}</>}
         </p>
       </div>
       <section aria-label="Terms" className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
@@ -57,6 +58,13 @@ async function KitchenTerms({ params }: { params: Params }) {
               kitchen.commission_bps === null ? "" : formatBps(kitchen.commission_bps).replace("%", ""),
             payoutFrequency: kitchen.payout_frequency ?? "default",
             payoutWeekday: kitchen.payout_weekday === null ? "default" : String(kitchen.payout_weekday),
+            protections: {
+              reservePercent:
+                kitchen.reserve_bps === null ? "" : formatBps(kitchen.reserve_bps).replace("%", ""),
+              newKitchenDays: kitchen.new_kitchen_days?.toString() ?? "",
+              firstPayoutDelayDays: kitchen.first_payout_delay_days?.toString() ?? "",
+              orderLimit: kitchen.new_kitchen_daily_order_limit?.toString() ?? "",
+            },
             note: kitchen.terms_note ?? "",
           }}
           defaults={[
@@ -64,10 +72,17 @@ async function KitchenTerms({ params }: { params: Params }) {
             frequencyLabel ?? "Weekly",
             WEEKDAYS[settings.default_payout_weekday - 1],
           ]}
+          defaultProtections={{
+            reservePercent: formatBps(settings.default_reserve_bps).replace("%", ""),
+            newKitchenDays: String(settings.default_new_kitchen_days),
+            firstPayoutDelayDays: String(settings.default_first_payout_delay_days),
+            orderLimit: settings.default_new_kitchen_daily_order_limit?.toString() ?? "",
+          }}
         />
       </section>
       <p className="text-sm text-muted">
-        New terms apply to orders placed from now on. Orders already placed keep the rate they were placed at.
+        New terms apply to orders placed from now on, and protections to payouts not yet made. Orders already
+        placed keep the rate they were placed at.
       </p>
     </div>
   );

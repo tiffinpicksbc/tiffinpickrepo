@@ -9,7 +9,7 @@ import type { FormState } from "@/server/actions/form-state";
 const SAVE_FAILED: FormState = { status: "error", message: "Could not save. Please try again." };
 const NOT_ADMIN: FormState = { status: "error", message: "Your session has ended. Please sign in again." };
 
-/** Default commission and payout schedule for every kitchen without its own terms. */
+/** Default commission, payout schedule and new-kitchen protections for kitchens without their own. */
 export async function updatePlatformTerms(_prev: FormState, form: FormData): Promise<FormState> {
   const raw = formDataToObject(form) as Record<string, string>;
   const parsed = platformTermsSchema.safeParse(raw);
@@ -27,6 +27,10 @@ export async function updatePlatformTerms(_prev: FormState, form: FormData): Pro
       default_commission_bps: d.commission,
       default_payout_frequency: d.payoutFrequency,
       default_payout_weekday: d.payoutWeekday,
+      default_reserve_bps: d.reserve,
+      default_new_kitchen_days: d.newKitchenDays,
+      default_first_payout_delay_days: d.firstPayoutDelayDays,
+      default_new_kitchen_daily_order_limit: d.orderLimit,
       updated_at: new Date().toISOString(),
       updated_by: user.id,
     })
@@ -42,11 +46,19 @@ export async function updatePlatformTerms(_prev: FormState, form: FormData): Pro
         commission_bps: before.default_commission_bps,
         payout_frequency: before.default_payout_frequency,
         payout_weekday: before.default_payout_weekday,
+        reserve_bps: before.default_reserve_bps,
+        new_kitchen_days: before.default_new_kitchen_days,
+        first_payout_delay_days: before.default_first_payout_delay_days,
+        new_kitchen_daily_order_limit: before.default_new_kitchen_daily_order_limit,
       },
       after: {
         commission_bps: d.commission,
         payout_frequency: d.payoutFrequency,
         payout_weekday: d.payoutWeekday,
+        reserve_bps: d.reserve,
+        new_kitchen_days: d.newKitchenDays,
+        first_payout_delay_days: d.firstPayoutDelayDays,
+        new_kitchen_daily_order_limit: d.orderLimit,
       },
     },
   });
@@ -54,7 +66,7 @@ export async function updatePlatformTerms(_prev: FormState, form: FormData): Pro
   return { status: "success", message: "Defaults saved." };
 }
 
-/** One kitchen's own commission and payout schedule. Blank fields mean "use the default". */
+/** One kitchen's own terms and protections. Blank fields mean "use the default". */
 export async function updateKitchenTerms(_prev: FormState, form: FormData): Promise<FormState> {
   const raw = formDataToObject(form) as Record<string, string>;
   const parsed = kitchenTermsSchema.safeParse(raw);
@@ -67,7 +79,9 @@ export async function updateKitchenTerms(_prev: FormState, form: FormData): Prom
 
   const { data: before } = await supabase
     .from("vendors")
-    .select("commission_bps, payout_frequency, payout_weekday, terms_note")
+    .select(
+      "commission_bps, payout_frequency, payout_weekday, terms_note, reserve_bps, new_kitchen_days, first_payout_delay_days, new_kitchen_daily_order_limit",
+    )
     .eq("id", d.vendorId)
     .single();
   if (!before) return { status: "error", message: "That kitchen no longer exists." };
@@ -76,6 +90,10 @@ export async function updateKitchenTerms(_prev: FormState, form: FormData): Prom
     commission_bps: d.commission,
     payout_frequency: d.payoutFrequency,
     payout_weekday: d.payoutWeekday,
+    reserve_bps: d.reserve,
+    new_kitchen_days: d.newKitchenDays,
+    first_payout_delay_days: d.firstPayoutDelayDays,
+    new_kitchen_daily_order_limit: d.orderLimit,
     terms_note: d.note,
   };
   const { error } = await supabase.from("vendors").update(after).eq("id", d.vendorId);

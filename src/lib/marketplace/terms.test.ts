@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   commissionCents,
   describePayouts,
+  describeProtections,
   formatBps,
   kitchenTermsSchema,
   percentToBps,
@@ -43,19 +44,48 @@ describe("payout schedules", () => {
 describe("terms forms", () => {
   it("parse platform defaults", () => {
     expect(
-      platformTermsSchema.parse({ commission: "15", payoutFrequency: "weekly", payoutWeekday: "1" }),
-    ).toEqual({ commission: 1500, payoutFrequency: "weekly", payoutWeekday: 1 });
+      platformTermsSchema.parse({
+        commission: "15",
+        payoutFrequency: "weekly",
+        payoutWeekday: "1",
+        reserve: "10",
+        newKitchenDays: "60",
+        firstPayoutDelayDays: "14",
+        orderLimit: "25",
+      }),
+    ).toMatchObject({ commission: 1500, payoutFrequency: "weekly", payoutWeekday: 1 });
     expect(
-      platformTermsSchema.safeParse({ commission: "60", payoutFrequency: "weekly", payoutWeekday: "1" })
-        .success,
+      platformTermsSchema.safeParse({
+        commission: "60",
+        payoutFrequency: "weekly",
+        payoutWeekday: "1",
+        reserve: "10",
+        newKitchenDays: "60",
+        firstPayoutDelayDays: "14",
+        orderLimit: "25",
+      }).success,
     ).toBe(false);
     expect(
-      platformTermsSchema.safeParse({ commission: "15", payoutFrequency: "daily", payoutWeekday: "1" })
-        .success,
+      platformTermsSchema.safeParse({
+        commission: "15",
+        payoutFrequency: "daily",
+        payoutWeekday: "1",
+        reserve: "10",
+        newKitchenDays: "60",
+        firstPayoutDelayDays: "14",
+        orderLimit: "25",
+      }).success,
     ).toBe(false);
     expect(
-      platformTermsSchema.safeParse({ commission: "15", payoutFrequency: "weekly", payoutWeekday: "8" })
-        .success,
+      platformTermsSchema.safeParse({
+        commission: "15",
+        payoutFrequency: "weekly",
+        payoutWeekday: "8",
+        reserve: "10",
+        newKitchenDays: "60",
+        firstPayoutDelayDays: "14",
+        orderLimit: "25",
+      }).success,
     ).toBe(false);
   });
 
@@ -67,18 +97,32 @@ describe("terms forms", () => {
         commission: "",
         payoutFrequency: "default",
         payoutWeekday: "default",
+        reserve: "",
+        newKitchenDays: "",
+        firstPayoutDelayDays: "",
+        orderLimit: "",
         note: " ",
       }),
-    ).toEqual({ vendorId: id, commission: null, payoutFrequency: null, payoutWeekday: null, note: null });
+    ).toMatchObject({
+      vendorId: id,
+      commission: null,
+      payoutFrequency: null,
+      payoutWeekday: null,
+      note: null,
+    });
     expect(
       kitchenTermsSchema.parse({
         vendorId: id,
         commission: "10",
         payoutFrequency: "monthly",
         payoutWeekday: "3",
+        reserve: "",
+        newKitchenDays: "",
+        firstPayoutDelayDays: "",
+        orderLimit: "",
         note: "Launch offer",
       }),
-    ).toEqual({
+    ).toMatchObject({
       vendorId: id,
       commission: 1000,
       payoutFrequency: "monthly",
@@ -94,5 +138,83 @@ describe("terms forms", () => {
         note: "",
       }).success,
     ).toBe(false);
+  });
+});
+
+describe("new-kitchen protections", () => {
+  const platform = {
+    commission: "15",
+    payoutFrequency: "weekly",
+    payoutWeekday: "1",
+    reserve: "10",
+    newKitchenDays: "60",
+    firstPayoutDelayDays: "14",
+    orderLimit: "25",
+  };
+
+  it("parse platform defaults, blank order limit meaning no limit", () => {
+    expect(platformTermsSchema.parse(platform)).toMatchObject({
+      reserve: 1000,
+      newKitchenDays: 60,
+      firstPayoutDelayDays: 14,
+      orderLimit: 25,
+    });
+    expect(platformTermsSchema.parse({ ...platform, orderLimit: "" }).orderLimit).toBeNull();
+  });
+
+  it("reject out-of-range values", () => {
+    for (const bad of [
+      { reserve: "60" },
+      { newKitchenDays: "400" },
+      { firstPayoutDelayDays: "61" },
+      { firstPayoutDelayDays: "-1" },
+      { orderLimit: "0" },
+      { orderLimit: "ten" },
+    ]) {
+      expect(platformTermsSchema.safeParse({ ...platform, ...bad }).success).toBe(false);
+    }
+  });
+
+  it("per kitchen: blank keeps the default, 0 removes the order limit", () => {
+    const parsed = kitchenTermsSchema.parse({
+      vendorId: "00000000-0000-4000-8000-000000000001",
+      commission: "",
+      payoutFrequency: "default",
+      payoutWeekday: "default",
+      reserve: "",
+      newKitchenDays: "30",
+      firstPayoutDelayDays: "",
+      orderLimit: "0",
+      note: "",
+    });
+    expect(parsed).toMatchObject({
+      reserve: null,
+      newKitchenDays: 30,
+      firstPayoutDelayDays: null,
+      orderLimit: 0,
+    });
+  });
+
+  it("are described in plain words", () => {
+    expect(
+      describeProtections({
+        reserveBps: 1000,
+        newKitchenDays: 60,
+        firstPayoutDelayDays: 14,
+        dailyOrderLimit: 25,
+      }),
+    ).toEqual([
+      "10% of each payout held back for the first 60 days, then paid out.",
+      "Up to 25 orders per delivery day during the first 60 days.",
+      "First payout at least 14 days after the first delivery.",
+    ]);
+    expect(
+      describeProtections({
+        reserveBps: 0,
+        newKitchenDays: 0,
+        firstPayoutDelayDays: 0,
+        dailyOrderLimit: null,
+      }),
+    ).toEqual(["No new-kitchen period.", "First payout on the next payout day after the first delivery."]);
   });
 });
