@@ -144,6 +144,49 @@ pnpm exec supabase migration new <name>
   milestone adds security-definer functions or validated server code for its changes.
   `platform_settings.change_cutoff_hours` (12) closes changes and skips before a window. Local seed has SAMPLE
   orders TP-SAMPLE1 (active) and TP-SAMPLE2 (awaiting the kitchen) for `sample-customer-1@example.invalid`.
+- Customer accounts (milestone 4): magic-link sign-in at `/account/login` (accounts created on first use; `next`
+  limited to `/account` and `/kitchens` pages by `safeAccountNext`), My orders at `/account` and
+  `/account/orders/<id>`, read through `my_orders()` / `my_order(id)` (own paid orders only, with the kitchen's
+  name, address and phone). Emails the site sends itself go through `src/server/email.ts` (`sendEmail`, Resend,
+  from hello@tiffinpicks.ca, an idempotency key per email); without `RESEND_API_KEY` they are skipped and logged
+  without addresses.
+- Checkout (milestone 4): kitchen pages show "Order" per plan once Stripe is set up on the deployment
+  (`stripeReady()`), leading to `/kitchens/<slug>/order?plan=<id>` (sign-in required). `checkout_preview()` shows
+  the price and first meal days. `placeOrder` (server action) calls `place_order()`, which prices the order in the
+  database (plan price, the kitchen's delivery fee per meal, commission on the food only at the rate in force)
+  and schedules each meal on delivery days that are open, past the change cutoff, under the daily capacity and,
+  for new kitchens, the daily order limit (`schedule_meals()`, `meals_booked()`); unpaid checkouts hold their
+  slots for `platform_settings.checkout_hold_minutes` (35). Then a Stripe Checkout Session
+  (`lib/stripe/checkout.ts`: destination charge, commission as `application_fee_amount`, metadata `order_id`,
+  expires after 31 minutes, idempotency key `checkout-<order id>`). The webhook (`server/stripe/orders.ts`)
+  marks it paid (`mark_order_paid()`: awaiting the kitchen, charge and commission in the ledger, confirmation
+  email once), cancels expired checkouts (`cancel_unpaid_order()`), and records refunds, commission refunds and
+  chargebacks (`record_refund()`, `record_dispute()`), each Stripe object once.
+- Order changes (milestone 4, on `/account/orders/<id>`): skip a meal (`skip_my_meal()`, moved to the end of
+  the plan), pause (`pause_my_order()`, every changeable meal skipped) and resume from a date
+  (`resume_my_order()`, owed meals rescheduled by `top_up_meals()`), and cancel (`cancel_my_order()`). A meal is
+  changeable until `change_cutoff_hours` before its window (`meal_changeable()`). Cancelling refunds every meal not
+  yet on its way, at the order's price per meal (`cancel_refund_cents()`, founder decision); the server action
+  then refunds on Stripe with `reverse_transfer` and `refund_application_fee` (idempotency key
+  `cancel-<order id>`), stores `cancel_refund_id`, and offers "Retry refund" if Stripe failed.
+- Scheduled jobs (`20270104000000_scheduled_jobs`): `.github/workflows/scheduled-jobs.yml` calls
+  `POST https://tiffinpicks.ca/api/jobs/<name>` with `Authorization: Bearer <JOBS_SECRET>` (daily
+  `permit-reminders`, `health` every 6 hours, or by hand). The route answers 503 while `JOBS_SECRET` is unset, 401
+  for a wrong token (compared in constant time, `lib/jobs/auth.ts`), 404 for an unknown job. `JOBS_SECRET` is read
+  like the optional Stripe secrets and is **not** declared in `cloudflare.config.ts`, so the local Worker never
+  has it (E2E checks the 503; `route.test.ts` covers the rest). Jobs live in `src/server/jobs/run.ts` and record
+  each run in `job_runs` once per Vancouver day (`start_job_run()` / `finish_job_run()`, service role only;
+  admins read). `permit-reminders`: `queue_permit_reminders()` records reminders 30, 14 and 3 days before an
+  approved kitchen's checked permit expires (`permit_reminders`, once per kitchen, expiry and step) and returns
+  the unsent ones; `run.ts` emails each through `sendEmail` and sets `emailed_at`. `health`:
+  `job_health_counts()`, counts only. Results never hold personal data.
+- City switches (`20270105000000_city_switches`): ordering opens one city at a time. `service_cities` has one row
+  per service city (kept in step with `CITIES` by a database test), all closed to start; admins switch them at
+  `/admin/cities` through `set_city_orders_open()` (audited; no one writes the table directly). Anyone can call
+  `open_cities()` and `city_orders_open(city)`; **checkout must call `city_orders_open()` for the delivery city**
+  before taking an order. Browse still shows kitchens everywhere and says "Ordering opens soon" where a city is
+  not open (`openCities()` in `src/server/kitchens.ts`, helpers in `lib/marketplace/listing.ts`; a failed lookup
+  counts as closed). The local seed opens Surrey only (SAMPLE).
 - Error logs: use `logError(event, fields)` from `src/lib/log.ts`, never bare `console.error`. It writes one JSON
   line (`{"level":"error","event":...}`) that Workers Logs can filter and Workers Issues picks up. Pass ids and
   error codes only; values under personal keys (email, phone, address, contact, token, ip…) are dropped and

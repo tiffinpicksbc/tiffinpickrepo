@@ -37,3 +37,16 @@ export async function liveKitchen(slug: string): Promise<KitchenPage | null> {
   }
   return parsed.data;
 }
+
+/**
+ * Cities where ordering is open (admins switch them at /admin/cities). If the lookup fails, no city is treated as
+ * open: browse still works and only says ordering opens soon.
+ */
+export async function openCities(): Promise<string[]> {
+  const { data, error } = await publicClient().rpc("open_cities");
+  if (error) {
+    logError("open_cities failed", { code: error.code, message: error.message });
+    return [];
+  }
+  return data;
+}

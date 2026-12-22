@@ -40,6 +40,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 Commission and payouts
               </Link>
             </li>
+            <li>
+              <Link
+                href="/admin/cities"
+                className="block border-b-2 border-transparent py-3 hover:border-ink"
+              >
+                Cities
+              </Link>
+            </li>
           </ul>
         </nav>
       </header>

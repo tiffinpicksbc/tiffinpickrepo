@@ -16,6 +16,8 @@ export const serverEnv = {
     required("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY),
   supabaseServiceRoleKey: () => required("SUPABASE_SERVICE_ROLE_KEY", process.env.SUPABASE_SERVICE_ROLE_KEY),
   rateLimitSalt: () => required("RATE_LIMIT_SALT", process.env.RATE_LIMIT_SALT),
+  /** Resend API key for the site's own emails (order confirmations and so on), or null to only log them. */
+  resendApiKey: () => process.env.RESEND_API_KEY || null,
   /** Stripe secret key, or null when payments are not set up on this deployment yet. */
   stripeSecretKey: () => process.env.STRIPE_SECRET_KEY || null,
   /** Publishable (pk_test_) key: public by design, sent to the browser for Connect.js. */
@@ -30,4 +32,9 @@ export const serverEnv = {
       process.env.STRIPE_CONNECT_WEBHOOK_SECRET,
       process.env.STRIPE_THIN_WEBHOOK_SECRET,
     ].filter((s): s is string => !!s),
+  /**
+   * Bearer token the scheduled-jobs workflow sends to /api/jobs/<name>, or null while it is not set (the job
+   * routes then refuse every call). Not declared in cloudflare.config.ts until it is set in Cloudflare.
+   */
+  jobsSecret: () => process.env.JOBS_SECRET || null,
 };

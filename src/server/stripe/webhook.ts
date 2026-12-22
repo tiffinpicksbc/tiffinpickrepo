@@ -4,7 +4,14 @@ import { isAccountStatusEvent } from "@/lib/stripe/account";
 import { serverEnv } from "@/server/env";
 import { cryptoProvider, stripe } from "@/server/stripe/client";
 import { recordPayoutFailure, syncConnectedAccount } from "@/server/stripe/connect";
+import {
+  handleChargeRefunded,
+  handleCheckoutExpired,
+  handleCheckoutPaid,
+  handleDisputeCreated,
+} from "@/server/stripe/orders";
 import { createServiceClient } from "@/server/supabase/service";
+import { logError } from "@/lib/log";
 
 type Verified =
   | {
@@ -72,11 +79,19 @@ async function handle(v: Verified) {
       if (event.account)
         await recordPayoutFailure(event.account, event.data.object.id, event.data.object.failure_code);
       return;
-    case "payment_intent.succeeded":
-    case "payment_intent.payment_failed":
+    // Orders (milestone 4). Destination charges live on the platform account, so these are platform events.
+    case "checkout.session.completed":
+    case "checkout.session.async_payment_succeeded":
+      if (!event.account) await handleCheckoutPaid(event.data.object);
+      return;
+    case "checkout.session.expired":
+      if (!event.account) await handleCheckoutExpired(event.data.object);
+      return;
     case "charge.refunded":
+      if (!event.account) await handleChargeRefunded(event.data.object);
+      return;
     case "charge.dispute.created":
-      // Recorded in stripe_events. Orders arrive with checkout (milestone 4), which handles these against them.
+      if (!event.account) await handleDisputeCreated(event.data.object);
       return;
     default:
       return;
@@ -116,7 +131,7 @@ export async function handleStripeWebhook(request: Request) {
     await handle(verified);
   } catch (error) {
     // A 500 makes Stripe retry with backoff; the event stays unprocessed until then.
-    console.error("stripe webhook handler failed", type, error instanceof Error ? error.message : error);
+    logError("stripe webhook handler failed", { type, eventId: id, error });
     return new Response("Handler failed", { status: 500 });
   }
   await db.from("stripe_events").update({ processed_at: new Date().toISOString() }).eq("id", id);
