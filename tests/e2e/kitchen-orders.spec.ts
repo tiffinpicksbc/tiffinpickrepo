@@ -37,6 +37,11 @@ test("a kitchen accepts one new order and declines another, and sees how full to
   // $65 + $3 delivery = $68 paid; the kitchen keeps $68 − $9.75 commission.
   await expect(firstCard).toContainText("$68");
   await expect(firstCard).toContainText("$58.25 after $9.75 commission");
+  await firstCard.locator("summary", { hasText: "Receipt" }).click();
+  const receipt = firstCard.getByRole("group", { name: /^Receipt from / });
+  await expect(receipt).toContainText("Customer paid$68.00");
+  await expect(receipt).toContainText("Tiffin Picks commission-9.75");
+  await expect(receipt).toContainText("You earn58.25");
   await expectAccessible(page);
 
   await firstCard.getByRole("button", { name: `Accept ${first.code}` }).click();

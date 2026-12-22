@@ -23,6 +23,7 @@
     "@supabase/supabase-js": "^2.120.1",
     "@vinext/cloudflare": "^1.5.1",
     "clsx": "^2.1.1",
+    "framer-motion": "^15.0.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-server-dom-webpack": "^19.3.1",

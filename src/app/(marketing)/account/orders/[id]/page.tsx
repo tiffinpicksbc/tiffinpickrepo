@@ -20,6 +20,8 @@ import {
 import { cancelWindowLabel, eventDateLabel } from "@/lib/validation/catering";
 import { ISSUE_STATUS_LABELS, issueKindLabel } from "@/lib/validation/issues";
 import { formatCents } from "@/lib/validation/menu";
+import { customerReceipt } from "@/lib/marketplace/receipts";
+import { ReceiptPrinter } from "@/components/ui/receipt-printer";
 import { requireCustomer } from "@/server/account/auth";
 import { liveKitchen, orderRules } from "@/server/kitchens";
 
@@ -58,6 +60,8 @@ const orderSchema = z.object({
   gift_email: z.string().nullable(),
   gift_message: z.string().nullable(),
   refund_pending: z.boolean(),
+  paid_at: z.string().nullable().optional(),
+  created_at: z.string(),
   cancel_refund_cents: z.number().nullable(),
   deliveries: z.array(
     z.object({
@@ -387,6 +391,15 @@ export default async function OrderPage({
           </p>
         </section>
       </div>
+
+      <section aria-labelledby="receipt-heading" className="mt-8">
+        <h2 id="receipt-heading" className="text-xl font-bold">
+          Receipt
+        </h2>
+        <div className="mt-4 flex justify-center">
+          <ReceiptPrinter {...customerReceipt(order)} />
+        </div>
+      </section>
     </div>
   );
 }

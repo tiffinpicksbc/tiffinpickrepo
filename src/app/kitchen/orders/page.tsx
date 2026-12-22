@@ -14,6 +14,8 @@ import {
 import { formatCents, isoWeekday } from "@/lib/validation/menu";
 import { todayInVancouver } from "@/lib/validation/kitchen";
 import { requireMyKitchen } from "@/server/kitchen/auth";
+import { kitchenReceipt } from "@/lib/marketplace/receipts";
+import { ReceiptPrinter } from "@/components/ui/receipt-printer";
 
 export const metadata: Metadata = { title: "Orders" };
 
@@ -42,7 +44,7 @@ async function Orders() {
     supabase
       .from("orders")
       .select(
-        "id, code, status, plan_name, meals, starts_on, customer_name, delivery_city, delivery_address, delivery_notes, total_cents, commission_cents, refunded_cents, decline_reason, decline_refund_status, created_at",
+        "id, code, status, plan_name, meals, starts_on, customer_name, delivery_city, delivery_address, delivery_notes, subtotal_cents, delivery_fee_cents, tax_cents, total_cents, commission_cents, refunded_cents, decline_reason, decline_refund_status, paid_at, created_at",
       )
       .eq("vendor_id", kitchen.id)
       .order("created_at", { ascending: false })
@@ -120,7 +122,7 @@ async function Orders() {
           <ul className="divide-y divide-line">
             {waiting.map((o) => (
               <li key={o.id} className="space-y-4 py-5 first:pt-0 last:pb-0">
-                <OrderSummary order={o} />
+                <OrderSummary order={o} kitchenName={kitchen.business_name} />
                 <OrderDecision orderId={o.id} code={o.code} />
               </li>
             ))}
@@ -137,7 +139,7 @@ async function Orders() {
               const p = progress(o.id);
               return (
                 <li key={o.id} className="py-5 first:pt-0 last:pb-0">
-                  <OrderSummary order={o} />
+                  <OrderSummary order={o} kitchenName={kitchen.business_name} />
                   <p className="mt-2 text-sm">
                     {o.status === "paused" && <strong>Paused by the customer. </strong>}
                     {p.delivered} of {o.meals} delivered
@@ -157,7 +159,7 @@ async function Orders() {
           <ul className="divide-y divide-line">
             {past.map((o) => (
               <li key={o.id} className="space-y-2 py-5 first:pt-0 last:pb-0">
-                <OrderSummary order={o} />
+                <OrderSummary order={o} kitchenName={kitchen.business_name} />
                 {o.status === "declined" && (
                   <p className="text-sm">
                     You declined: {o.decline_reason}.{" "}
@@ -199,12 +201,17 @@ type OrderRow = {
   delivery_city: string;
   delivery_address: string;
   delivery_notes: string | null;
+  subtotal_cents: number;
+  delivery_fee_cents: number;
+  tax_cents: number;
   total_cents: number;
   commission_cents: number;
   refunded_cents: number;
+  paid_at: string | null;
+  created_at: string;
 };
 
-function OrderSummary({ order: o }: { order: OrderRow }) {
+function OrderSummary({ order: o, kitchenName }: { order: OrderRow; kitchenName: string }) {
   return (
     <div>
       <p className="flex flex-wrap items-baseline justify-between gap-2">
@@ -239,6 +246,14 @@ function OrderSummary({ order: o }: { order: OrderRow }) {
           <span className="font-normal text-muted">after {formatCents(o.commission_cents)} commission</span>
         </dd>
       </dl>
+      <details className="group mt-3">
+        <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-brand underline-offset-4 hover:underline">
+          Receipt<span className="sr-only"> for {o.code}</span>
+        </summary>
+        <div className="mt-2 flex justify-center">
+          <ReceiptPrinter {...kitchenReceipt(o, kitchenName)} />
+        </div>
+      </details>
     </div>
   );
 }
