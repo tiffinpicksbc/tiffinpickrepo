@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Reel Notes</title>
+<title>Video Notes</title>
 <style>
   :root { color-scheme: light dark; --bg:#f6f7f5; --card:#fff; --ink:#1b211d; --soft:#59635c; --line:#d5dbd6; --go:#17634a; --go-ink:#fff; --bad:#a3271c; }
   @media (prefers-color-scheme: dark) { :root { --bg:#131714; --card:#1c221e; --ink:#eaefeb; --soft:#a5b0a8; --line:#36403a; --go:#79d1ae; --go-ink:#0c2219; --bad:#ff9d91; } }
@@ -39,18 +39,18 @@
 </head>
 <body>
 <main>
-  <h1>Reel Notes</h1>
-  <p class="soft">Paste a Reel link. Get its words and screenshots, ready for Claude Code.</p>
+  <h1>Video Notes</h1>
+  <p class="soft">Paste a link to any video. Get its words and screenshots, ready for your AI assistant.</p>
 
   <form id="form">
-    <input id="url" type="text" inputmode="url" aria-label="Reel link" placeholder="https://www.instagram.com/reel/…" autocomplete="off" required autofocus>
+    <input id="url" type="text" inputmode="url" aria-label="Video link" placeholder="Instagram, YouTube, TikTok, or any other video link" autocomplete="off" required autofocus>
     <button class="main" id="go">Get notes</button>
   </form>
 
   <details id="help">
-    <summary>Reel won't load?</summary>
+    <summary>Video won't load?</summary>
     <div class="help">
-      <label>Use my Instagram sign-in from<br>
+      <label>Use my sign-in from<br>
         <select id="browser">
           <option value="">Don't use a sign-in</option>
           <option value="chrome">Chrome</option><option value="edge">Edge</option>
@@ -93,7 +93,7 @@ function busy(on) { $("go").disabled = $("file").disabled = on; }
 async function call(path, options) {
   let response;
   try { response = await fetch(path, options); }
-  catch { throw new Error("Reel Notes isn't running. Start it again in your terminal."); }
+  catch { throw new Error("Video Notes isn't running. Start it again in your terminal."); }
   const data = await response.json();
   if (!response.ok) throw new Error(data.error);
   return data;
@@ -114,7 +114,7 @@ async function run(path, options) {
     }
   } catch (error) {
     say(error.message, true);
-    if (path === "/reel") $("help").open = true;
+    if (path === "/link") $("help").open = true;
   }
   busy(false);
 }
@@ -152,12 +152,17 @@ async function copied(button, action) {
 
 $("form").onsubmit = (event) => {
   event.preventDefault();
-  run("/reel", {
+  run("/link", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ url: $("url").value, browser: $("browser").value }),
   });
 };
+// Pasting a link is enough to start.
+$("url").onpaste = () => {
+  if (!$("go").disabled) setTimeout(() => $("form").requestSubmit());
+};
+$("url").onfocus = () => $("url").select();
 $("file").onchange = () => {
   const file = $("file").files[0];
   if (file) run("/upload", { method: "POST", body: file });
