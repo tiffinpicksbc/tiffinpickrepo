@@ -27,6 +27,8 @@ MAX_SECONDS = 60 * 60
 MAX_UPLOAD = 500 * 1024 * 1024
 
 work_lock = threading.Lock()  # one video at a time; transcription uses every core
+UNCLEAR = "(unclear speech)"
+
 _whisper = None
 _ocr = None
 
@@ -152,19 +154,40 @@ def probe(video: Path) -> tuple[float, bool]:
 # ---------- words ----------
 
 
-def transcribe(video: Path, on_progress) -> list[dict]:
+def transcribe(video: Path, seconds: float, on_progress) -> list[dict]:
     global _whisper
     if _whisper is None:
         from faster_whisper import WhisperModel
 
         _whisper = WhisperModel(WHISPER_MODEL, device="cpu", compute_type="int8")
-    segments, _ = _whisper.transcribe(str(video), vad_filter=True)
-    lines = []
+    segments, _ = _whisper.transcribe(
+        str(video),
+        vad_filter=True,
+        condition_on_previous_text=False,  # stops one bad guess from spreading
+        temperature=[0.0, 0.2, 0.4],
+    )
+    lines: list[dict] = []
     for segment in segments:
-        on_progress(segment.end)
-        if segment.text.strip():
-            lines.append({"t": segment.start, "text": segment.text.strip()})
+        on_progress(min(segment.end, seconds))
+        text = segment.text.strip()
+        if not text or segment.start >= seconds:
+            continue
+        if is_guess(segment.no_speech_prob, segment.avg_logprob, segment.compression_ratio):
+            text = UNCLEAR
+            if lines and lines[-1]["text"] == UNCLEAR:
+                continue
+        lines.append({"t": segment.start, "text": text})
     return lines
+
+
+def is_guess(no_speech: float, confidence: float, repetition: float) -> bool:
+    """Speech models invent words for noise and music. Spot that from their own scores."""
+    return (
+        no_speech > 0.65
+        or (no_speech > 0.5 and confidence < -0.5)
+        or confidence < -1
+        or repetition > 2.4
+    )
 
 
 # ---------- screenshots ----------
@@ -391,7 +414,9 @@ def make_notes(
                 else "Writing down what is said"
             )
             speech = transcribe(
-                video, lambda t: on_step(f"Writing down what is said ({clock(t)} of {clock(seconds)})")
+                video,
+                seconds,
+                lambda t: on_step(f"Writing down what is said ({clock(t)} of {clock(seconds)})"),
             )
         on_step("Taking screenshots")
         shots, screen = take_shots(

@@ -45,6 +45,11 @@ signed in. If that fails, add a saved video or screen recording instead.
 
 Sites change often. To update the downloader: `uv lock --upgrade-package yt-dlp`.
 
+## How far to trust the words
+
+Clear speech comes out close to word for word. Where the sound is too unclear, the notes say
+`(unclear speech)` instead of guessing. Names of tools can still be misheard, so check them.
+
 ## Settings (optional environment variables)
 
 | Name | Default | Meaning |

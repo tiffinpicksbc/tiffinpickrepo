@@ -85,3 +85,16 @@ def test_notes_hold_every_part():
         "01-0m04s.jpg",
     ):
         assert part in notes
+
+
+@pytest.mark.parametrize(
+    ("scores", "guess"),
+    [
+        ((0.02, -0.2, 1.3), False),  # clear speech
+        ((0.55, -0.87, 1.27), True),  # mumbling: a different guess on every run
+        ((0.7, -0.31, 0.87), True),  # an invented subtitle credit
+        ((0.1, -0.7, 4.26), True),  # the same words over and over
+    ],
+)
+def test_guesses_are_spotted(scores, guess):
+    assert video_notes.is_guess(*scores) is guess
