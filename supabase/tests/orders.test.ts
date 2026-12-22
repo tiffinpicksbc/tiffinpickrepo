@@ -158,3 +158,26 @@ describe("money rules", () => {
     expect(code).toMatch(/^TP-[0-9A-F]{6}$/);
   });
 });
+
+describe("My orders", () => {
+  it("customers see their paid orders with the kitchen's name, never unpaid checkouts or others' orders", async () => {
+    const mine = await as(customerId, () =>
+      rows("select id, kitchen_name, meals_left from public.my_orders()"),
+    );
+    expect(mine).toEqual([{ id: paidId, kitchen_name: "Orders Kitchen", meals_left: "1" }]);
+    const detail = await as(customerId, () => rows("select public.my_order($1) as o", [paidId]));
+    expect(detail[0].o).toMatchObject({
+      kitchen_phone: "+16045550144",
+      deliveries: [{ status: "scheduled" }],
+    });
+    expect(
+      (await as(customerId, () => rows("select public.my_order($1) as o", [pendingId])))[0].o,
+    ).toBeNull();
+    expect(await as(otherCustomerId, () => rows("select id from public.my_orders()"))).toHaveLength(0);
+    expect(
+      (await as(otherCustomerId, () => rows("select public.my_order($1) as o", [paidId])))[0].o,
+    ).toBeNull();
+    await actAs(db, "anon");
+    expect(await errorCode(db, "select * from public.my_orders()")).toBe(INSUFFICIENT_PRIVILEGE);
+  });
+});

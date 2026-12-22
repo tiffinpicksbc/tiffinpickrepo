@@ -1,0 +1,126 @@
+import { expect, test } from "@playwright/test";
+import { expectAccessible, resetRateLimits, signInWithLink, sql } from "./support";
+
+test.beforeEach(resetRateLimits);
+
+/** Gives a customer their own copy of a sample order (and its meals), so parallel tests never share one. */
+async function giveOrder(customerId: string, from: string, overrides: { status?: string } = {}) {
+  const [{ id }] = await sql(
+    `insert into public.orders (customer_id, vendor_id, plan_id, status, plan_name, plan_kind, what_is_in_a_meal,
+       meals, customer_name, delivery_phone, delivery_city, delivery_address, delivery_notes, starts_on,
+       subtotal_cents, delivery_fee_cents, total_cents, commission_bps, commission_cents, paid_at)
+     select $1, vendor_id, plan_id, coalesce($3::public.order_status, status), plan_name, plan_kind,
+       what_is_in_a_meal, meals, customer_name, delivery_phone, delivery_city, delivery_address, delivery_notes,
+       starts_on, subtotal_cents, delivery_fee_cents, total_cents, commission_bps, commission_cents, paid_at
+     from public.orders where code = $2 returning id`,
+    [customerId, from, overrides.status ?? null],
+  );
+  await sql(
+    `insert into public.deliveries (order_id, vendor_id, deliver_on, window_start, window_end, status, courier_name,
+       eta_from, eta_to)
+     select $1, d.vendor_id, d.deliver_on, d.window_start, d.window_end, d.status, d.courier_name, d.eta_from, d.eta_to
+     from public.deliveries d join public.orders o on o.id = d.order_id where o.code = $2`,
+    [id, from],
+  );
+  return id as string;
+}
+
+test("signed-out visitors are asked to sign in, and come back to where they were going", async ({ page }) => {
+  await page.goto("/account/orders/00000000-0000-4000-8000-000000000000");
+  await expect(page).toHaveURL(/\/account\/login\?next=%2Faccount%2Forders%2F/);
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expectAccessible(page);
+  await page.goto("/account/login?next=https://evil.example");
+  await expect(page.locator('input[name="next"]')).toHaveValue("/account");
+});
+
+test("a new customer sees no orders yet", async ({ page }) => {
+  await signInWithLink(page, { next: "/account" });
+  await expect(page.getByRole("heading", { name: "My orders" })).toBeVisible();
+  await expect(page.getByText("No orders yet")).toBeVisible();
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/\/account\/login$/);
+});
+
+test("customers see their orders, meals and dispatch details, and nobody else's", async ({
+  page,
+  browser,
+}) => {
+  const me = await signInWithLink(page, { next: "/account" });
+  const orderId = await giveOrder(me.id, "TP-SAMPLE1");
+  await sql(
+    `update public.deliveries set status = 'out_for_delivery', courier_name = 'Raj',
+       eta_from = now() + interval '10 minutes', eta_to = now() + interval '40 minutes'
+     where id = (select id from public.deliveries where order_id = $1 order by deliver_on limit 1)`,
+    [orderId],
+  );
+  await page.reload();
+  const card = page.getByRole("link", { name: /SAMPLE Surrey Home Kitchen/ });
+  await expect(card).toContainText("SAMPLE Weekday lunch · 5 meals · $80");
+  await expect(card).toContainText("Active");
+  await card.click();
+  await expect(page.getByRole("heading", { level: 1, name: "SAMPLE Surrey Home Kitchen" })).toBeVisible();
+  const meals = page.getByRole("region", { name: "Meals" });
+  await expect(meals.getByRole("listitem")).toHaveCount(5);
+  await expect(meals.getByRole("listitem").first()).toContainText("Raj is on the way.");
+  await expect(meals.getByRole("listitem").first()).toContainText("Out for delivery");
+  await expect(page.getByRole("link", { name: "604-555-0101" }).first()).toHaveAttribute(
+    "href",
+    "tel:+16045550101",
+  );
+  await expect(page.getByText("Total paid")).toBeVisible();
+  await expectAccessible(page);
+
+  // Another customer cannot open it.
+  const other = await browser.newPage();
+  await signInWithLink(other, { next: `/account/orders/${orderId}` });
+  await expect(
+    other.getByRole("heading", { name: "Page not found" }).or(other.getByText("404")),
+  ).toBeVisible();
+  await other.close();
+});
+
+test("an order waiting for the kitchen says so", async ({ page }) => {
+  const me = await signInWithLink(page, { next: "/account" });
+  const orderId = await giveOrder(me.id, "TP-SAMPLE2");
+  await page.goto(`/account/orders/${orderId}`);
+  await expect(page.getByText("Waiting for the kitchen to confirm")).toBeVisible();
+  await expect(page.getByText("If it can't take yours, you get a full refund.")).toBeVisible();
+});
+
+test("customers skip a meal, pause and resume, then cancel with a refund", async ({ page }) => {
+  const me = await signInWithLink(page, { next: "/account" });
+  const orderId = await giveOrder(me.id, "TP-SAMPLE1");
+  await page.goto(`/account/orders/${orderId}`);
+  const meals = page.getByRole("region", { name: "Meals" }).getByRole("listitem");
+  await expect(meals).toHaveCount(5);
+
+  // Skip the last meal: it moves to the end of the plan.
+  await page
+    .getByRole("button", { name: /^Skip / })
+    .last()
+    .click();
+  await expect(page.getByText("Skipped. That meal now comes at the end of your plan.")).toBeVisible();
+  await expect(meals).toHaveCount(6);
+  await expect(meals.filter({ hasText: "Skipped" })).toHaveCount(1);
+  await expectAccessible(page);
+
+  await page.getByRole("button", { name: "Pause plan" }).click();
+  await expect(page.getByText(/^Paused\./)).toBeVisible();
+  await expect(page.getByText("Paused", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Resume plan" }).click();
+  await expect(page.getByText("Resumed. Your meals are back on the schedule.")).toBeVisible();
+
+  // Cancelling needs the box ticked, then refunds every meal not yet on its way.
+  await page.getByRole("button", { name: "Cancel order" }).click();
+  await expect(page.getByText("Tick the box to confirm you want to cancel.")).toBeVisible();
+  await page.getByLabel(/Yes, cancel this order and refund \$80\./).check();
+  await page.getByRole("button", { name: "Cancel order" }).click();
+  await expect(
+    page.getByText(
+      "Cancelled. $80 is on its way back to your card. It usually arrives in 5 to 10 business days.",
+    ),
+  ).toBeVisible();
+  await expect(page.getByText("Cancelled", { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Skip / })).toHaveCount(0);
+});
