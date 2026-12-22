@@ -78,7 +78,7 @@ test("a kitchen sends today's meals out, delivers one with a photo and reports o
   await page.goto("/kitchen");
   await page.getByRole("link", { name: /Deliveries/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: /^Deliveries: / })).toBeVisible();
-  await expect(page.getByText("2 meals, 2 still to deliver.")).toBeVisible();
+  await expect(page.getByText("2 meals at 2 stops, 2 still to deliver.")).toBeVisible();
   await expect(page.getByText("Chen Li")).toHaveCount(0);
 
   // Grouped by area, with a call link and a map search link.
@@ -130,7 +130,7 @@ test("a kitchen sends today's meals out, delivers one with a photo and reports o
   await bilalRow.getByLabel("What went wrong?").fill("Nobody home, phone off");
   await bilalRow.getByRole("button", { name: "Mark not delivered" }).click();
   await expect(bilalRow).toContainText("Not delivered: Nobody home, phone off");
-  await expect(page.getByText("2 meals, 0 still to deliver.")).toBeVisible();
+  await expect(page.getByText("2 meals at 2 stops, 0 still to deliver.")).toBeVisible();
   await expectAccessible(page);
 
   const rows = await sql(
