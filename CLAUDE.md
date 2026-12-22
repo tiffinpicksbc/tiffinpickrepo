@@ -331,6 +331,9 @@ eta_to)` (Vancouver times; defaults to the delivery window), `mark_delivered(pho
   each policy has a test.
 - Index every foreign key (`supabase/tests/foreign-key-indexes.test.ts` fails otherwise); only columns kept for the
   record, like `*_by`, are listed there as exceptions.
+- Functions are callable by PUBLIC unless revoked: every new function's migration revokes execute from public, anon
+  and authenticated and grants it only to the roles that need it. `supabase/tests/function-grants.test.ts` lists every
+  function anon may call and every security-definer function signed-in users may call, and fails on anything else.
 - Grant table privileges explicitly in the migration that creates the table. The hosted project grants
   nothing by default, and local databases are set up the same way (`20261222010000_explicit_privileges`).
 - Money: integer cents plus a `currency` column (`CAD`). Timestamps: `timestamptz`, UTC.

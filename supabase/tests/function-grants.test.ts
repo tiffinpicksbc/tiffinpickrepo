@@ -1,0 +1,93 @@
+import type pg from "pg";
+import { afterAll, beforeAll, expect, it } from "vitest";
+import { connect } from "./helpers";
+
+// Every function anyone can call through the API is listed here on purpose. A new function is callable by
+// PUBLIC unless its migration revokes that, so this test fails until the new function is either locked down
+// (revoke ... from public, anon, authenticated; grant to the roles that need it) or added below deliberately.
+
+let db: pg.Client;
+beforeAll(async () => {
+  db = await connect();
+});
+afterAll(async () => {
+  await db.end();
+});
+
+const callable = async (role: string, securityDefinerOnly: boolean) =>
+  (
+    await db.query(
+      `select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+       where n.nspname = 'public' and has_function_privilege($1, p.oid, 'execute') and ($2 = false or p.prosecdef)
+       order by 1`,
+      [role, securityDefinerOnly],
+    )
+  ).rows.map((r) => r.proname as string);
+
+it("signed-out visitors can call only the public browse and checkout-preview functions", async () => {
+  expect(await callable("anon", false)).toEqual([
+    "all_allergens",
+    "all_dish_diets",
+    "checkout_preview",
+    "city_orders_open",
+    "is_allergen",
+    "is_dish_diet",
+    "kitchen_ratings",
+    "kitchen_reviews",
+    "live_kitchen",
+    "live_kitchens",
+    "open_cities",
+    "slugify",
+    "vancouver_today",
+    "vendor_is_listed",
+    "vendor_is_live",
+  ]);
+});
+
+it("signed-in users can call only these privileged functions, each of which checks who is calling", async () => {
+  expect(await callable("authenticated", true)).toEqual([
+    "accept_order",
+    "accept_vendor_agreement",
+    "admin_metrics",
+    "answer_issue",
+    "approve_payout",
+    "cancel_my_order",
+    "checkout_details",
+    "checkout_preview",
+    "city_coverage",
+    "city_orders_open",
+    "create_my_kitchen",
+    "decline_order",
+    "dispatch_delivery",
+    "is_admin",
+    "join_kitchen_waitlist",
+    "kitchen_health",
+    "kitchen_payable",
+    "kitchen_ratings",
+    "kitchen_reviews",
+    "kitchen_waitlist_count",
+    "leave_kitchen_waitlist",
+    "live_kitchen",
+    "live_kitchens",
+    "mark_delivered",
+    "mark_delivery_failed",
+    "my_order",
+    "my_orders",
+    "open_cities",
+    "owns_vendor",
+    "pause_my_order",
+    "place_order",
+    "report_issue",
+    "resolve_reconciliation_finding",
+    "resume_my_order",
+    "review_kitchen",
+    "review_my_order",
+    "set_city_orders_open",
+    "set_review_hidden",
+    "skip_my_meal",
+    "skip_payout",
+    "submit_my_kitchen",
+    "vendor_is_listed",
+    "vendor_terms",
+  ]);
+});
