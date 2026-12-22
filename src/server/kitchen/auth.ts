@@ -36,3 +36,11 @@ export async function kitchenOrNull() {
   const kitchen = await myKitchen(supabase, user.id);
   return { supabase, user, kitchen };
 }
+
+/** For the portal's inner pages: the signed-in owner's kitchen, or back to the portal to create one. */
+export async function requireMyKitchen() {
+  const { supabase, user } = await requireKitchenUser();
+  const kitchen = await myKitchen(supabase, user.id);
+  if (!kitchen) redirect("/kitchen");
+  return { supabase, user, kitchen };
+}

@@ -115,6 +115,15 @@ pnpm exec supabase migration new <name>
   one, store each event once in `stripe_events` and return 500 so Stripe retries a failed handler.
   Stripe secrets must be declared as Worker secrets in `cloudflare.config.ts` once the founder has set them in
   Cloudflare (declaring a secret that is not set blocks deploys).
+- Menus, plans and delivery (milestone 2, `/kitchen/menu`, `/kitchen/plans`, `/kitchen/delivery`): dishes
+  (`menu_items`, diets and Health Canada allergens as "contains" / "may contain", never both), the dishes served
+  on each date (`vendor_menu_days`), plans as prepaid packs of meals (`plans`, trial / weekly / monthly, price in
+  cents for the whole plan), delivery cities (`vendor_zones`), days and windows in Vancouver time
+  (`vendor_delivery_days`, at least 30 minutes), closed dates, and the kitchen's own delivery fee, minimum and
+  daily capacity on `vendors`. Owners write their own rows through RLS (`owns_vendor()`); dishes and plans are
+  soft-deleted. Admins read them (`/admin/kitchens/<id>`). Customers see none of it until milestone 3 adds
+  read policies for live kitchens. Validation in `lib/validation/menu.ts`, mirrored by database checks
+  (`is_allergen()`, `is_dish_diet()`).
 - Admin flow: `requireAdmin()` decides what to render. Reads go through RLS (`is_admin()`). Exports are
   logged in `audit_log`.
 

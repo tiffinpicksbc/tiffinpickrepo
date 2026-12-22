@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { KitchenListing } from "@/components/admin/kitchen-listing";
 import { DocumentReviewForm, KitchenDecisionForm } from "@/components/admin/kitchen-review";
 import { shortCityLabel } from "@/lib/constants/cities";
 import { healthAuthorityFor } from "@/lib/constants/health-authorities";
@@ -137,6 +138,8 @@ async function Review({ params }: { params: Params }) {
           </article>
         ))}
       </section>
+
+      <KitchenListing supabase={supabase} kitchen={k} />
 
       <section
         aria-labelledby="decision-heading"

@@ -142,3 +142,17 @@ test.describe("commission and payouts", () => {
     await expect(page).toHaveURL(/error=not-admin/);
   });
 });
+
+test("admin sees what a kitchen lists: delivery, dishes with allergens, plans", async ({ page }) => {
+  await signInAs(page, "admin");
+  const [{ id }] = await sql(
+    "select id from public.vendors where business_name = 'SAMPLE Surrey Home Kitchen'",
+  );
+  await page.goto(`/admin/kitchens/${id}`);
+  const listing = page.getByRole("region", { name: "Menu, plans and delivery" });
+  await expect(listing).toContainText("Mon 11:30–13:30");
+  await expect(listing).toContainText("$3 delivery · $0 minimum · up to 40 meals a day");
+  await expect(listing).toContainText("SAMPLE Dal makhani · Vegetarian · contains milk");
+  await expect(listing).toContainText("SAMPLE Weekday lunch · Weekly · 5 meals · $65");
+  await expectAccessible(page);
+});

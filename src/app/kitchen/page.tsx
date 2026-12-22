@@ -86,6 +86,17 @@ async function Portal({ searchParams }: { searchParams: SearchParams }) {
     if (data) links.set(d.id, data.signedUrl);
   }
 
+  const [dishes, plans, zones, deliveryDays] = await Promise.all(
+    (["menu_items", "plans", "vendor_zones", "vendor_delivery_days"] as const).map(async (table) => {
+      let query = supabase
+        .from(table)
+        .select("vendor_id", { count: "exact", head: true })
+        .eq("vendor_id", kitchen.id);
+      if (table === "menu_items" || table === "plans") query = query.is("deleted_at", null);
+      return (await query).count ?? 0;
+    }),
+  );
+
   const has = (kind: string) => documents.some((d) => d.kind === kind && d.status !== "rejected");
   const docsDone = has("health_permit") && has("foodsafe");
   const agreed = kitchen.agreement_version === VENDOR_AGREEMENT_VERSION;
@@ -98,6 +109,42 @@ async function Portal({ searchParams }: { searchParams: SearchParams }) {
       <StatusBanner kitchen={kitchen} />
 
       {terms && <YourTerms terms={terms} />}
+
+      <section
+        aria-labelledby="listing-heading"
+        className="rounded-2xl border border-line bg-surface p-5 sm:p-6"
+      >
+        <h2 id="listing-heading" className="text-xl font-bold">
+          Menu, plans and delivery
+        </h2>
+        <p className="mt-1 text-muted">What customers will see and order once your kitchen is live.</p>
+        <ul className="mt-4 divide-y divide-line">
+          {[
+            { href: "/kitchen/menu", label: "Menu", detail: count(dishes, "dish", "dishes") },
+            { href: "/kitchen/plans", label: "Plans", detail: count(plans, "plan", "plans") },
+            {
+              href: "/kitchen/delivery",
+              label: "Delivery",
+              detail:
+                zones && deliveryDays
+                  ? `${count(zones, "city", "cities")}, ${count(deliveryDays, "day", "days")} a week`
+                  : "Not set yet",
+            },
+          ].map((item) => (
+            <li key={item.href}>
+              <Link
+                href={item.href}
+                className="flex min-h-12 items-center justify-between gap-3 py-3 font-semibold hover:text-brand"
+              >
+                <span>{item.label}</span>
+                <span className="text-sm font-normal text-muted">
+                  {item.detail} <span aria-hidden="true">→</span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       <Step n={1} title="Your kitchen" done>
         <KitchenDetailsForm
@@ -238,6 +285,9 @@ async function Portal({ searchParams }: { searchParams: SearchParams }) {
     </div>
   );
 }
+
+const count = (n: number, one: string, many: string) =>
+  n === 0 ? `No ${many} yet` : `${n} ${n === 1 ? one : many}`;
 
 type Terms = {
   commission_bps: number;
