@@ -411,3 +411,26 @@ describe("test kitchens", () => {
     ).toBe(true);
   });
 });
+
+describe("the server saving a kitchen's payout account", () => {
+  it("works even where service_role may not run is_admin(), as on the hosted database", async () => {
+    await db.query("revoke execute on function public.is_admin() from service_role");
+    const [{ id }] = (
+      await db.query(
+        `insert into public.vendors (owner_id, business_name, base_city, phone, slug)
+         values ($1, 'Payout Kitchen', 'surrey', '+16045550100', 'payout-kitchen') returning id`,
+        [ownerId],
+      )
+    ).rows;
+    await db.query("set role service_role");
+    await db.query(
+      "update public.vendors set stripe_account_id = 'acct_test', stripe_details_due = true, payouts_enabled = true where id = $1",
+      [id],
+    );
+    await db.query("reset role");
+    const row = (
+      await db.query("select stripe_account_id, payouts_enabled from public.vendors where id = $1", [id])
+    ).rows[0];
+    expect(row).toEqual({ stripe_account_id: "acct_test", payouts_enabled: true });
+  });
+});

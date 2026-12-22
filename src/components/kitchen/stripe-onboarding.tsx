@@ -28,21 +28,29 @@ export function StripeOnboarding({
   started: boolean;
 }) {
   const [open, setOpen] = useState(started);
+  // Each try mounts a fresh form, so "Try again" starts over cleanly.
+  const [attempt, setAttempt] = useState(0);
   if (!open) {
     return (
       <Button type="button" onClick={() => setOpen(true)}>
-        Set up payouts with Stripe
+        Add my bank details
       </Button>
     );
   }
-  return <EmbeddedOnboarding publishableKey={publishableKey} />;
+  return (
+    <EmbeddedOnboarding
+      key={attempt}
+      publishableKey={publishableKey}
+      onRetry={() => setAttempt((n) => n + 1)}
+    />
+  );
 }
 
-function EmbeddedOnboarding({ publishableKey }: { publishableKey: string }) {
+function EmbeddedOnboarding({ publishableKey, onRetry }: { publishableKey: string; onRetry: () => void }) {
   const banner = useRef<HTMLDivElement>(null);
   const form = useRef<HTMLDivElement>(null);
   const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     // The server only renders this with a valid pk_test_ key, so initialising cannot fail here; session errors
@@ -51,7 +59,7 @@ function EmbeddedOnboarding({ publishableKey }: { publishableKey: string }) {
       publishableKey,
       fetchClientSecret: () =>
         fetchClientSecret().catch((e: Error) => {
-          setError(e.message);
+          setFailed(true);
           throw e;
         }),
       locale: "en-CA",
@@ -87,13 +95,22 @@ function EmbeddedOnboarding({ publishableKey }: { publishableKey: string }) {
 
   return (
     <div className="space-y-4">
-      {error && (
-        <p role="alert" className="rounded-xl border border-danger bg-surface p-4 text-danger">
-          {error}
-        </p>
+      {failed && (
+        <div role="alert" className="space-y-3 rounded-xl border border-line bg-surface p-4">
+          <p className="font-semibold">The bank details form didn&apos;t open.</p>
+          <p className="text-muted">
+            Please try again. If it keeps happening, email hello@tiffinpicks.ca and we&apos;ll help.
+          </p>
+          <Button type="button" variant="secondary" onClick={onRetry}>
+            Try again
+          </Button>
+        </div>
       )}
-      <div ref={banner} />
-      <div ref={form} aria-label="Stripe payout setup" role="region" className="min-h-40" />
+      {/* Stripe's own error boxes are technical; while the form can't load, only our message shows. */}
+      <div className={failed ? "hidden" : "space-y-4"}>
+        <div ref={banner} />
+        <div ref={form} aria-label="Bank details" role="region" className="min-h-40" />
+      </div>
     </div>
   );
 }
