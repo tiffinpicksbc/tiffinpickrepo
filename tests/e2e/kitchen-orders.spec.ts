@@ -4,8 +4,8 @@ import { expectAccessible, formAlert, resetRateLimits, signInWithLink, sql } fro
 
 test.beforeEach(resetRateLimits);
 
-test("signed-out visitors cannot open the orders page", async ({ page }) => {
-  for (const path of ["/kitchen/orders"]) {
+test("signed-out visitors cannot open the orders, prep sheet or delivery list", async ({ page }) => {
+  for (const path of ["/kitchen/orders", "/kitchen/prep", "/kitchen/deliveries"]) {
     await page.goto(path);
     await expect(page).toHaveURL(/\/kitchen\/login$/);
   }
@@ -105,7 +105,7 @@ test("other kitchens and customers never see a kitchen's orders", async ({ page,
 
   const other = await browser.newPage();
   await signInWithKitchen(other);
-  for (const path of ["/kitchen/orders"]) {
+  for (const path of ["/kitchen/orders", "/kitchen/prep", "/kitchen/deliveries"]) {
     await other.goto(path);
     await expect(other.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(other.getByText(order.code)).toHaveCount(0);
