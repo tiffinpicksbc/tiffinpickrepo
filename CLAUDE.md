@@ -177,6 +177,16 @@ pnpm exec supabase migration new <name>
   it can still be ordered. `place_order()` also refuses cities where ordering is not open (`city_orders_open()`);
   the order form offers open cities only, and kitchen pages show Order buttons only when one of their cities is
   open.
+- Issues (milestone 6, `20270108000000_issues`): on `/account/orders/<id>` a customer can report a problem with a
+  meal that went out, up to 7 days later, once per meal (`report_issue()`; kind, description, optional photo checked
+  by its bytes and stored in the private `issue-photos` bucket under `<customer id>/`). Customers, the kitchen and
+  admins read issues; only functions write them. Admins decide at `/admin/issues/<id>` (`resolve_issue()`: refund at
+  most what is left on the order, and who is responsible). The server then refunds on Stripe (idempotency key
+  `issue-<id>`): **kitchen responsible** = `reverse_transfer` and commission kept, so it lands on the kitchen's
+  ledger and comes off its next payout; **Tiffin Picks responsible** (goodwill, or customer fraud when the kitchen
+  delivered properly) = no reverse transfer, metadata `borne_by=platform`, and the webhook leaves the kitchen's
+  ledger alone. Admins can also record a deduction or credit on the kitchen's next payout (`record_adjustment()`,
+  ledger kind `adjustment`, audited), e.g. for a chargeback or dispute fee the kitchen caused.
 - Scheduled jobs (`20270104000000_scheduled_jobs`): `.github/workflows/scheduled-jobs.yml` calls
   `POST https://tiffinpicks.ca/api/jobs/<name>` with `Authorization: Bearer <JOBS_SECRET>` (daily
   `permit-reminders`, `health` every 6 hours, or by hand). The route answers 503 while `JOBS_SECRET` is unset, 401

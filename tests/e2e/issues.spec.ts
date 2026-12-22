@@ -50,9 +50,6 @@ test("a customer reports a problem with a delivered meal, with a photo, once", a
 });
 
 test("an admin decides a reported problem and records a payout deduction", async ({ page }) => {
-  const [{ id: customerId }] = await sql(
-    `select id from auth.users where email = 'sample-customer-1@example.invalid'`,
-  );
   const [{ id: orderId }] = await sql(
     `insert into public.orders (customer_id, vendor_id, plan_id, status, plan_name, plan_kind, what_is_in_a_meal,
        meals, customer_name, delivery_phone, delivery_city, delivery_address, starts_on, subtotal_cents,
@@ -89,7 +86,7 @@ test("an admin decides a reported problem and records a payout deduction", async
   await page.getByLabel("Who is responsible?").selectOption("kitchen");
   await page.getByLabel("Note to the customer").fill("The kitchen has been told.");
   await page.getByRole("button", { name: "Decide" }).click();
-  await expect(page.getByText("Decided.")).toBeVisible();
+  await expect(page.getByText("No refund, the kitchen is responsible.")).toBeVisible();
   const [issue] = await sql(`select status, kitchen_at_fault from public.issues where id = $1`, [issueId]);
   expect(issue).toEqual({ status: "resolved", kitchen_at_fault: true });
 

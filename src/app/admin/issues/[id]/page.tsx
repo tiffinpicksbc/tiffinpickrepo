@@ -97,7 +97,7 @@ async function Issue({ params }: { params: Params }) {
           <div className="space-y-2">
             <p>
               <span className="font-semibold">{ISSUE_STATUS_LABELS[issue.status]}</span>
-              {issue.resolved_at && ` on ${when(issue.resolved_at)}`}.{" "}
+              {issue.resolved_at && ` (${when(issue.resolved_at)})`}.{" "}
               {issue.refund_cents ? `${formatCents(issue.refund_cents)} refund, ` : "No refund, "}
               {issue.kitchen_at_fault ? "the kitchen is responsible." : "Tiffin Picks is responsible."}
             </p>
