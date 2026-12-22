@@ -115,15 +115,19 @@ export async function emailKitchenClosed(vendorId: string, closedOn: string): Pr
       .limit(1)
       .maybeSingle();
     const kitchen = d.orders.vendors?.business_name ?? "Your kitchen";
+    // No room to add it back yet (the kitchen is full for weeks): the meal is still owed.
+    const { data: owed } = await db.rpc("meals_owed", { p_order: d.order_id });
     await sendEmail({
       to,
       subject: `Order ${d.orders.code}: no delivery on ${longDay(closedOn)}`,
       idempotencyKey: `kitchen-closed/${d.id}`,
       text: [
         `${kitchen} is closed on ${longDay(closedOn)}, so there is no meal that day.`,
-        last
-          ? `You don't lose it: it's added at the end of your plan, now on ${longDay(last.deliver_on)}.`
-          : "You don't lose it: it's added at the end of your plan.",
+        (owed ?? 0) > 0
+          ? "You don't lose it: the kitchen is fully booked for the coming weeks, so we couldn't move it to a new day yet. It stays paid for, and if you cancel, it is refunded."
+          : last
+            ? `You don't lose it: it's added at the end of your plan, now on ${longDay(last.deliver_on)}.`
+            : "You don't lose it: it's added at the end of your plan.",
         `See your meals: ${site.url}/account/orders/${d.order_id}`,
         FOOTER,
       ].join("\n\n"),
