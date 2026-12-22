@@ -141,6 +141,11 @@ async function Portal({ searchParams }: { searchParams: SearchParams }) {
                 label: "Orders",
                 detail: newOrders ? `${newOrders} new to accept` : "No new orders",
               },
+              {
+                href: "/kitchen/earnings",
+                label: "Earnings and payouts",
+                detail: "What you've earned",
+              },
             ].map((item) => (
               <li key={item.href}>
                 <Link
