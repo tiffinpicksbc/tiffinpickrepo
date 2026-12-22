@@ -41,7 +41,7 @@ async function KitchenTerms({ params }: { params: Params }) {
   return (
     <div className="max-w-2xl space-y-6">
       <Link href="/admin/terms" className="text-sm font-semibold text-brand underline">
-        ← Commission and payouts
+        ← Terms and rules
       </Link>
       <div>
         <h1 className="text-3xl font-bold tracking-tight">{kitchen.business_name}</h1>

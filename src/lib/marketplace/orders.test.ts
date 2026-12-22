@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { dayAllergens, menuByDate, orderStatusLabel, phoneLabel, safeAccountNext } from "./orders";
+import {
+  dayAllergens,
+  hoursLabel,
+  menuByDate,
+  orderStatusLabel,
+  phoneLabel,
+  safeAccountNext,
+} from "./orders";
 
 describe("orders", () => {
   it("only sends customers back to their own pages after signing in", () => {
@@ -48,5 +55,15 @@ describe("menuByDate and dayAllergens", () => {
       contains: ["milk", "wheat"],
       mayContain: ["sesame"],
     });
+  });
+});
+
+describe("hoursLabel", () => {
+  it("says hours, or whole days from two days up", () => {
+    expect(hoursLabel(1)).toBe("1 hour");
+    expect(hoursLabel(12)).toBe("12 hours");
+    expect(hoursLabel(24)).toBe("24 hours");
+    expect(hoursLabel(36)).toBe("36 hours");
+    expect(hoursLabel(48)).toBe("2 days");
   });
 });

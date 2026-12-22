@@ -75,3 +75,9 @@ export function dayAllergens(dishes: MenuDish[]): { contains: string[]; mayConta
   const mayContain = [...new Set(dishes.flatMap((d) => d.mayContain))].filter((a) => !contains.includes(a));
   return { contains, mayContain };
 }
+
+/** "12 hours", "1 hour", "2 days" for a cut-off in hours (whole days from 24 up). */
+export function hoursLabel(hours: number): string {
+  if (hours >= 24 && hours % 24 === 0) return hours === 24 ? "24 hours" : `${hours / 24} days`;
+  return hours === 1 ? "1 hour" : `${hours} hours`;
+}

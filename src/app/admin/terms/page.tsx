@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { PlatformTermsForm } from "@/components/admin/terms-forms";
+import { OrderRulesForm, PlatformTermsForm } from "@/components/admin/terms-forms";
 import { shortCityLabel } from "@/lib/constants/cities";
 import {
   describePayouts,
@@ -12,7 +12,7 @@ import {
 import { vendorStatusLabel } from "@/lib/marketplace/vendor-status";
 import { requireAdmin } from "@/server/admin/auth";
 
-export const metadata: Metadata = { title: "Commission and payouts" };
+export const metadata: Metadata = { title: "Terms and rules" };
 
 export default function TermsPage() {
   return (
@@ -48,7 +48,7 @@ async function Terms() {
   return (
     <div className="space-y-10">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Commission and payouts</h1>
+        <h1 className="text-3xl font-bold tracking-tight">Terms and rules</h1>
         <p className="mt-1 text-muted">
           Defaults apply to every kitchen unless you set its own terms. Each order keeps the rate it was
           placed at, so changes apply to new orders only. Every change is logged.
@@ -87,6 +87,27 @@ async function Terms() {
               firstPayoutDelayDays: String(settings.default_first_payout_delay_days),
               orderLimit: settings.default_new_kitchen_daily_order_limit?.toString() ?? "",
             },
+          }}
+        />
+      </section>
+
+      <section
+        aria-labelledby="rules-heading"
+        className="rounded-2xl border border-line bg-surface p-5 sm:p-6"
+      >
+        <h2 id="rules-heading" className="text-xl font-bold">
+          Order rules
+        </h2>
+        <p className="mt-1 mb-5 text-sm text-muted">
+          Customer and kitchen pages show these numbers, so a change shows up everywhere at once. Orders
+          already placed keep the catering cancellation window they were booked with.
+        </p>
+        <OrderRulesForm
+          current={{
+            changeCutoffHours: String(settings.change_cutoff_hours),
+            cateringMinDaysAhead: String(settings.catering_min_days_ahead),
+            cateringCancelHours: String(settings.default_catering_cancel_hours),
+            leavingNoticeDays: String(settings.leaving_notice_days),
           }}
         />
       </section>

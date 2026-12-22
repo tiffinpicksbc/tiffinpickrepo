@@ -41,6 +41,28 @@ export async function testKitchensForMe(): Promise<LiveKitchen[]> {
   return data as LiveKitchen[];
 }
 
+export type OrderRules = {
+  change_cutoff_hours: number;
+  catering_min_days_ahead: number;
+  default_catering_cancel_hours: number;
+  leaving_notice_days: number;
+};
+
+/** The order rules in force (admins change them at /admin/terms). Falls back to the launch values on error. */
+export async function orderRules(): Promise<OrderRules> {
+  const { data, error } = await publicClient().rpc("order_rules").maybeSingle();
+  if (error || !data) {
+    if (error) logError("order_rules failed", { code: error.code });
+    return {
+      change_cutoff_hours: 12,
+      catering_min_days_ahead: 3,
+      default_catering_cancel_hours: 24,
+      leaving_notice_days: 7,
+    };
+  }
+  return data;
+}
+
 export async function liveKitchen(slug: string): Promise<KitchenPage | null> {
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) || slug.length > 64) return null;
   const { data, error } = await publicClient().rpc("live_kitchen", { p_slug: slug });
