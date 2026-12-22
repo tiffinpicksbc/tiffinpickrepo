@@ -116,8 +116,10 @@ pnpm exec supabase migration new <name>
   Webhooks: `/api/stripe/webhook` (snapshot events, platform and connected accounts) and
   `/api/stripe/thin-webhook` (thin v2 events); both verify against any configured secret, fail closed without
   one, store each event once in `stripe_events` and return 500 so Stripe retries a failed handler.
-  Stripe secrets must be declared as Worker secrets in `cloudflare.config.ts` once the founder has set them in
-  Cloudflare (declaring a secret that is not set blocks deploys).
+  The founder set the sandbox keys in Cloudflare on 2026-12-22: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`
+  (platform snapshot events), `STRIPE_CONNECT_WEBHOOK_SECRET` (connected accounts, `payout.failed`) and
+  `STRIPE_THIN_WEBHOOK_SECRET` (thin `v2.core.account` events, "Your account" scope) are declared Worker secrets in
+  `cloudflare.config.ts`; `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` is a Workers Builds build variable.
 - Menus, plans and delivery (milestone 2, `/kitchen/menu`, `/kitchen/plans`, `/kitchen/delivery`): dishes
   (`menu_items`, diets and Health Canada allergens as "contains" / "may contain", never both), the dishes served
   on each date (`vendor_menu_days`), plans as prepaid packs of meals (`plans`, trial / weekly / monthly, price in
