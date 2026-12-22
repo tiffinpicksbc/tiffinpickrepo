@@ -222,6 +222,15 @@ pnpm exec supabase migration new <name>
   back for refunds it caused, problems, rating) and demand against coverage (`city_coverage()`: waitlist customers,
   listed kitchens delivering there, ordering open, orders in 30 days). Admins only; counts and totals, no personal
   data. "On time" = the kitchen marked it delivered before the window ended (Vancouver time).
+- Daily Stripe reconciliation (`20270113000000_stripe_reconciliation`, job `stripe-reconcile`, `/admin/reconciliation`
+  "Stripe check"): reads Stripe only, never moves money. Compares each kitchen's Stripe balance (available +
+  pending CAD, `balance.retrieve` on its account) with its ledger (`kitchen_ledger_balances()`), and every
+  succeeded platform charge of the last 3 days (leaving out the last hour) that pays a kitchen or names an order
+  with our books (`ledger_for_charges()`: the 'charge' ledger entry, and `orders.refunded_cents` against
+  `amount_refunded`). Comparisons are pure (`lib/marketplace/reconcile.ts`). Each difference is stored once per day
+  in `reconciliation_findings` (service role writes; admins read and mark checked with a note,
+  `resolve_reconciliation_finding()`, audited) and logged as `stripe.reconciliation_mismatch` for alerts. Skipped,
+  and not recorded, until Stripe is set up.
 - Holidays skipped automatically (`20270112000000_holiday_skips`): when a kitchen adds a closed date, a trigger
   (`skip_meals_on_closed_date()`) skips every scheduled meal of an awaiting or active order that day, marks it
   `kitchen_closed`, and adds it back at the end of the plan with `top_up_meals()` (next open day, not closed, under
