@@ -137,8 +137,16 @@ export function SiteFooter() {
         </div>
       </div>
       <div className="border-t border-line">
-        <p className="mx-auto max-w-6xl px-4 py-5 text-xs text-muted">© {site.name}</p>
+        <p className="mx-auto max-w-6xl px-4 py-5 text-xs text-muted">
+          © {copyrightYears()} {site.name}
+        </p>
       </div>
     </footer>
   );
+}
+
+/** "2026" this year, "2026–2027" from next year on: the year the site started, then the current year in Vancouver. */
+function copyrightYears(now = new Date()): string {
+  const year = Number(now.toLocaleDateString("en-CA", { year: "numeric", timeZone: "America/Vancouver" }));
+  return year > 2026 ? `2026–${year}` : "2026";
 }

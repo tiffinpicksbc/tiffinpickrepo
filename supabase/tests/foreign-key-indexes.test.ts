@@ -9,6 +9,8 @@ const RECORD_ONLY = new Set([
   "audit_log (actor_id)",
   "issues (resolved_by)",
   "payouts (decided_by)",
+  "prospect_emails (sent_by)",
+  "prospect_searches (searched_by)",
   "platform_settings (updated_by)",
   "reconciliation_findings (order_id)",
   "reconciliation_findings (resolved_by)",

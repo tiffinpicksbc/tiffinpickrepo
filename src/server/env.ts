@@ -37,4 +37,6 @@ export const serverEnv = {
    * routes then refuse every call). Declared as a Worker secret in cloudflare.config.ts.
    */
   jobsSecret: () => process.env.JOBS_SECRET || null,
+  /** Brave Search API key for "Find more" on /admin/prospects, or null while it is not set (the button says so). */
+  braveSearchApiKey: () => process.env.BRAVE_SEARCH_API_KEY || null,
 };
