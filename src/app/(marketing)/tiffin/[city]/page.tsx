@@ -7,7 +7,7 @@ import { JsonLd } from "@/components/json-ld";
 import { CAMPUSES } from "@/lib/constants/campuses";
 import { BUILT_IN_CITIES, cityAreas, cityFromSlug, citySlug, REGIONS } from "@/lib/constants/cities";
 import { site } from "@/lib/site";
-import { liveKitchens, openCities } from "@/server/kitchens";
+import { liveKitchens, openCities, prospectCount } from "@/server/kitchens";
 import { cityOptions } from "@/server/cities";
 
 // One page per service city, for people searching "tiffin service in <city>". These pages make no claim that
@@ -193,27 +193,48 @@ export default async function CityPage({ params }: { params: Params }) {
 
 /** Live kitchens delivering to the city, once there are any; until then, the demo. */
 async function KitchensHere({ city, name }: { city: string; name: string }) {
-  const [kitchens, open] = await Promise.all([liveKitchens(), openCities()]);
+  const [kitchens, open, found] = await Promise.all([liveKitchens(), openCities(), prospectCount(city)]);
   const count = kitchens.filter((k) => k.cities.includes(city)).length;
-  if (count === 0) return <DemoLink city={city} />;
+  const invited = found > 0 && (
+    <p className="mt-8 rounded-2xl bg-brand-soft p-5">
+      <span className="block font-semibold">
+        We&apos;ve found {found} tiffin {found === 1 ? "service that delivers" : "services that deliver"} to{" "}
+        {name}.
+      </span>
+      <span className="mt-1 block text-sm text-muted">
+        We&apos;re inviting them to join. Kitchens show here once they sign up and we&apos;ve checked their
+        permit. Join the waitlist to hear when they do.
+      </span>
+    </p>
+  );
+  if (count === 0)
+    return (
+      <>
+        {invited}
+        <DemoLink city={city} />
+      </>
+    );
   return (
-    <Link
-      href={`/kitchens?city=${city}`}
-      className="mt-8 flex items-center justify-between gap-4 rounded-2xl border border-brand bg-brand-soft p-5 hover:border-ink"
-    >
-      <span>
-        <span className="block font-semibold">
-          {count} {count === 1 ? "kitchen delivers" : "kitchens deliver"} to {name}
+    <>
+      {invited}
+      <Link
+        href={`/kitchens?city=${city}`}
+        className="mt-8 flex items-center justify-between gap-4 rounded-2xl border border-brand bg-brand-soft p-5 hover:border-ink"
+      >
+        <span>
+          <span className="block font-semibold">
+            {count} {count === 1 ? "kitchen delivers" : "kitchens deliver"} to {name}
+          </span>
+          <span className="block text-sm text-muted">
+            See their plans, prices and menus.
+            {!open.includes(city) && ` Ordering opens soon in ${name}.`}
+          </span>
         </span>
-        <span className="block text-sm text-muted">
-          See their plans, prices and menus.
-          {!open.includes(city) && ` Ordering opens soon in ${name}.`}
+        <span aria-hidden="true" className="text-xl">
+          →
         </span>
-      </span>
-      <span aria-hidden="true" className="text-xl">
-        →
-      </span>
-    </Link>
+      </Link>
+    </>
   );
 }
 
