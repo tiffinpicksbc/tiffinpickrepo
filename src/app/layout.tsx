@@ -32,6 +32,8 @@ export const viewport: Viewport = {
   themeColor: "#ffffff",
   width: "device-width",
   initialScale: 1,
+  // lets the phone tab bar sit above the iPhone home bar (safe-area insets)
+  viewportFit: "cover",
 };
 
 const plausibleDomain = process.env.NEXT_PUBLIC_PLAUSIBLE_DOMAIN;

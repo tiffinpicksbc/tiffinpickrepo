@@ -30,7 +30,13 @@ export function ScrollTiffin() {
   return (
     <div className="st mt-8 lg:grid lg:grid-cols-2 lg:gap-12">
       <div aria-hidden="true" className="st-stage">
-        <TiffinArt />
+        <div>
+          <TiffinArt />
+          {/* how far through the four steps you are */}
+          <div className="st-progress mx-auto mt-2 h-1.5 w-40 overflow-hidden rounded-full bg-line">
+            <div className="st-progress-bar h-full origin-left rounded-full bg-brand" />
+          </div>
+        </div>
       </div>
       <ol className="st-steps">
         {STEPS.map((s) => (
@@ -66,7 +72,7 @@ function Tier({ y, food, className }: { y: number; food: React.ReactNode; classN
 
 function TiffinArt() {
   return (
-    <svg viewBox="0 -80 240 350" className="st-art h-64 w-auto sm:h-72 lg:h-[26rem]">
+    <svg viewBox="-24 -80 288 350" className="st-art h-64 w-auto sm:h-72 lg:h-[26rem]">
       <defs>
         <linearGradient id="st-steel" x1="0" x2="1">
           <stop offset="0" stopColor="#aab4ba" />
@@ -146,9 +152,9 @@ function TiffinArt() {
         strokeLinecap="round"
         opacity=".7"
       >
-        <path d="M100 40 q-7 -10 0 -20 q7 -10 0 -20" />
-        <path d="M120 34 q-7 -10 0 -20 q7 -10 0 -20" />
-        <path d="M140 40 q-7 -10 0 -20 q7 -10 0 -20" />
+        <path className="st-drift" d="M100 40 q-7 -10 0 -20 q7 -10 0 -20" />
+        <path className="st-drift st-drift-2" d="M120 34 q-7 -10 0 -20 q7 -10 0 -20" />
+        <path className="st-drift st-drift-3" d="M140 40 q-7 -10 0 -20 q7 -10 0 -20" />
       </g>
 
       {/* lid, handle and the side clamps, lifted off while open */}
@@ -173,38 +179,81 @@ function TiffinArt() {
 
       {/* food floating out */}
       <g className="st-float" style={floatStyle(36, 20)}>
-        <ellipse
-          cx="36"
-          cy="20"
-          rx="26"
-          ry="9"
-          fill="#e6bf7f"
-          stroke="#b98a45"
-          transform="rotate(-14 36 20)"
-        />
-        <circle cx="28" cy="20" r="2.2" fill="#a8652a" />
-        <circle cx="44" cy="17" r="1.8" fill="#a8652a" />
+        <g className="st-bob st-bob-1">
+          <ellipse
+            cx="36"
+            cy="20"
+            rx="26"
+            ry="9"
+            fill="#e6bf7f"
+            stroke="#b98a45"
+            transform="rotate(-14 36 20)"
+          />
+          <circle cx="28" cy="20" r="2.2" fill="#a8652a" />
+          <circle cx="44" cy="17" r="1.8" fill="#a8652a" />
+        </g>
       </g>
       <g className="st-float" style={floatStyle(206, 64)}>
-        <ellipse
-          cx="206"
-          cy="64"
-          rx="24"
-          ry="8"
-          fill="#e9c48a"
-          stroke="#b98a45"
-          transform="rotate(16 206 64)"
-        />
-        <circle cx="200" cy="62" r="2" fill="#a8652a" />
-        <circle cx="213" cy="67" r="1.6" fill="#a8652a" />
+        <g className="st-bob st-bob-2">
+          <ellipse
+            cx="206"
+            cy="64"
+            rx="24"
+            ry="8"
+            fill="#e9c48a"
+            stroke="#b98a45"
+            transform="rotate(16 206 64)"
+          />
+          <circle cx="200" cy="62" r="2" fill="#a8652a" />
+          <circle cx="213" cy="67" r="1.6" fill="#a8652a" />
+        </g>
       </g>
       <g className="st-float" style={floatStyle(212, 150)}>
-        <path d="M196 156 q14 -2 26 -14" fill="none" stroke="#3f8a2a" strokeWidth="5" strokeLinecap="round" />
-        <path d="M222 142 l4 -4" stroke="#2f6b1f" strokeWidth="2.4" strokeLinecap="round" />
+        <g className="st-bob st-bob-3">
+          <path
+            d="M196 156 q14 -2 26 -14"
+            fill="none"
+            stroke="#3f8a2a"
+            strokeWidth="5"
+            strokeLinecap="round"
+          />
+          <path d="M222 142 l4 -4" stroke="#2f6b1f" strokeWidth="2.4" strokeLinecap="round" />
+        </g>
       </g>
       <g className="st-float" style={floatStyle(214, 214)}>
-        <path d="M204 220 q8 -18 22 -10 q-6 16 -22 10 Z" fill="#4f9a35" />
-        <path d="M205 219 l18 -8" stroke="#2f6b1f" strokeWidth="1" />
+        <g className="st-bob st-bob-1">
+          <path d="M204 220 q8 -18 22 -10 q-6 16 -22 10 Z" fill="#4f9a35" />
+          <path d="M205 219 l18 -8" stroke="#2f6b1f" strokeWidth="1" />
+        </g>
+      </g>
+
+      {/* step 3: the meals get their days */}
+      <g className="st-tag">
+        <path d="M184 150 L192 150" stroke="#5f6a71" strokeWidth="1.5" />
+        <rect x="192" y="126" width="68" height="56" rx="8" fill="#fff" stroke="#5f6a71" strokeWidth="1.2" />
+        <path d="M192 134 a8 8 0 0 1 8 -8 h52 a8 8 0 0 1 8 8 v8 h-68 Z" fill="#0e6b4f" />
+        <text x="226" y="139" fill="#fff" fontSize="12" fontWeight="700" textAnchor="middle">
+          Mon–Fri
+        </text>
+        {[0, 1, 2, 3, 4].map((d) => (
+          <circle key={d} cx={202 + d * 12} cy="155" r="4" fill="#0e6b4f" />
+        ))}
+        {[0, 1, 2, 3, 4].map((d) => (
+          <circle key={d} cx={202 + d * 12} cy="168" r="4" fill="#c8ced2" />
+        ))}
+      </g>
+
+      {/* step 4: delivered */}
+      <g className="st-done">
+        <circle cx="178" cy="98" r="17" fill="#0e6b4f" stroke="#fff" strokeWidth="3" />
+        <path
+          d="M170 98.5 l5.5 5.5 L186.5 92"
+          fill="none"
+          stroke="#fff"
+          strokeWidth="3.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
       </g>
 
       {/* labels for the open tiers (the "exploded view"); they sit beside the tiers' open positions */}

@@ -410,12 +410,19 @@ eta_to)` (Vancouver times; defaults to the delivery window), `mark_delivered(pho
   frame shown still for reduced motion. Never put our name or a car brand on the car: kitchens deliver, we don't.
   "How it works" is `ScrollTiffin` (`components/landing/scroll-tiffin.tsx`, `.st-*`): a steel tiffin stays in view
   while the four steps scroll past; CSS scroll-driven animations open it, lift the tiers apart with labels (sabzi,
-  dal, rice), float rotis out with the steam, then pack it shut (anticipation, eased arcs, settle). No JavaScript;
+  dal, rice), float rotis out with the steam, then pack it shut (anticipation, eased arcs, settle); a calendar tag
+  ("Mon–Fri") for step 3, a "delivered" tick that pops in for step 4, and a progress bar. Steam drift and food bob
+  are tied to the scroll too, never to a clock (an always-running animation pushed the phone's blocking time past
+  budget). No JavaScript;
   without scroll-driven animations or with reduced motion it shows open and still. Step text only slides, never
   fades (contrast). The phone version is this; a richer 3D version for desktop is planned. Keep its wording true to the real order flow. Avoid the template tells: cream backgrounds,
   numbered circles (except the founder's `Stepper`, `components/ui/stepper.tsx`, for anything with steps: ticked
   circles done, filled current, grey upcoming, joined by lines, labels under), decorative pills, all-caps labels, eyebrow labels above headings, "A · B · C" strings in customer
   pages (write a phrase instead), big-number stat tiles, and icons in tinted squares.
+- App feel on phones (founder, 2026-12-23: "it should look like an app"): below `md` the marketing pages have a bottom
+  tab bar (`components/landing/bottom-tabs.tsx`: Home, Kitchens, Catering, My orders; current tab `aria-current`),
+  the header keeps only the logo and Join, the compare tray sits above the tab bar, `viewportFit: "cover"` with
+  safe-area padding, no tap highlight, and buttons press down slightly (`.press`). Desktop keeps the header links.
 - Small, typed components. No dead code, no unused dependencies.
 - Server-only code lives in `src/server/` and imports `server-only`. The Supabase **service-role key is
   never imported into client code** and never prefixed `NEXT_PUBLIC_`.

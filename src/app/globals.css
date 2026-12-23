@@ -67,12 +67,23 @@ body {
   display: flex;
   justify-content: center;
   padding: 0.5rem 0;
-  background: linear-gradient(#fff 85%, rgb(255 255 255 / 0));
+  background: linear-gradient(#fff calc(100% - 0.75rem), rgb(255 255 255 / 0));
 }
 .st-step {
   display: flex;
   align-items: center;
-  min-height: 45vh;
+  min-height: 36vh;
+}
+/* Still pictures (no scroll-driven animations, or reduced motion) show the open tiffin, so the step 3 and 4 extras
+   and the progress bar stay hidden. */
+.st-tag,
+.st-done,
+.st-progress {
+  opacity: 0;
+}
+.st-done {
+  transform-box: fill-box;
+  transform-origin: center;
 }
 .st-art .st-lid {
   transform: translate(46px, -112px) rotate(10deg);
@@ -109,7 +120,10 @@ body {
     .st-tier-mid,
     .st-float,
     .st-steam,
-    .st-labels {
+    .st-labels,
+    .st-tag,
+    .st-done,
+    .st-progress-bar {
       animation: st-lid linear both;
       animation-timeline: --st;
       animation-range: contain 0% contain 100%;
@@ -130,6 +144,33 @@ body {
     }
     .st-labels {
       animation-name: st-labels;
+    }
+    .st-tag {
+      animation-name: st-tag;
+    }
+    .st-done {
+      animation-name: st-done;
+    }
+    .st-progress {
+      opacity: 1;
+    }
+    .st-progress-bar {
+      animation-name: st-progress;
+    }
+    /* while open, the steam drifts and the food bobs as you scroll, so it never looks frozen. Tied to the scroll, not
+       a clock, so nothing runs (or costs a slow phone anything) when you aren't scrolling through it. */
+    .st-drift,
+    .st-bob {
+      animation: st-bob linear both;
+      animation-timeline: --st;
+      animation-range: contain 0% contain 100%;
+    }
+    .st-drift {
+      animation-name: st-drift;
+    }
+    .st-drift-2,
+    .st-bob-2 {
+      animation-direction: reverse;
     }
     .st-step-text {
       animation: st-step linear both;
@@ -247,6 +288,95 @@ body {
   100% {
     opacity: 0;
     transform: translateY(-14px);
+  }
+}
+@keyframes st-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes st-tag {
+  0%,
+  66% {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+  72%,
+  86% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  90%,
+  100% {
+    opacity: 0;
+    transform: translateX(0);
+  }
+}
+/* the tick pops in with a little squash and stretch */
+@keyframes st-done {
+  0%,
+  88% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  93% {
+    opacity: 1;
+    transform: scale(1.2, 0.9);
+  }
+  96% {
+    transform: scale(0.95, 1.05);
+  }
+  98%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes st-drift {
+  0%,
+  30% {
+    transform: translate(0, 4px);
+  }
+  38% {
+    transform: translate(-3px, 0);
+  }
+  46% {
+    transform: translate(3px, -4px);
+  }
+  54% {
+    transform: translate(-3px, -6px);
+  }
+  62% {
+    transform: translate(3px, -8px);
+  }
+  70%,
+  100% {
+    transform: translate(0, -10px);
+  }
+}
+@keyframes st-bob {
+  0%,
+  30% {
+    transform: translateY(0) rotate(0deg);
+  }
+  38% {
+    transform: translateY(-4px) rotate(-4deg);
+  }
+  46% {
+    transform: translateY(3px) rotate(3deg);
+  }
+  54% {
+    transform: translateY(-4px) rotate(-4deg);
+  }
+  62% {
+    transform: translateY(3px) rotate(3deg);
+  }
+  70%,
+  100% {
+    transform: translateY(0) rotate(0deg);
   }
 }
 @keyframes st-labels {
@@ -631,5 +761,35 @@ body {
   }
   .hd-window {
     fill: #ffd08a;
+  }
+}
+
+/* App feel on phones (founder, 2026-12-23): a bottom tab bar (components/landing/bottom-tabs.tsx) above the iPhone
+   home bar, no grey flash on tap, and a small press-down on tappable things. */
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+.bottom-tabs {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.tabs-spacer {
+  height: calc(3.5rem + env(safe-area-inset-bottom));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .press,
+  button,
+  [role="button"] {
+    transition: transform 120ms ease-out;
+  }
+  .press:active,
+  button:active,
+  [role="button"]:active {
+    transform: scale(0.96);
+  }
+}
+/* On phones the compare tray sits just above the tab bar. */
+@media (max-width: 47.99rem) {
+  .compare-tray {
+    bottom: calc(3.5rem + env(safe-area-inset-bottom));
   }
 }
