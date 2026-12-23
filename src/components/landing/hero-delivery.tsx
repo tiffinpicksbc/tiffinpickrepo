@@ -5,8 +5,10 @@
  * motion see the last frame, still. The car is unnamed on purpose: kitchens deliver, Tiffin Picks does not.
  * The rolling-wheel timing is adapted from Depot, a free piece by Code and Chill (codeandchill.store/components/depot).
  */
+// A low sedan seen from the side, facing right (the way it drives): long hood, fast windshield, sloping fastback
+// roof, short boot, wheel arches. No badge or brand.
 const CAR_BODY =
-  "M4 34 L4 22 Q4 18 9 17 L26 15 L38 5 Q40 3 44 3 L70 3 Q74 3 77 6 L88 16 L96 18 Q100 19 100 24 L100 34 Z";
+  "M3 34 Q1 30 2 25 Q2.5 21 6 19.5 L17 16.5 Q27 8 38 5.6 Q48 4 60 4.6 Q68 5.2 75 11 L79 14.5 L95 17.5 Q101 18.8 102 23 L102.5 30 Q102.5 34 99 34 L89 34 A9 9 0 0 0 71 34 L31 34 A9 9 0 0 0 13 34 Z";
 
 function Tiffin({ className }: { className: string }) {
   return (
@@ -141,12 +143,24 @@ export function HeroDelivery() {
       {/* the kitchen's car */}
       <g className="hd-van">
         <g transform="translate(0 222) scale(0.9)">
-          <path d={CAR_BODY} fill="#fff" stroke="#5f6a71" strokeWidth="1" />
-          <rect x="4" y="24" width="96" height="3.5" fill="#0e6b4f" />
-          <path d="M30 15 L40 6 L54 6 L54 15 Z" fill="#243038" />
-          <path d="M57 6 L69 6 Q72 6 74 8 L82 15 L57 15 Z" fill="#243038" />
-          <path d="M55.5 4 V33 M60 20 H65" stroke="#5f6a71" strokeWidth=".9" />
-          <rect x="96.5" y="20" width="3" height="3" rx="1.2" fill="#ffd08a" />
+          <path d={CAR_BODY} fill="#fff" stroke="#5f6a71" strokeWidth="1" strokeLinejoin="round" />
+          {/* windows: rear one ends in the sloping pillar, front one runs into the windshield */}
+          <path d="M47.5 7.6 L47.5 14.8 L24 15.4 Q31 9.6 39 8 Z" fill="#243038" />
+          <path d="M50 7.4 L60 7 Q67 7.4 72.5 12 L75.5 14.8 L50 14.8 Z" fill="#243038" />
+          {/* shoulder line, door gaps, handles, mirror, sill */}
+          <path d="M6 21.2 Q50 19.6 99 19.8" fill="none" stroke="#c8ced2" strokeWidth="1" />
+          <path
+            d="M48.8 6.8 V32.5 M30.8 16.2 Q30.6 25 31.6 32.5 M71.4 15.4 Q72 24 70.8 32.5"
+            fill="none"
+            stroke="#5f6a71"
+            strokeWidth=".7"
+          />
+          <path d="M38 23 H42.5 M58 23 H62.5" stroke="#5f6a71" strokeWidth="1.2" strokeLinecap="round" />
+          <path d="M72.2 13.6 L76.2 12.6 L76.8 15.2 L72.6 15.2 Z" fill="#243038" />
+          <path d="M31 32.6 H71" stroke="#243038" strokeWidth="1.4" />
+          {/* thin LED headlight at the front, taillight at the back */}
+          <path d="M93.5 19.3 L101.2 21" stroke="#ffd08a" strokeWidth="1.8" strokeLinecap="round" />
+          <path d="M2.6 22.4 L8 20.4" stroke="#c0392b" strokeWidth="1.8" strokeLinecap="round" />
           <Wheel x={22} />
           <Wheel x={80} />
         </g>
