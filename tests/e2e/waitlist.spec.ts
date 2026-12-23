@@ -1,5 +1,13 @@
 import { expect, test } from "@playwright/test";
-import { expectAccessible, formAlert, resetRateLimits, service, uniqueEmail } from "./support";
+import {
+  expectAccessible,
+  formAlert,
+  resetRateLimits,
+  service,
+  signInWithLink,
+  sql,
+  uniqueEmail,
+} from "./support";
 
 test.beforeEach(resetRateLimits);
 
@@ -164,4 +172,29 @@ test.describe("kitchen interest", () => {
     const { data } = await service().from("waitlist_vendors").select("*").eq("email", email).single();
     expect(data).toMatchObject({ business_name: null, delivery_areas: ["chilliwack"], permit_status: "no" });
   });
+});
+
+test("a signed-in customer joins without typing their email, then sees and changes their place", async ({
+  page,
+}) => {
+  const { email } = await signInWithLink(page, { next: "/tiffin/surrey" });
+  const form = page.locator("#join");
+  await expect(form.getByText(`Signed in as ${email}`)).toBeVisible();
+  await expect(form.getByLabel("Email", { exact: true })).toHaveCount(0);
+  await expectAccessible(page);
+  await form.getByRole("button", { name: "Join the waitlist" }).click();
+  await expect(form.getByText("You're on the list!")).toBeVisible();
+  expect(
+    await sql("select city, consent_email from public.waitlist_students where email = $1", [email]),
+  ).toEqual([{ city: "surrey", consent_email: false }]);
+
+  await page.goto("/tiffin/delta");
+  await expect(form.getByText("You're on the waitlist for")).toContainText("Surrey");
+  await form.getByLabel("City").selectOption("delta");
+  await form.getByText(/Yes, Tiffin Picks may email me/).click();
+  await form.getByRole("button", { name: "Save changes" }).click();
+  await expect(form.getByText("Saved.")).toBeVisible();
+  expect(
+    await sql("select city, consent_email from public.waitlist_students where email = $1", [email]),
+  ).toEqual([{ city: "delta", consent_email: true }]);
 });
