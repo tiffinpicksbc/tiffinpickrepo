@@ -92,6 +92,16 @@ export async function openCities(): Promise<string[]> {
   return data;
 }
 
+/** How many tiffin services we found that deliver to a city and are inviting (names are never public); 0 on error. */
+export async function prospectCount(city: string): Promise<number> {
+  const { data, error } = await publicClient().rpc("prospect_city_counts");
+  if (error) {
+    logError("prospect_city_counts failed", { code: error.code });
+    return 0;
+  }
+  return data.find((r) => r.city === city)?.services ?? 0;
+}
+
 export type KitchenReview = {
   taste: number;
   portion: number;

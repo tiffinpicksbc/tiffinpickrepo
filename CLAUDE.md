@@ -356,6 +356,19 @@ pnpm exec supabase migration new <name>
   if the lookup fails) and passes it to forms (`CityOptions cities`); Zod checks only a city value's shape
   (`cityValue()`), so actions check `isServiceCity()`. Added cities get a `/tiffin/<city>` page on first visit and
   are in the sitemap; "Use my location" doesn't know them yet. Adding a city revalidates the whole site.
+- Kitchen prospects (founder, 2026-12-23, `20270202000000_kitchen_prospects`, `/admin/prospects`): tiffin services and
+  restaurants with tiffin plans found in public sources, to invite. Admin-only table `kitchen_prospects`: business
+  details only, base city and the service cities they say they deliver to (`serves`, checked against
+  `is_service_city()`), never street addresses or owners' names; each row keeps its source URL and date checked. The
+  first list (29, Metro Vancouver and the Fraser Valley) is a data migration (`20270202000100`). Admins filter by city,
+  set status and notes (`set_prospect_status()`, audited). "Check for updates" (founder) reads the provider's own
+  website once on the server (`src/server/prospects/fetch-page.ts`: public http(s) hosts only, no social networks or
+  delivery apps, 10 s, 1.5 MB) and stores the BC phone numbers, emails and service cities it names
+  (`lib/prospects/extract.ts`, `record_prospect_check()`); nothing changes until an admin presses "Use these"
+  (`apply_prospect_check()`, audited, adds cities, never removes). Prospects have not joined and nobody checked
+  their permits, so they are **never shown by name** (rules of the model). The public sees only a count on city pages
+  ("We've found N tiffin services that deliver to X", founder: "show just the count"), from `prospect_city_counts()`,
+  leaving out declined, do-not-contact and joined. Email only openly published business addresses (CASL).
 - Reliability: CI's "Secret scan" job runs a pinned, checksum-verified gitleaks over every commit and fails on a
   leaked key (add a `.gitleaks.toml` allowlist entry, with a comment saying why, only for sample values that are
   not secrets). Dependabot (`.github/dependabot.yml`) opens npm updates weekly and GitHub Actions updates monthly,

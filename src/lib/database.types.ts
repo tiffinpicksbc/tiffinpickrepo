@@ -161,6 +161,26 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"kitchen_prospects": {
+                  Row: {
+                    "areas_note": string | null,"base_city": string | null,"checked_on": string,"created_at": string,"cuisine": string | null,"email": string | null,"id": string,"instagram": string | null,"kind": string,"latest_check": Json | null,"latest_check_at": string | null,"name": string,"notes": string | null,"phone": string | null,"price_note": string | null,"serves": (string)[],"source_url": string,"status": string,"updated_at": string,"website": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "areas_note"?: string | null,"base_city"?: string | null,"checked_on": string,"created_at"?: string,"cuisine"?: string | null,"email"?: string | null,"id"?: string,"instagram"?: string | null,"kind": string,"latest_check"?: Json | null,"latest_check_at"?: string | null,"name": string,"notes"?: string | null,"phone"?: string | null,"price_note"?: string | null,"serves"?: (string)[],"source_url": string,"status"?: string,"updated_at"?: string,"website"?: string | null
+                  }
+                  Update: {
+                    "areas_note"?: string | null,"base_city"?: string | null,"checked_on"?: string,"created_at"?: string,"cuisine"?: string | null,"email"?: string | null,"id"?: string,"instagram"?: string | null,"kind"?: string,"latest_check"?: Json | null,"latest_check_at"?: string | null,"name"?: string,"notes"?: string | null,"phone"?: string | null,"price_note"?: string | null,"serves"?: (string)[],"source_url"?: string,"status"?: string,"updated_at"?: string,"website"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "kitchen_prospects_base_city_fkey"
+      columns: ["base_city"]
+isOneToOne: false
+      referencedRelation: "service_cities"
+      referencedColumns: ["city"]
+    }
+                  ]
                 },"kitchen_waitlist": {
                   Row: {
                     "created_at": string,"customer_id": string,"id": string,"left_at": string | null,"notified_at": string | null,"plan_id": string,"vendor_id": string
@@ -690,6 +710,9 @@ isOneToOne: false
               "payment_intent": string,"refund_cents": number
             }[]
                            },
+"apply_prospect_check":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
 "approve_payout":
 { Args: { "p_payout": string }; Returns: {
               "amount_cents": number,"stripe_account_id": string
@@ -925,6 +948,11 @@ isOneToOne: false
 "prepare_payouts":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
+"prospect_city_counts":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "city": string,"services": number
+            }[]
+                           },
 "queue_permit_reminders":
 { Args: Record<PropertyKey, never>; Returns: {
               "business_name": string,"days_before": number,"owner_email": string,"permit_expires_on": string,"reminder_id": number,"vendor_id": string
@@ -947,6 +975,9 @@ isOneToOne: false
                            },
 "record_payout_failed":
 { Args: { "p_failure_code": string,"p_stripe_payout": string }; Returns: boolean
+                           },
+"record_prospect_check":
+{ Args: { "p_found": Json,"p_id": string }; Returns: undefined
                            },
 "record_refund":
 { Args: { "p_amount": number,"p_fee_amount": number,"p_fee_refund": string,"p_payment_intent": string,"p_refund": string,"p_refunded_total": number }; Returns: boolean
@@ -989,6 +1020,9 @@ isOneToOne: false
                            },
 "set_kitchen_test":
 { Args: { "p_test": boolean,"p_vendor": string }; Returns: undefined
+                           },
+"set_prospect_status":
+{ Args: { "p_id": string,"p_notes": string,"p_status": string }; Returns: undefined
                            },
 "set_review_hidden":
 { Args: { "p_hidden": boolean,"p_reason": string,"p_review": string }; Returns: undefined
