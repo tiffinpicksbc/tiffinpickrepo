@@ -8,6 +8,7 @@ import {
 } from "@/server/stripe/connect";
 import { stripe } from "@/server/stripe/client";
 import { logError } from "@/lib/log";
+import { KITCHEN_RUNS_AS } from "@/lib/stripe/account";
 
 const json = (body: unknown, status = 200) =>
   Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
@@ -33,7 +34,10 @@ export async function onboardingSession(request: Request) {
   if (!session) return json({ error: "Sign in to your kitchen first." }, 401);
   if (!stripeReady()) return json({ error: "Payout setup is not open yet." }, 503);
   try {
-    const accountId = await ensureConnectedAccount(session.kitchen!, session.user.email);
+    // Only used when the account is first created; afterwards Stripe's form keeps it.
+    const body = (await request.json().catch(() => ({}))) as { runsAs?: unknown };
+    const runsAs = KITCHEN_RUNS_AS.find((v) => v === body.runsAs) ?? "individual";
+    const accountId = await ensureConnectedAccount(session.kitchen!, session.user.email, runsAs);
     return json({ clientSecret: await createOnboardingSession(accountId) });
   } catch (error) {
     logError("stripe onboarding session failed", { vendorId: session.kitchen!.id, error });

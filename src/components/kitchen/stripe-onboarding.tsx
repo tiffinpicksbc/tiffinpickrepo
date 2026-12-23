@@ -6,13 +6,39 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 
 /** Asks our server for a fresh Account Session client secret. Only the secret reaches the browser. */
-async function fetchClientSecret(): Promise<string> {
-  const response = await fetch("/kitchen/payouts/session", { method: "POST" });
+async function fetchClientSecret(runsAs: RunsAs): Promise<string> {
+  const response = await fetch("/kitchen/payouts/session", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ runsAs }),
+  });
   const body = (await response.json().catch(() => ({}))) as { clientSecret?: string; error?: string };
   if (!response.ok || !body.clientSecret)
     throw new Error(body.error ?? "Payout setup is unavailable right now.");
   return body.clientSecret;
 }
+
+type RunsAs = "individual" | "company";
+
+const RUNS_AS: { value: RunsAs; label: string; hint: string }[] = [
+  { value: "individual", label: "Just me", hint: "Most home kitchens" },
+  { value: "company", label: "A registered company", hint: "You have a business number" },
+];
+
+/** What to have ready, so nothing in Stripe's form is a surprise. */
+const NEEDS: Record<RunsAs, string[]> = {
+  individual: [
+    "Your first and last name, exactly as on your ID",
+    "Your date of birth",
+    "Your home address and phone number",
+    "Your bank's transit, institution and account numbers (on a void cheque or in your banking app)",
+  ],
+  company: [
+    "Your company's legal name and business number",
+    "Your own first and last name as on your ID, date of birth, home address and job title",
+    "The company bank account's transit, institution and account numbers",
+  ],
+};
 
 /**
  * Stripe's embedded onboarding (identity and bank details) and its notification banner, styled like the rest of
@@ -28,25 +54,76 @@ export function StripeOnboarding({
   started: boolean;
 }) {
   const [open, setOpen] = useState(started);
+  const [runsAs, setRunsAs] = useState<RunsAs>("individual");
   // Each try mounts a fresh form, so "Try again" starts over cleanly.
   const [attempt, setAttempt] = useState(0);
   if (!open) {
     return (
-      <Button type="button" onClick={() => setOpen(true)}>
-        Add my bank details
-      </Button>
+      <div className="space-y-5">
+        <fieldset>
+          <legend className="font-semibold">Who runs your kitchen?</legend>
+          <div className="mt-2 space-y-2">
+            {RUNS_AS.map((o) => (
+              <label
+                key={o.value}
+                className="flex min-h-12 items-start gap-3 rounded-xl border border-line p-3"
+              >
+                <input
+                  type="radio"
+                  name="runs-as"
+                  value={o.value}
+                  checked={runsAs === o.value}
+                  onChange={() => setRunsAs(o.value)}
+                  className="mt-1 size-5 accent-brand"
+                />
+                <span>
+                  <span className="block font-semibold">{o.label}</span>
+                  <span className="block text-sm text-muted">{o.hint}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <div>
+          <h3 className="font-semibold">Have these ready</h3>
+          <ul className="mt-2 list-disc space-y-1 pl-5 text-muted">
+            {NEEDS[runsAs].map((n) => (
+              <li key={n}>{n}</li>
+            ))}
+          </ul>
+        </div>
+        <Button type="button" onClick={() => setOpen(true)}>
+          Add my bank details
+        </Button>
+      </div>
     );
   }
   return (
-    <EmbeddedOnboarding
-      key={attempt}
-      publishableKey={publishableKey}
-      onRetry={() => setAttempt((n) => n + 1)}
-    />
+    <div className="space-y-4">
+      <p className="rounded-xl bg-brand-soft p-4">
+        Fill in every box unless it says optional. If a part says <strong>Incomplete</strong>, open it, fill
+        in what&apos;s missing and press <strong>Submit</strong>. You can stop and come back any time.
+      </p>
+      <EmbeddedOnboarding
+        key={attempt}
+        publishableKey={publishableKey}
+        runsAs={runsAs}
+        onRetry={() => setAttempt((n) => n + 1)}
+      />
+    </div>
   );
 }
 
-function EmbeddedOnboarding({ publishableKey, onRetry }: { publishableKey: string; onRetry: () => void }) {
+function EmbeddedOnboarding({
+  publishableKey,
+  runsAs,
+  onRetry,
+}: {
+  publishableKey: string;
+  /** Used only when the kitchen's account is first created. */
+  runsAs: RunsAs;
+  onRetry: () => void;
+}) {
   const banner = useRef<HTMLDivElement>(null);
   const form = useRef<HTMLDivElement>(null);
   const router = useRouter();
@@ -58,7 +135,7 @@ function EmbeddedOnboarding({ publishableKey, onRetry }: { publishableKey: strin
     const instance = loadConnectAndInitialize({
       publishableKey,
       fetchClientSecret: () =>
-        fetchClientSecret().catch((e: Error) => {
+        fetchClientSecret(runsAs).catch((e: Error) => {
           setFailed(true);
           throw e;
         }),
@@ -91,7 +168,7 @@ function EmbeddedOnboarding({ publishableKey, onRetry }: { publishableKey: strin
       notifications.remove();
       onboarding.remove();
     };
-  }, [publishableKey, router]);
+  }, [publishableKey, router, runsAs]);
 
   return (
     <div className="space-y-4">

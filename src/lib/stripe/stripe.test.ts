@@ -24,7 +24,7 @@ describe("kitchen accounts", () => {
     const body = newKitchenAccount({ id: "v1", business_name: "Asha's Kitchen" }, "a@example.invalid");
     expect(body).toMatchObject({
       dashboard: "express",
-      identity: { country: "ca" },
+      identity: { country: "ca", entity_type: "individual" },
       configuration: {
         recipient: { capabilities: { stripe_balance: { stripe_transfers: { requested: true } } } },
       },
@@ -37,6 +37,11 @@ describe("kitchen accounts", () => {
       metadata: { vendor_id: "v1" },
     });
     expect(Object.keys(body.configuration)).toEqual(["recipient"]);
+  });
+
+  it("are set up as a company when the owner says so", () => {
+    const body = newKitchenAccount({ id: "v1", business_name: "Asha's Kitchen" }, undefined, "company");
+    expect(body.identity).toEqual({ country: "ca", entity_type: "company" });
   });
 
   it("can be paid only once transfers are active", () => {
