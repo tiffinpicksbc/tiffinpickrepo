@@ -97,6 +97,12 @@ pnpm exec supabase migration new <name>
   `supabase/session.ts` (user session, RLS applies), `rate-limit.ts`, `actions/`, `admin/`.
 - Public form flow: Zod validation, then honeypot, then rate limit (`hit_rate_limit` RPC), then service-role
   insert. `anon` has no table privileges at all.
+  Signed-in customers (founder, 2026-12-23: "double work") get the waitlist form without the email box
+  (`WaitlistSignup`, `components/forms/waitlist-signup.tsx`, streams in over the ordinary form; `waitlistAccount()` in
+  `src/server/waitlist-account.ts`): the action uses the account's email, never a typed one, shows "You're on the
+  waitlist for <city>" when they are, and saves changes to their own place (service role may update only city,
+  campus, diets and consent, `20270205000000`). Anonymous repeats still get the same reply, so the form never reveals
+  who is on the list. Consent still needs its own tick (signing in is not consent to emails).
 - Commission and payouts (`/admin/terms`): defaults in `platform_settings` (one row; 15% weekly on Monday to
   start), per-kitchen overrides on `vendors` (null = default). `vendor_terms(id)` returns the terms in force.
   Rates are basis points (`src/lib/marketplace/terms.ts`). A trigger keeps status and terms admin-only even

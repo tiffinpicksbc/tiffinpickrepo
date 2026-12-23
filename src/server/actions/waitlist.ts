@@ -14,6 +14,7 @@ import { HONEYPOT_FIELD, type FormState } from "@/server/actions/form-state";
 import { allowRequest } from "@/server/rate-limit";
 import { createServiceClient } from "@/server/supabase/service";
 import { logError } from "@/lib/log";
+import { signedInEmail } from "@/server/waitlist-account";
 
 const UNIQUE_VIOLATION = "23505";
 const RATE_LIMITED = "Too many attempts from your connection. Please try again in a few minutes.";
@@ -34,6 +35,9 @@ export async function joinCustomerWaitlist(_prev: FormState, form: FormData): Pr
   const raw = formDataToObject(form, ["diets"]) as Record<string, string | string[]>;
   // Bots fill every field. Pretend it worked and store nothing.
   if (raw[HONEYPOT_FIELD]) return { status: "success" };
+  // Signed in: the account's email, never one typed in the form.
+  const accountEmail = await signedInEmail();
+  if (accountEmail) raw.email = accountEmail;
 
   const parsed = customerWaitlistSchema.safeParse(raw);
   if (!parsed.success) {
@@ -58,6 +62,24 @@ export async function joinCustomerWaitlist(_prev: FormState, form: FormData): Pr
       ...consent(d.consentEmail, CUSTOMER_CONSENT_TEXT),
     });
 
+  // Signed in and already on the list: update their own place (city, campus, diets; consent only if given now).
+  if (error?.code === UNIQUE_VIOLATION && accountEmail) {
+    const { error: updateError } = await createServiceClient()
+      .from("waitlist_students")
+      .update({
+        city: d.city,
+        campus: d.campus ?? null,
+        diets: d.diets,
+        ...(d.consentEmail ? consent(true, CUSTOMER_CONSENT_TEXT) : {}),
+      })
+      .eq("email", accountEmail)
+      .is("deleted_at", null);
+    if (updateError) {
+      logError("customer waitlist update failed", { code: updateError.code });
+      return { status: "error", message: FAILED, values: raw };
+    }
+    return { status: "success", message: "updated" };
+  }
   // Same reply for a repeat sign-up, so the form never reveals who is on the list.
   if (error && error.code !== UNIQUE_VIOLATION) {
     logError("customer waitlist insert failed", { code: error.code });

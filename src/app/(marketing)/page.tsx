@@ -3,7 +3,7 @@ import { DietMark } from "@/components/demo/demo-chrome";
 import { KitchenRow } from "@/components/demo/kitchen-row";
 import { LocationButton } from "@/components/demo/location-button";
 import { CityOptions } from "@/components/forms/form-parts";
-import { CustomerWaitlistForm } from "@/components/forms/customer-waitlist-form";
+import { WaitlistSignup } from "@/components/forms/waitlist-signup";
 import { JsonLd } from "@/components/json-ld";
 import { Faq, FAQ, faqJsonLd } from "@/components/landing/faq";
 import { ScrollTiffin } from "@/components/landing/scroll-tiffin";
@@ -263,7 +263,7 @@ export default async function HomePage() {
             <p className="mt-6 text-white/90">One email when we launch in your city. Unsubscribe any time.</p>
           </div>
           <div className="rounded-2xl bg-surface p-5 text-ink shadow-xl sm:p-6">
-            <CustomerWaitlistForm cities={cities} />
+            <WaitlistSignup cities={cities} />
           </div>
         </div>
       </section>

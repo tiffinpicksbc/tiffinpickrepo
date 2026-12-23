@@ -9,17 +9,26 @@ import { CAMPUSES } from "@/lib/constants/campuses";
 import { PICKABLE_DIETS } from "@/lib/constants/options";
 import { CUSTOMER_CONSENT_TEXT } from "@/lib/validation/consent";
 import { initialFormState } from "@/server/actions/form-state";
+import type { WaitlistAccount } from "@/server/waitlist-account";
 import { joinCustomerWaitlist } from "@/server/actions/waitlist";
 import { CityOptions, FormMessage, Honeypot, PrivacyNotice, trackEvent, value, values } from "./form-parts";
 
 /** `defaultCity` pre-selects the city, for example on a city page. */
+/**
+ * `account`: the signed-in customer (founder: no typing the email again). The form then uses their account email,
+ * shows their place on the list if they have one, and saves changes to it.
+ */
 export function CustomerWaitlistForm({
   defaultCity,
   cities,
+  account,
 }: {
   defaultCity?: string;
   cities: readonly CityOption[];
+  account?: WaitlistAccount | null;
 }) {
+  const entry = account?.entry ?? null;
+  const onList = entry?.city ? cities.find((c) => c.value === entry.city)?.label : undefined;
   const [state, action, pending] = useActionState(joinCustomerWaitlist, initialFormState);
   const done = useRef<HTMLDivElement>(null);
   const e = state.errors ?? {};
@@ -27,7 +36,7 @@ export function CustomerWaitlistForm({
   useEffect(() => {
     if (state.status === "success") {
       done.current?.focus();
-      trackEvent("Customer waitlist signup");
+      if (state.message !== "updated") trackEvent("Customer waitlist signup");
     }
   }, [state]);
 
@@ -39,7 +48,7 @@ export function CustomerWaitlistForm({
         role="status"
         className="rounded-2xl bg-surface p-6 text-center shadow-sm"
       >
-        <p className="text-2xl font-bold">You&apos;re on the list!</p>
+        <p className="text-2xl font-bold">{state.message === "updated" ? "Saved." : "You're on the list!"}</p>
         <p className="mt-2 text-muted">
           We&apos;ll bring kitchens to the cities with the most interest first. Thanks for helping us get
           started.
@@ -54,28 +63,45 @@ export function CustomerWaitlistForm({
       <FormMessage state={state} />
       <Honeypot />
 
-      <div className="grid gap-5 sm:grid-cols-2">
-        <Field id="c-email" label="Email" error={e.email}>
-          {(d) => (
-            <Input
-              id="c-email"
-              name="email"
-              type="email"
-              autoComplete="email"
-              required
-              defaultValue={value(state, "email")}
-              aria-invalid={!!e.email}
-              aria-describedby={d}
-            />
+      {account && (
+        <p className="rounded-xl bg-brand-soft p-4">
+          {onList ? (
+            <>
+              You&apos;re on the waitlist for <strong>{onList}</strong>. Change your details below if you
+              like.
+            </>
+          ) : (
+            <>
+              Signed in as <strong>{account.email}</strong>. Pick your city and you&apos;re on the list.
+            </>
           )}
-        </Field>
+        </p>
+      )}
+
+      <div className="grid gap-5 sm:grid-cols-2">
+        {!account && (
+          <Field id="c-email" label="Email" error={e.email}>
+            {(d) => (
+              <Input
+                id="c-email"
+                name="email"
+                type="email"
+                autoComplete="email"
+                required
+                defaultValue={value(state, "email")}
+                aria-invalid={!!e.email}
+                aria-describedby={d}
+              />
+            )}
+          </Field>
+        )}
         <Field id="c-city" label="City" error={e.city}>
           {(d) => (
             <Select
               id="c-city"
               name="city"
               required
-              defaultValue={value(state, "city") ?? defaultCity ?? ""}
+              defaultValue={value(state, "city") ?? entry?.city ?? defaultCity ?? ""}
               aria-invalid={!!e.city}
               aria-describedby={d}
             >
@@ -90,7 +116,7 @@ export function CustomerWaitlistForm({
           <Select
             id="c-campus"
             name="campus"
-            defaultValue={value(state, "campus") ?? ""}
+            defaultValue={value(state, "campus") ?? entry?.campus ?? ""}
             aria-invalid={!!e.campus}
             aria-describedby={d}
           >
@@ -110,19 +136,23 @@ export function CustomerWaitlistForm({
         type="checkbox"
         optional
         options={PICKABLE_DIETS}
-        selected={values(state, "diets")}
+        selected={state.values ? values(state, "diets") : (entry?.diets ?? [])}
         error={e.diets}
       />
 
-      <label className="flex gap-3 rounded-xl border border-line bg-surface p-4">
-        <input
-          type="checkbox"
-          name="consentEmail"
-          className="mt-1 size-5 shrink-0 accent-[#0e6b4f]"
-          defaultChecked={value(state, "consentEmail") === "on"}
-        />
-        <span>{CUSTOMER_CONSENT_TEXT}</span>
-      </label>
+      {entry?.consentEmail ? (
+        <p className="text-muted">We&apos;ll email you when we launch in your city.</p>
+      ) : (
+        <label className="flex gap-3 rounded-xl border border-line bg-surface p-4">
+          <input
+            type="checkbox"
+            name="consentEmail"
+            className="mt-1 size-5 shrink-0 accent-[#0e6b4f]"
+            defaultChecked={value(state, "consentEmail") === "on"}
+          />
+          <span>{CUSTOMER_CONSENT_TEXT}</span>
+        </label>
+      )}
 
       <PrivacyNotice>
         We use your city to decide where to launch first and, if you tick the box, to email you. We keep your
@@ -130,7 +160,7 @@ export function CustomerWaitlistForm({
       </PrivacyNotice>
 
       <Button type="submit" disabled={pending} className="w-full sm:w-auto">
-        {pending ? "Joining…" : "Join the waitlist"}
+        {pending ? "Saving…" : onList ? "Save changes" : "Join the waitlist"}
       </Button>
     </form>
   );

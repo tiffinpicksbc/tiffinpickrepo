@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { CustomerWaitlistForm } from "@/components/forms/customer-waitlist-form";
+import { WaitlistSignup } from "@/components/forms/waitlist-signup";
 import { JsonLd } from "@/components/json-ld";
 import { CAMPUSES } from "@/lib/constants/campuses";
 import { BUILT_IN_CITIES, cityAreas, cityFromSlug, citySlug, REGIONS } from "@/lib/constants/cities";
@@ -151,7 +151,7 @@ export default async function CityPage({ params }: { params: Params }) {
             Join the {name} waitlist
           </h2>
           <p className="mt-1 mb-6 text-muted">Takes 20 seconds. We&apos;ll email you when we launch here.</p>
-          <CustomerWaitlistForm defaultCity={city.value} cities={cities} />
+          <WaitlistSignup defaultCity={city.value} cities={cities} />
         </section>
       </div>
 

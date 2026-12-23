@@ -172,7 +172,7 @@ describe("service role (server)", () => {
     await db.query("set local role service_role");
   });
 
-  it("can add sign-ups to both waitlists, and nothing more", async () => {
+  it("can add sign-ups to both waitlists, change a place's city, campus, diets and consent, and nothing more", async () => {
     expect(
       await errorCode(
         db,
@@ -186,9 +186,19 @@ describe("service role (server)", () => {
          values ('x', 'svc@test.invalid', '+16045550100', 'delta', 'no')`,
       ),
     ).toBeNull();
-    expect(await errorCode(db, "update public.waitlist_students set diets = '{veg}'")).toBe(
-      INSUFFICIENT_PRIVILEGE,
-    );
+    // A signed-in customer's own place (the server matches the account's email).
+    expect(
+      await errorCode(
+        db,
+        "update public.waitlist_students set diets = '{veg}' where email = 'svc@test.invalid'",
+      ),
+    ).toBeNull();
+    expect(
+      await errorCode(
+        db,
+        "update public.waitlist_students set email = 'x@test.invalid' where email = 'svc@test.invalid'",
+      ),
+    ).toBe(INSUFFICIENT_PRIVILEGE);
     expect(await errorCode(db, "delete from public.waitlist_vendors")).toBe(INSUFFICIENT_PRIVILEGE);
     expect(await errorCode(db, "select * from public.profiles")).toBe(INSUFFICIENT_PRIVILEGE);
     expect(await errorCode(db, "select * from public.audit_log")).toBe(INSUFFICIENT_PRIVILEGE);
