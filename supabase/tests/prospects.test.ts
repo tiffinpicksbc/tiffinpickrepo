@@ -150,3 +150,92 @@ describe("public counts", () => {
     ]);
   });
 });
+
+describe("Find more", () => {
+  it("adds new businesses for a city, skips ones already listed by website or name, and logs the search", async () => {
+    const found = [
+      {
+        name: "SAMPLE New",
+        website: "https://new.invalid/",
+        serves: ["delta", "toronto"],
+        phone: "+1 604-555-0100",
+      },
+      { name: "SAMPLE Same Site", website: "https://www.sample.invalid/menu" },
+      { name: "SAMPLE Tiffin", website: "https://other.invalid/" },
+      { name: "x", website: "https://short.invalid/" },
+    ];
+    const [{ added }] = await as(adminId, "select public.add_found_prospects('surrey', 40, $1) as added", [
+      JSON.stringify(found),
+    ]);
+    expect(added).toBe(1);
+    const row = (
+      await db.query(
+        "select serves, found_by, base_city from public.kitchen_prospects where name = 'SAMPLE New'",
+      )
+    ).rows[0];
+    expect(row).toEqual({ serves: ["delta", "surrey"], found_by: "search", base_city: "surrey" });
+    const search = (await db.query("select results, added, searched_by from public.prospect_searches")).rows;
+    expect(search).toEqual([{ results: 40, added: 1, searched_by: adminId }]);
+  });
+
+  it("is for admins only", async () => {
+    await actAs(db, { userId: customerId });
+    expect(await errorCode(db, "select public.add_found_prospects('surrey', 0, '[]')")).toBe(
+      INSUFFICIENT_PRIVILEGE,
+    );
+    expect(await errorCode(db, "select * from public.prospect_searches")).toBeNull();
+    await reset();
+  });
+});
+
+describe("emails", () => {
+  it("are recorded with the business moved to contacted, and audited", async () => {
+    expect((await as(adminId, "select public.prospect_emailable($1) as ok", [id]))[0].ok).toBe(true);
+    await as(
+      adminId,
+      "select public.record_prospect_email($1, 'hi@sample.invalid', 'Hello', 'Body', 're_1')",
+      [id],
+    );
+    const row = (
+      await db.query(
+        "select status, last_emailed_at is not null as emailed from public.kitchen_prospects where id = $1",
+        [id],
+      )
+    ).rows[0];
+    expect(row).toEqual({ status: "contacted", emailed: true });
+    expect((await as(adminId, "select to_email from public.prospect_emails"))[0].to_email).toBe(
+      "hi@sample.invalid",
+    );
+    expect(await as(customerId, "select to_email from public.prospect_emails")).toEqual([]);
+  });
+
+  it("stop for good once the business uses its opt-out link, which anyone with it can do", async () => {
+    const token = (
+      await db.query("select unsubscribe_token from public.kitchen_prospects where id = $1", [id])
+    ).rows[0].unsubscribe_token;
+    const [{ name }] = await as("anon", "select public.prospect_unsubscribe($1) as name", [token]);
+    expect(name).toBe("SAMPLE Tiffin");
+    expect((await as(adminId, "select public.prospect_emailable($1) as ok", [id]))[0].ok).toBe(false);
+    const [{ none }] = await as("anon", "select public.prospect_unsubscribe(gen_random_uuid()) as none");
+    expect(none).toBeNull();
+    const audit = await db.query("select 1 from public.audit_log where action = 'prospect_unsubscribed'");
+    expect(audit.rowCount).toBe(1);
+  });
+
+  it("need the business mailing address, which only admins set", async () => {
+    await as(adminId, "select public.set_business_mailing_address(' PO Box 1, Surrey BC V3W 0A1 ')");
+    expect((await db.query("select business_mailing_address from public.platform_settings")).rows[0]).toEqual(
+      {
+        business_mailing_address: "PO Box 1, Surrey BC V3W 0A1",
+      },
+    );
+    await actAs(db, { userId: customerId });
+    expect(await errorCode(db, "select public.set_business_mailing_address('PO Box 2, Delta BC')")).toBe(
+      INSUFFICIENT_PRIVILEGE,
+    );
+    expect(
+      await errorCode(db, "select public.record_prospect_email($1, 'a@b.c', 's', 'b', null)", [id]),
+    ).toBe(INSUFFICIENT_PRIVILEGE);
+    await reset();
+  });
+});

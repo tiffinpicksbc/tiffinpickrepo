@@ -15,6 +15,7 @@ test.beforeEach(async () => {
   );
 });
 test.afterAll(async () => {
+  await sql("update public.platform_settings set business_mailing_address = null");
   await sql("delete from public.kitchen_prospects where name = $1", [name]);
 });
 
@@ -26,7 +27,9 @@ test("an admin filters prospects by city, records outreach, and checks for updat
   await page.getByRole("navigation", { name: "Filter by city" }).getByRole("link", { name: /^Hope/ }).click();
   await expect(page).toHaveURL(/city=hope/);
   const card = page.getByRole("listitem").filter({ has: page.getByRole("heading", { level: 2, name }) });
-  await expect(page.getByRole("heading", { level: 2 })).toHaveCount(1);
+  await expect(
+    page.getByRole("listitem").filter({ has: page.getByRole("heading", { level: 2 }) }),
+  ).toHaveCount(1);
   await expect(card).toContainText("Instagram @sample_prospect");
 
   await card.getByLabel("Status").selectOption({ label: "Contacted" });
@@ -54,6 +57,57 @@ test("city pages show only how many services we found, never their names", async
   await expect(page.getByText(/found 1 tiffin service that delivers? to Hope/)).toBeVisible();
   await expect(page.getByText(name)).toHaveCount(0);
   await expectAccessible(page);
+});
+
+test("Find more says when searching isn't set up", async ({ page }) => {
+  await signInWithLink(page, { admin: true, next: "/admin/prospects" });
+  await page.getByRole("button", { name: "Find more" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Searching isn't set up yet" })).toBeVisible();
+});
+
+test("an admin drafts an invitation: editable, with the fixed footer, and needs the mailing address", async ({
+  page,
+}) => {
+  await sql("update public.platform_settings set business_mailing_address = null");
+  await sql("update public.kitchen_prospects set email = 'hello@sample.invalid' where name = $1", [name]);
+  await signInWithLink(page, { admin: true, next: "/admin/prospects?city=hope" });
+  await page.getByRole("link", { name: `Email ${name}` }).click();
+  await expect(page.getByRole("heading", { level: 1, name: `Email ${name}` })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "Add the business mailing address" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Send from hello@tiffinpicks.ca" })).toBeDisabled();
+  await expect(page.getByLabel("To")).toHaveValue("hello@sample.invalid");
+  await expect(page.getByLabel("Message")).toHaveValue(new RegExp(`^Hi ${name} team,`));
+  await expectAccessible(page);
+
+  await page.goto("/admin/prospects");
+  await page.getByLabel("Business mailing address").fill("PO Box 1, Surrey BC V3W 0A1");
+  await page.getByRole("button", { name: "Save address" }).click();
+  await expect(page.getByText("Saved.")).toBeVisible();
+
+  await page.goto("/admin/prospects?city=hope");
+  await page.getByRole("link", { name: `Email ${name}` }).click();
+  await expect(page.getByText("Tiffin Picks, PO Box 1, Surrey BC V3W 0A1")).toBeVisible();
+  await page.getByLabel("Subject").fill("Hello from Tiffin Picks");
+  await page.getByRole("button", { name: "Send from hello@tiffinpicks.ca" }).click();
+  // Local runs have no Resend key, so nothing is sent or recorded.
+  await expect(page.getByRole("alert").filter({ hasText: "Email isn't set up yet" })).toBeVisible();
+  await expect(page.getByLabel("Subject")).toHaveValue("Hello from Tiffin Picks");
+  expect(await sql("select 1 from public.prospect_emails")).toEqual([]);
+});
+
+test("the opt-out link stops emails only when its button is pressed", async ({ page }) => {
+  const [{ unsubscribe_token: token }] = await sql(
+    "select unsubscribe_token from public.kitchen_prospects where name = $1",
+    [name],
+  );
+  await page.goto(`/stop-emails?t=${token}`);
+  const status = async () =>
+    (await sql("select status from public.kitchen_prospects where name = $1", [name]))[0].status;
+  expect(await status()).toBe("not_contacted");
+  await expectAccessible(page);
+  await page.getByRole("button", { name: "Stop emails" }).click();
+  await expect(page.getByRole("status")).toContainText("We won't email your business again");
+  expect(await status()).toBe("do_not_contact");
 });
 
 test("signed-out visitors and customers can't open the list", async ({ page }) => {

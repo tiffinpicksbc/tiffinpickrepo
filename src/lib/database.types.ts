@@ -163,14 +163,14 @@ isOneToOne: false
                   ]
                 },"kitchen_prospects": {
                   Row: {
-                    "areas_note": string | null,"base_city": string | null,"checked_on": string,"created_at": string,"cuisine": string | null,"email": string | null,"id": string,"instagram": string | null,"kind": string,"latest_check": Json | null,"latest_check_at": string | null,"name": string,"notes": string | null,"phone": string | null,"price_note": string | null,"serves": (string)[],"source_url": string,"status": string,"updated_at": string,"website": string | null
+                    "areas_note": string | null,"base_city": string | null,"checked_on": string,"created_at": string,"cuisine": string | null,"email": string | null,"found_by": string,"id": string,"instagram": string | null,"kind": string,"last_emailed_at": string | null,"latest_check": Json | null,"latest_check_at": string | null,"name": string,"notes": string | null,"phone": string | null,"price_note": string | null,"serves": (string)[],"source_url": string,"status": string,"unsubscribe_token": string,"updated_at": string,"website": string | null,"website_host": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "areas_note"?: string | null,"base_city"?: string | null,"checked_on": string,"created_at"?: string,"cuisine"?: string | null,"email"?: string | null,"id"?: string,"instagram"?: string | null,"kind": string,"latest_check"?: Json | null,"latest_check_at"?: string | null,"name": string,"notes"?: string | null,"phone"?: string | null,"price_note"?: string | null,"serves"?: (string)[],"source_url": string,"status"?: string,"updated_at"?: string,"website"?: string | null
+                    "areas_note"?: string | null,"base_city"?: string | null,"checked_on": string,"created_at"?: string,"cuisine"?: string | null,"email"?: string | null,"found_by"?: string,"id"?: string,"instagram"?: string | null,"kind": string,"last_emailed_at"?: string | null,"latest_check"?: Json | null,"latest_check_at"?: string | null,"name": string,"notes"?: string | null,"phone"?: string | null,"price_note"?: string | null,"serves"?: (string)[],"source_url": string,"status"?: string,"unsubscribe_token"?: string,"updated_at"?: string,"website"?: string | null,"website_host"?: never
                   }
                   Update: {
-                    "areas_note"?: string | null,"base_city"?: string | null,"checked_on"?: string,"created_at"?: string,"cuisine"?: string | null,"email"?: string | null,"id"?: string,"instagram"?: string | null,"kind"?: string,"latest_check"?: Json | null,"latest_check_at"?: string | null,"name"?: string,"notes"?: string | null,"phone"?: string | null,"price_note"?: string | null,"serves"?: (string)[],"source_url"?: string,"status"?: string,"updated_at"?: string,"website"?: string | null
+                    "areas_note"?: string | null,"base_city"?: string | null,"checked_on"?: string,"created_at"?: string,"cuisine"?: string | null,"email"?: string | null,"found_by"?: string,"id"?: string,"instagram"?: string | null,"kind"?: string,"last_emailed_at"?: string | null,"latest_check"?: Json | null,"latest_check_at"?: string | null,"name"?: string,"notes"?: string | null,"phone"?: string | null,"price_note"?: string | null,"serves"?: (string)[],"source_url"?: string,"status"?: string,"unsubscribe_token"?: string,"updated_at"?: string,"website"?: string | null,"website_host"?: never
                   }
                   Relationships: [
                     {
@@ -353,14 +353,14 @@ isOneToOne: false
                   ]
                 },"platform_settings": {
                   Row: {
-                    "catering_min_days_ahead": number,"change_cutoff_hours": number,"checkout_hold_minutes": number,"default_catering_cancel_hours": number,"default_commission_bps": number,"default_first_payout_delay_days": number,"default_new_kitchen_daily_order_limit": number | null,"default_new_kitchen_days": number,"default_payout_frequency": Database["public"]['Enums']["payout_frequency"],"default_payout_weekday": number,"default_reserve_bps": number,"id": boolean,"leaving_notice_days": number,"updated_at": string,"updated_by": string | null
+                    "business_mailing_address": string | null,"catering_min_days_ahead": number,"change_cutoff_hours": number,"checkout_hold_minutes": number,"default_catering_cancel_hours": number,"default_commission_bps": number,"default_first_payout_delay_days": number,"default_new_kitchen_daily_order_limit": number | null,"default_new_kitchen_days": number,"default_payout_frequency": Database["public"]['Enums']["payout_frequency"],"default_payout_weekday": number,"default_reserve_bps": number,"id": boolean,"leaving_notice_days": number,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "catering_min_days_ahead"?: number,"change_cutoff_hours"?: number,"checkout_hold_minutes"?: number,"default_catering_cancel_hours"?: number,"default_commission_bps"?: number,"default_first_payout_delay_days"?: number,"default_new_kitchen_daily_order_limit"?: number | null,"default_new_kitchen_days"?: number,"default_payout_frequency"?: Database["public"]['Enums']["payout_frequency"],"default_payout_weekday"?: number,"default_reserve_bps"?: number,"id"?: boolean,"leaving_notice_days"?: number,"updated_at"?: string,"updated_by"?: string | null
+                    "business_mailing_address"?: string | null,"catering_min_days_ahead"?: number,"change_cutoff_hours"?: number,"checkout_hold_minutes"?: number,"default_catering_cancel_hours"?: number,"default_commission_bps"?: number,"default_first_payout_delay_days"?: number,"default_new_kitchen_daily_order_limit"?: number | null,"default_new_kitchen_days"?: number,"default_payout_frequency"?: Database["public"]['Enums']["payout_frequency"],"default_payout_weekday"?: number,"default_reserve_bps"?: number,"id"?: boolean,"leaving_notice_days"?: number,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "catering_min_days_ahead"?: number,"change_cutoff_hours"?: number,"checkout_hold_minutes"?: number,"default_catering_cancel_hours"?: number,"default_commission_bps"?: number,"default_first_payout_delay_days"?: number,"default_new_kitchen_daily_order_limit"?: number | null,"default_new_kitchen_days"?: number,"default_payout_frequency"?: Database["public"]['Enums']["payout_frequency"],"default_payout_weekday"?: number,"default_reserve_bps"?: number,"id"?: boolean,"leaving_notice_days"?: number,"updated_at"?: string,"updated_by"?: string | null
+                    "business_mailing_address"?: string | null,"catering_min_days_ahead"?: number,"change_cutoff_hours"?: number,"checkout_hold_minutes"?: number,"default_catering_cancel_hours"?: number,"default_commission_bps"?: number,"default_first_payout_delay_days"?: number,"default_new_kitchen_daily_order_limit"?: number | null,"default_new_kitchen_days"?: number,"default_payout_frequency"?: Database["public"]['Enums']["payout_frequency"],"default_payout_weekday"?: number,"default_reserve_bps"?: number,"id"?: boolean,"leaving_notice_days"?: number,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     
@@ -378,6 +378,46 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"prospect_emails": {
+                  Row: {
+                    "body": string,"id": string,"prospect_id": string,"resend_id": string | null,"sent_at": string,"sent_by": string | null,"subject": string,"to_email": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": string,"id"?: string,"prospect_id": string,"resend_id"?: string | null,"sent_at"?: string,"sent_by"?: string | null,"subject": string,"to_email": string
+                  }
+                  Update: {
+                    "body"?: string,"id"?: string,"prospect_id"?: string,"resend_id"?: string | null,"sent_at"?: string,"sent_by"?: string | null,"subject"?: string,"to_email"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "prospect_emails_prospect_id_fkey"
+      columns: ["prospect_id"]
+isOneToOne: false
+      referencedRelation: "kitchen_prospects"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"prospect_searches": {
+                  Row: {
+                    "added": number,"city": string,"id": number,"results": number,"searched_at": string,"searched_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "added": number,"city": string,"id"?: never,"results": number,"searched_at"?: string,"searched_by"?: string | null
+                  }
+                  Update: {
+                    "added"?: number,"city"?: string,"id"?: never,"results"?: number,"searched_at"?: string,"searched_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "prospect_searches_city_fkey"
+      columns: ["city"]
+isOneToOne: false
+      referencedRelation: "service_cities"
+      referencedColumns: ["city"]
+    }
                   ]
                 },"rate_limits": {
                   Row: {
@@ -690,6 +730,9 @@ isOneToOne: false
 "accept_vendor_agreement":
 { Args: { "p_version": string }; Returns: undefined
                            },
+"add_found_prospects":
+{ Args: { "p_city": string,"p_found": Json,"p_results": number }; Returns: number
+                           },
 "add_service_city":
 { Args: { "p_health_authority": string,"p_label": string,"p_region": string }; Returns: string
                            },
@@ -953,6 +996,12 @@ isOneToOne: false
               "city": string,"services": number
             }[]
                            },
+"prospect_emailable":
+{ Args: { "p_id": string }; Returns: boolean
+                           },
+"prospect_unsubscribe":
+{ Args: { "p_token": string }; Returns: string
+                           },
 "queue_permit_reminders":
 { Args: Record<PropertyKey, never>; Returns: {
               "business_name": string,"days_before": number,"owner_email": string,"permit_expires_on": string,"reminder_id": number,"vendor_id": string
@@ -978,6 +1027,9 @@ isOneToOne: false
                            },
 "record_prospect_check":
 { Args: { "p_found": Json,"p_id": string }; Returns: undefined
+                           },
+"record_prospect_email":
+{ Args: { "p_body": string,"p_id": string,"p_resend_id": string,"p_subject": string,"p_to": string }; Returns: undefined
                            },
 "record_refund":
 { Args: { "p_amount": number,"p_fee_amount": number,"p_fee_refund": string,"p_payment_intent": string,"p_refund": string,"p_refunded_total": number }; Returns: boolean
@@ -1014,6 +1066,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "built_in": boolean,"city": string,"health_authority": string,"label": string,"orders_open": boolean,"region": string
             }[]
+                           },
+"set_business_mailing_address":
+{ Args: { "p_address": string }; Returns: undefined
                            },
 "set_city_orders_open":
 { Args: { "p_city": string,"p_open": boolean }; Returns: boolean

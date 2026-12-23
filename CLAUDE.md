@@ -368,7 +368,26 @@ pnpm exec supabase migration new <name>
   (`apply_prospect_check()`, audited, adds cities, never removes). Prospects have not joined and nobody checked
   their permits, so they are **never shown by name** (rules of the model). The public sees only a count on city pages
   ("We've found N tiffin services that deliver to X", founder: "show just the count"), from `prospect_city_counts()`,
-  leaving out declined, do-not-contact and joined. Email only openly published business addresses (CASL).
+  leaving out declined, do-not-contact, joined and not-a-fit. Email only openly published business addresses (CASL).
+  Part 2 (founder, 2026-12-23, `20270203000000_prospect_finder_and_emails`; 11 more in `20270203000100`):
+  **Find more** (`server/prospects/find-more.ts`, pure parts in `lib/prospects/discover.ts`) does what we did by hand:
+  Brave Search API (`BRAVE_SEARCH_API_KEY`; without it the button says so) for the 3 cities searched longest ago
+  (`prospect_searches`), skips directories, social media and free-host SEO pages, opens at most 18 new business
+  websites per press and adds those that mention tiffin and BC (`add_found_prospects()`, admin, audited, de-duplicated
+  by `website_host` and name, `found_by` = search). Status "Not a tiffin service" (`not_a_fit`) keeps a wrong find
+  from coming back. **Email** (`/admin/prospects/<id>/email`): an editable invitation (`lib/prospects/email.ts`) sent
+  from hello@ through `sendEmail` with a fixed footer the admin can't remove: who we are, the business mailing address
+  (`platform_settings.business_mailing_address`, set on the Prospects page, `set_business_mailing_address()`; sending
+  is blocked without it) and an opt-out link `/stop-emails?t=<unsubscribe_token>` (opening it changes nothing, the
+  button calls `prospect_unsubscribe()`, anon, sets do_not_contact) plus a `List-Unsubscribe` header. Never emailed:
+  do-not-contact, declined, not-a-fit (`prospect_emailable()`). Each email is stored as sent (`prospect_emails`,
+  `record_prospect_email()`, audited; not-contacted becomes contacted).
+  **Secrets:** neither `RESEND_API_KEY` nor `BRAVE_SEARCH_API_KEY` was set on the Worker on 2026-12-23 (so no site
+  email was going out). A declared secret that isn't set fails the deploy, so the founder sets them in Cloudflare
+  first, then both get declared in `cloudflare.config.ts` straight away (an undeclared one is dropped by the next
+  deploy).
+  Supabase's API refuses `update` without `where` (error 21000) though direct test connections allow it: always add
+  one, even on the one-row `platform_settings` (`where id`).
 - Reliability: CI's "Secret scan" job runs a pinned, checksum-verified gitleaks over every commit and fails on a
   leaked key (add a `.gitleaks.toml` allowlist entry, with a comment saying why, only for sample values that are
   not secrets). Dependabot (`.github/dependabot.yml`) opens npm updates weekly and GitHub Actions updates monthly,
@@ -436,6 +455,7 @@ eta_to)` (Vancouver times; defaults to the delivery window), `mark_delivered(pho
   tab bar (`components/landing/bottom-tabs.tsx`: Home, Kitchens, Catering, My orders; current tab `aria-current`),
   the header keeps only the logo and Join, the compare tray sits above the tab bar, `viewportFit: "cover"` with
   safe-area padding, no tap highlight, and buttons press down slightly (`.press`). Desktop keeps the header links.
+- The footer reads "© 2026 Tiffin Picks", "© 2026–<year>" from 2027 on (Vancouver time).
 - Small, typed components. No dead code, no unused dependencies.
 - Server-only code lives in `src/server/` and imports `server-only`. The Supabase **service-role key is
   never imported into client code** and never prefixed `NEXT_PUBLIC_`.

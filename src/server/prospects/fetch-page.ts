@@ -11,12 +11,18 @@ export async function checkWebsite(website: string | null): Promise<ProspectFoun
   const url = readableWebsite(website);
   if (!url)
     return { error: "No website we can read (social media and delivery apps need checking by hand)." };
+  const page = await fetchPage(url);
+  return typeof page === "string" ? extractProspect(page) : page;
+}
+
+/** One web page's HTML, or a plain reason it couldn't be read. Only for URLs readableWebsite() accepted. */
+export async function fetchPage(url: URL, timeoutMs = 10_000): Promise<string | { error: string }> {
   let response: Response;
   try {
     response = await fetch(url, {
       headers: { "user-agent": "TiffinPicksBot/1.0 (+https://tiffinpicks.ca)", accept: "text/html" },
       redirect: "follow",
-      signal: AbortSignal.timeout(10_000),
+      signal: AbortSignal.timeout(timeoutMs),
     });
   } catch {
     return { error: "Their website didn't answer." };
@@ -25,8 +31,7 @@ export async function checkWebsite(website: string | null): Promise<ProspectFoun
   if (!(response.headers.get("content-type") ?? "").includes("text/html")) {
     return { error: "Their website didn't send a web page." };
   }
-  const html = await readCapped(response);
-  return extractProspect(html);
+  return readCapped(response);
 }
 
 async function readCapped(response: Response): Promise<string> {

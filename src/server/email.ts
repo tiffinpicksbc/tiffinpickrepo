@@ -20,6 +20,8 @@ export type Email = {
    * Use something like `order-confirmation/<order id>`.
    */
   idempotencyKey: string;
+  /** Extra headers, such as List-Unsubscribe on outreach emails. */
+  headers?: Record<string, string>;
 };
 
 export type EmailResult = { sent: true; id: string } | { sent: false; reason: "not_configured" | "failed" };
@@ -46,6 +48,7 @@ export async function sendEmail(email: Email): Promise<EmailResult> {
         subject: email.subject,
         text: email.text,
         html: textToHtml(email.text),
+        ...(email.headers ? { headers: email.headers } : {}),
       }),
       signal: AbortSignal.timeout(10_000),
     });

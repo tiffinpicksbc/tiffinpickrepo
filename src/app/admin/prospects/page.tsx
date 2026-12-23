@@ -1,9 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Button } from "@/components/ui/button";
+import { FindMoreProspects } from "@/components/admin/find-more-prospects";
+import { MailingAddressForm } from "@/components/admin/mailing-address-form";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { Select, Textarea } from "@/components/ui/field";
-import { PROSPECT_STATUS_LABEL, PROSPECT_STATUSES, type ProspectStatus } from "@/lib/prospects/status";
+import {
+  NO_EMAIL,
+  PROSPECT_STATUS_LABEL,
+  PROSPECT_STATUSES,
+  type ProspectStatus,
+} from "@/lib/prospects/status";
 import { requireAdmin } from "@/server/admin/auth";
 import { applyProspectCheck, checkProspect, setProspectStatus } from "@/server/actions/admin-prospects";
 import { serviceCities } from "@/server/cities";
@@ -34,14 +41,21 @@ async function Prospects({ searchParams }: { searchParams: SearchParams }) {
   const { supabase } = await requireAdmin();
   const params = await searchParams;
   const city = typeof params.city === "string" ? params.city : "";
-  const [{ data }, cities] = await Promise.all([
+  const [{ data }, cities, { data: settings }, { data: lastSearch }] = await Promise.all([
     supabase
       .from("kitchen_prospects")
       .select(
-        "id, name, kind, base_city, serves, areas_note, website, instagram, phone, email, cuisine, price_note, source_url, checked_on, status, notes, latest_check, latest_check_at",
+        "id, name, kind, base_city, serves, areas_note, website, instagram, phone, email, cuisine, price_note, source_url, checked_on, status, notes, latest_check, latest_check_at, found_by, last_emailed_at",
       )
       .order("name"),
     serviceCities(),
+    supabase.from("platform_settings").select("business_mailing_address").maybeSingle(),
+    supabase
+      .from("prospect_searches")
+      .select("searched_at")
+      .order("searched_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
   ]);
   const label = new Map(cities.map((c) => [c.value, c.short]));
   const all = data ?? [];
@@ -68,6 +82,32 @@ async function Prospects({ searchParams }: { searchParams: SearchParams }) {
           {all.length} found. {byStatus.map(([s, n]) => `${PROSPECT_STATUS_LABEL[s]}: ${n}`).join(". ")}.
         </p>
       </div>
+
+      <section
+        aria-labelledby="find-heading"
+        className="grid gap-6 rounded-2xl border border-line bg-surface p-5 sm:p-6 lg:grid-cols-2"
+      >
+        <div>
+          <h2 id="find-heading" className="text-xl font-bold">
+            Find more
+          </h2>
+          <p className="mt-1 mb-4 text-sm text-muted">
+            Searches the web for tiffin services in the three cities searched longest ago, opens each new
+            business website and adds the ones that offer tiffin in BC (directories and social media are
+            skipped). Press again for the next cities.
+            {lastSearch ? ` Last search: ${day(lastSearch.searched_at)}.` : ""}
+          </p>
+          <FindMoreProspects />
+        </div>
+        <div id="emails">
+          <h2 className="text-xl font-bold">Emails</h2>
+          <p className="mt-1 mb-4 text-sm text-muted">
+            Invitations go from hello@tiffinpicks.ca with a template you can edit, and end with this address
+            and a link to stop emails.
+          </p>
+          <MailingAddressForm address={settings?.business_mailing_address ?? null} />
+        </div>
+      </section>
 
       <nav aria-label="Filter by city" className="flex flex-wrap gap-2 text-sm">
         <Link
@@ -155,7 +195,16 @@ async function Prospects({ searchParams }: { searchParams: SearchParams }) {
                     {new URL(p.source_url).hostname.replace(/^www\./, "")}
                   </a>
                   , checked {day(p.checked_on)}
+                  {p.found_by === "search"
+                    ? " (added by Find more: check it really is a tiffin service)"
+                    : ""}
                 </dd>
+                {p.last_emailed_at && (
+                  <>
+                    <dt className="text-muted">Emailed</dt>
+                    <dd>{day(p.last_emailed_at)}</dd>
+                  </>
+                )}
               </dl>
 
               {found && (
@@ -222,6 +271,11 @@ async function Prospects({ searchParams }: { searchParams: SearchParams }) {
                     Check for updates<span className="sr-only"> on {p.name}</span>
                   </Button>
                 </form>
+                {!NO_EMAIL.includes(p.status as ProspectStatus) && (
+                  <ButtonLink href={`/admin/prospects/${p.id}/email`} variant="secondary">
+                    Email<span className="sr-only"> {p.name}</span>
+                  </ButtonLink>
+                )}
               </div>
             </li>
           );
