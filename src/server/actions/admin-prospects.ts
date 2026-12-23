@@ -6,7 +6,10 @@ import { PROSPECT_STATUSES } from "@/lib/prospects/status";
 import { formDataToObject } from "@/lib/validation/waitlist";
 import { logError } from "@/lib/log";
 import { adminOrNull } from "@/server/admin/auth";
-import { checkWebsite } from "@/server/prospects/fetch-page";
+import { checkWebsite, fetchPage } from "@/server/prospects/fetch-page";
+import { businessName, instagramHandle } from "@/lib/prospects/discover";
+import { extractProspect, readableWebsite } from "@/lib/prospects/extract";
+import { isServiceCity } from "@/server/cities";
 import { findMoreProspects as findMore } from "@/server/prospects/find-more";
 import { outreachFooter, withFooter } from "@/lib/prospects/email";
 import { site } from "@/lib/site";
@@ -79,8 +82,10 @@ export async function findMoreProspects(): Promise<FormState> {
       status: "error",
       message:
         result.reason === "not_configured"
-          ? "Searching isn't set up yet: add the BRAVE_SEARCH_API_KEY secret in Cloudflare."
-          : "The search didn't answer. Please try again in a minute.",
+          ? "Searching isn't set up yet: add the BRAVE_SEARCH_API_KEY secret in Cloudflare, or use Add from a link."
+          : result.reason === "monthly_limit"
+            ? "That's this month's free searches used up. Use Add from a link until next month."
+            : "The search didn't answer. Please try again in a minute.",
     };
   }
   const { cities, results, checked, added } = result;
@@ -198,4 +203,71 @@ export async function sendProspectEmail(_prev: FormState, form: FormData): Promi
   if (error) logError("record_prospect_email failed", { code: error.code });
   revalidatePath("/admin/prospects", "layout");
   return { status: "success", message: `Sent to ${to}.` };
+}
+
+const linkSchema = z.object({
+  link: z.string().trim().url().max(500),
+  city: z.string().trim().min(2).max(60),
+  name: z.string().trim().max(120).optional().default(""),
+  kind: z.enum(["tiffin_service", "restaurant"]).default("tiffin_service"),
+});
+
+/**
+ * "Add from a link": the admin pastes a business's website, Instagram or Facebook link; the server reads the website
+ * (if it is one we may read) for its name, phone, email and cities, and adds it (add_prospect(), audited).
+ */
+export async function addProspectFromLink(_prev: FormState, form: FormData): Promise<FormState> {
+  const raw = formDataToObject(form) as Record<string, string>;
+  const parsed = linkSchema.safeParse(raw);
+  if (!parsed.success) {
+    const errors: Record<string, string> = {};
+    for (const issue of parsed.error.issues) {
+      const field = String(issue.path[0]);
+      errors[field] ??= field === "link" ? "Paste the full link, starting with https://" : "Choose the city.";
+    }
+    return { status: "error", errors, values: raw };
+  }
+  const { link, city, kind } = parsed.data;
+  const admin = await adminOrNull();
+  if (!admin)
+    return { status: "error", message: "Your session has ended. Please sign in again.", values: raw };
+  if (!(await isServiceCity(city)))
+    return { status: "error", errors: { city: "Choose the city." }, values: raw };
+
+  const instagram = instagramHandle(link);
+  const url = readableWebsite(link);
+  let found: { name?: string; phone?: string; email?: string; serves: string[] } = { serves: [] };
+  if (url) {
+    const page = await fetchPage(url);
+    if (typeof page === "string") {
+      const read = extractProspect(page);
+      found = { name: businessName(page, url), phone: read.phone, email: read.email, serves: read.serves };
+    }
+  }
+  const name = parsed.data.name || found.name || instagram;
+  if (!name) {
+    return {
+      status: "error",
+      errors: { name: "We can't read that page: type the business name." },
+      values: raw,
+    };
+  }
+  const { data: id, error } = await admin.supabase.rpc("add_prospect", {
+    p_name: name,
+    p_kind: kind,
+    p_city: city,
+    p_serves: found.serves,
+    p_website: url ? `${url.protocol}//${url.host}/` : undefined,
+    p_instagram: instagram ?? undefined,
+    p_phone: found.phone,
+    p_email: found.email,
+    p_source_url: link,
+  });
+  if (error) {
+    logError("add_prospect failed", { code: error.code });
+    return { status: "error", message: "Could not add it. Please try again.", values: raw };
+  }
+  revalidatePath("/admin/prospects");
+  if (!id) return { status: "error", message: `${name} is already on the list.`, values: raw };
+  return { status: "success", message: `Added ${name}. Check its details below.` };
 }

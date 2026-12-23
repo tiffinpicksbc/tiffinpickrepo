@@ -113,3 +113,33 @@ export function nextCities(
     .sort((a, b) => (lastSearched.get(a) ?? "").localeCompare(lastSearched.get(b) ?? ""))
     .slice(0, count);
 }
+
+/** Searches to open in the admin's own browser, free: the same queries Find more uses, on Google. */
+export function browserSearchLinks(city: string): { query: string; href: string }[] {
+  return searchQueries(city).map((query) => ({
+    query,
+    href: `https://www.google.com/search?q=${encodeURIComponent(query)}`,
+  }));
+}
+
+/** "https://www.instagram.com/desi.tiffin/?hl=en" → "desi.tiffin"; null for anything else. */
+export function instagramHandle(link: string): string | null {
+  try {
+    const u = new URL(link);
+    if (!/(^|\.)instagram\.com$/.test(u.hostname)) return null;
+    const handle = u.pathname.split("/").filter(Boolean)[0];
+    return handle &&
+      /^[A-Za-z0-9._]{1,30}$/.test(handle) &&
+      !["p", "reel", "reels", "explore"].includes(handle)
+      ? handle
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Searches Find more may run in a month: well inside the Brave Search API's free monthly credit (about 1,000
+ * searches), so it never costs money. Each city searched uses two.
+ */
+export const MONTHLY_SEARCH_LIMIT = 400;

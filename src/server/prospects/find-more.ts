@@ -4,7 +4,9 @@ import type { Database } from "@/lib/database.types";
 import { logError } from "@/lib/log";
 import {
   candidateUrls,
+  CITIES_PER_RUN,
   type FoundProspect,
+  MONTHLY_SEARCH_LIMIT,
   nextCities,
   PAGES_PER_RUN,
   prospectFromPage,
@@ -23,7 +25,7 @@ import { fetchPage } from "@/server/prospects/fetch-page";
 
 export type FindMoreResult =
   | { ok: true; cities: string[]; results: number; checked: number; added: number }
-  | { ok: false; reason: "not_configured" | "search_failed" };
+  | { ok: false; reason: "not_configured" | "search_failed" | "monthly_limit" };
 
 const ENDPOINT = "https://api.search.brave.com/res/v1/web/search";
 
@@ -63,6 +65,10 @@ export async function findMoreProspects(supabase: SupabaseClient<Database>): Pro
     supabase.from("prospect_searches").select("city, searched_at").order("searched_at", { ascending: false }),
     supabase.from("kitchen_prospects").select("website_host"),
   ]);
+  // Two searches per city searched; stop for the month before the free credit could run out.
+  const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString();
+  const thisMonth = (searches ?? []).filter((s) => s.searched_at >= monthStart).length * 2;
+  if (thisMonth + CITIES_PER_RUN * 2 > MONTHLY_SEARCH_LIMIT) return { ok: false, reason: "monthly_limit" };
   const last = new Map<string, string>();
   for (const s of searches ?? []) if (!last.has(s.city)) last.set(s.city, s.searched_at);
   const knownHosts = new Set((known ?? []).flatMap((k) => (k.website_host ? [k.website_host] : [])));
