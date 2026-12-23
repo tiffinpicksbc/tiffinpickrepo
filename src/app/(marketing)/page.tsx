@@ -6,7 +6,7 @@ import { CityOptions } from "@/components/forms/form-parts";
 import { CustomerWaitlistForm } from "@/components/forms/customer-waitlist-form";
 import { JsonLd } from "@/components/json-ld";
 import { Faq, FAQ, faqJsonLd } from "@/components/landing/faq";
-import { OrderJourney } from "@/components/landing/order-journey";
+import { ScrollTiffin } from "@/components/landing/scroll-tiffin";
 import { HeroDelivery } from "@/components/landing/hero-delivery";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Select } from "@/components/ui/field";
@@ -108,9 +108,20 @@ export default async function HomePage() {
         </div>
 
         <figure className="order-first mx-auto w-full max-w-md lg:order-none lg:max-w-none">
-          <HeroDelivery />
+          {/* A general picture of a thali, made for us; never shown as any kitchen's own food (founder, 2026-12-23). */}
+          {/* eslint-disable-next-line @next/next/no-img-element -- vinext serves local images as plain <img> */}
+          <img
+            src="/images/thali-800.webp"
+            srcSet="/images/thali-480.webp 480w, /images/thali-800.webp 800w, /images/thali-1152.webp 1152w"
+            sizes="(min-width: 1024px) 34rem, 18rem"
+            width={1152}
+            height={768}
+            alt="A home-style Indian thali: dal, paneer, sabzi, rice, rotis, raita and pickle in small steel bowls."
+            fetchPriority="high"
+            className="h-auto w-full rounded-3xl object-cover shadow-sm"
+          />
           <figcaption className="mt-2 text-sm text-muted">
-            You order, a home kitchen near you cooks it, and the kitchen brings it to your door.
+            A typical home-style thali (illustration). Each kitchen shows its own food on its page.
           </figcaption>
         </figure>
       </section>
@@ -215,7 +226,7 @@ export default async function HomePage() {
         <h2 id="how-heading" className="font-display text-4xl leading-tight">
           How it works
         </h2>
-        <OrderJourney />
+        <ScrollTiffin />
         <p className="mt-10 max-w-3xl text-lg">
           {reasons.map((r) => (
             <span key={r.title}>
@@ -224,6 +235,19 @@ export default async function HomePage() {
             </span>
           ))}
         </p>
+      </section>
+
+      <section aria-labelledby="door-heading" className="mx-auto mt-20 max-w-5xl px-4">
+        <h2 id="door-heading" className="font-display text-4xl leading-tight">
+          From their kitchen to your door
+        </h2>
+        <figure className="mt-6">
+          <HeroDelivery />
+          <figcaption className="mt-2 text-muted">
+            You order, a home kitchen near you cooks it, and the kitchen brings it to your door in its own
+            car. We don&apos;t cook or deliver: we help you find the kitchen.
+          </figcaption>
+        </figure>
       </section>
 
       <section id="join" aria-labelledby="join-heading" className="mx-auto mt-20 max-w-6xl scroll-mt-20 px-4">

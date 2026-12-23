@@ -402,12 +402,17 @@ eta_to)` (Vancouver times; defaults to the delivery window), `mark_delivered(pho
 - Mobile-first: design and test at 360px wide first. WCAG 2.1 AA basics on every page.
 - Look and feel (design pass, 2026-12-22): white pages, one brand green (`brand`), turmeric only in the logo and
   notices, tiffin steel (`steel`, `steel-dark`) for rules and outlines. Type: Mukta for text (`font-sans`) and Rozha One
-  for big headings (`font-display`), both from Indian type foundries. The landing hero's one illustration is
-  `HeroDelivery` (`components/landing/hero-delivery.tsx`, founder 2026-12-22): someone orders on a phone, a home
-  kitchen cooks, the kitchen's own unnamed car brings a steel tiffin to the door; CSS only (`.hd-*` in globals.css),
-  last frame shown still for reduced motion. Never put our name on the car: kitchens deliver, we don't. "How it works" is `OrderJourney` (`components/landing/order-journey.tsx`): a
-  small tiffin travels order → kitchen accepts → scheduled → door in CSS only (no animation library, no JavaScript),
-  and stops for reduced motion. Keep its wording true to the real order flow. Avoid the template tells: cream backgrounds,
+  for big headings (`font-display`), both from Indian type foundries. The landing hero shows a general thali photo (founder, 2026-12-23: `public/images/thali-*.webp`, made with Stable
+  Diffusion XL, open licence that allows commercial use; captioned as an illustration and never shown as any kitchen's own food; phones get the 800px file so
+  the page stays within the LCP budget). `HeroDelivery` (`components/landing/hero-delivery.tsx`, founder 2026-12-22) now
+  has its own large section, "From their kitchen to your door": someone orders on a phone, a home kitchen cooks, the
+  kitchen's own unnamed side-view sedan brings a steel tiffin to the door; CSS only (`.hd-*` in globals.css), last
+  frame shown still for reduced motion. Never put our name or a car brand on the car: kitchens deliver, we don't.
+  "How it works" is `ScrollTiffin` (`components/landing/scroll-tiffin.tsx`, `.st-*`): a steel tiffin stays in view
+  while the four steps scroll past; CSS scroll-driven animations open it, lift the tiers apart with labels (sabzi,
+  dal, rice), float rotis out with the steam, then pack it shut (anticipation, eased arcs, settle). No JavaScript;
+  without scroll-driven animations or with reduced motion it shows open and still. Step text only slides, never
+  fades (contrast). The phone version is this; a richer 3D version for desktop is planned. Keep its wording true to the real order flow. Avoid the template tells: cream backgrounds,
   numbered circles (except the founder's `Stepper`, `components/ui/stepper.tsx`, for anything with steps: ticked
   circles done, filled current, grey upcoming, joined by lines, labels under), decorative pills, all-caps labels, eyebrow labels above headings, "A · B · C" strings in customer
   pages (write a phrase instead), big-number stat tiles, and icons in tinted squares.
