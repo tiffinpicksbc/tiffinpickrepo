@@ -132,7 +132,7 @@ pnpm exec supabase migration new <name>
   The portal calls it "bank details" (founder: no technical words); if the form can't load, only our own
   message and Try again show, never Stripe's error boxes. Before the form opens the owner picks "Just me" or "A registered company"
   (`identity.entity_type` individual / company on account creation, default individual, so home kitchens don't get
-  Stripe's company questions) and sees a list of what to have ready; above the form, a tip on "Incomplete" parts. `payouts_enabled` = `stripe_transfers` active; `stripe_details_due` sends the owner back through onboarding.
+  Stripe's company questions) and sees a list of what to have ready; above the form, a tip on "Incomplete" parts. The form asks only `currently_due` fields (founder: no ID photo up front unless Stripe needs it now). `payouts_enabled` = `stripe_transfers` active; `stripe_details_due` sends the owner back through onboarding.
   Webhooks: `/api/stripe/webhook` (snapshot events, platform and connected accounts) and
   `/api/stripe/thin-webhook` (thin v2 events); both verify against any configured secret, fail closed without
   one, store each event once in `stripe_events` and return 500 so Stripe retries a failed handler.

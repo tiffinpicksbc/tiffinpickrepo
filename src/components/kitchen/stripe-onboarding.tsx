@@ -32,11 +32,13 @@ const NEEDS: Record<RunsAs, string[]> = {
     "Your date of birth",
     "Your home address and phone number",
     "Your bank's transit, institution and account numbers (on a void cheque or in your banking app)",
+    "Sometimes: a photo of your ID (driver's licence or passport) and a selfie, if Stripe can't confirm it's you",
   ],
   company: [
     "Your company's legal name and business number",
     "Your own first and last name as on your ID, date of birth, home address and job title",
     "The company bank account's transit, institution and account numbers",
+    "Sometimes: a photo of your ID and a selfie, if Stripe can't confirm it's you",
   ],
 };
 
@@ -157,7 +159,9 @@ function EmbeddedOnboarding({
     const notifications = instance.create("notification-banner");
     const onboarding = instance.create("account-onboarding");
     onboarding.setPrivacyPolicyUrl(`${window.location.origin}/privacy`);
-    onboarding.setCollectionOptions({ fields: "eventually_due", futureRequirements: "include" });
+    // Ask only what Stripe needs now (founder, 2026-12-23: the ID photo and selfie up front put kitchens off). If Stripe
+    // needs more later, the notification banner and stripe_details_due bring the owner back.
+    onboarding.setCollectionOptions({ fields: "currently_due", futureRequirements: "omit" });
     onboarding.setOnExit(async () => {
       await fetch("/kitchen/payouts/sync", { method: "POST" }).catch(() => undefined);
       router.refresh();
