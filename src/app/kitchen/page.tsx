@@ -628,7 +628,7 @@ function GetPaid({ kitchen, code }: { kitchen: Kitchen; code?: string }) {
         <>
           <p className="text-muted">
             {kitchen.stripe_details_due && kitchen.stripe_account_id
-              ? "A few more details are needed before we can pay you. Carry on below."
+              ? "Almost done: some boxes are still empty. Open anything marked Incomplete below, fill it in and press Submit."
               : "Add the bank account we should pay you into. It takes about five minutes. Our payments partner, Stripe, asks a few questions to confirm it's you and keeps your bank details safe; we never see them."}
           </p>
           <StripeOnboarding

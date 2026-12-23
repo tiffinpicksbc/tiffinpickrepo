@@ -39,13 +39,25 @@ export const detailsDue = (account: KitchenAccount) =>
       (e.minimum_deadline?.status === "currently_due" || e.minimum_deadline?.status === "past_due"),
   );
 
-/** Request body that creates a kitchen's account, exactly as locked; prefilled with what we know. */
-export function newKitchenAccount(kitchen: { id: string; business_name: string }, email?: string) {
+/** How the owner runs the kitchen, asked in plain words before the bank details form opens. */
+export const KITCHEN_RUNS_AS = ["individual", "company"] as const;
+export type KitchenRunsAs = (typeof KITCHEN_RUNS_AS)[number];
+
+/**
+ * Request body that creates a kitchen's account, exactly as locked; prefilled with what we know. Saying up front
+ * whether it is one person or a registered company spares the owner Stripe's company questions (job title,
+ * "representative") when, as for most home kitchens, it is just them.
+ */
+export function newKitchenAccount(
+  kitchen: { id: string; business_name: string },
+  email?: string,
+  runsAs: KitchenRunsAs = "individual",
+) {
   return {
     contact_email: email,
     display_name: kitchen.business_name,
     dashboard: "express" as const,
-    identity: { country: "ca" },
+    identity: { country: "ca", entity_type: runsAs },
     configuration: {
       recipient: { capabilities: { stripe_balance: { stripe_transfers: { requested: true } } } },
     },

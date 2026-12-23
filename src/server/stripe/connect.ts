@@ -1,5 +1,11 @@
 import "server-only";
-import { canReceivePayouts, detailsDue, type KitchenAccount, newKitchenAccount } from "@/lib/stripe/account";
+import {
+  canReceivePayouts,
+  detailsDue,
+  type KitchenAccount,
+  type KitchenRunsAs,
+  newKitchenAccount,
+} from "@/lib/stripe/account";
 import { stripe } from "@/server/stripe/client";
 import { createServiceClient } from "@/server/supabase/service";
 
@@ -10,10 +16,10 @@ type Kitchen = { id: string; business_name: string; stripe_account_id: string | 
  * set to manual: our payout job pays each kitchen on its own schedule and applies its protections. The id is
  * stored on the kitchen with the service role; it never comes from the browser.
  */
-export async function ensureConnectedAccount(kitchen: Kitchen, email?: string) {
+export async function ensureConnectedAccount(kitchen: Kitchen, email?: string, runsAs?: KitchenRunsAs) {
   if (kitchen.stripe_account_id) return kitchen.stripe_account_id;
   const s = stripe();
-  const account = await s.v2.core.accounts.create(newKitchenAccount(kitchen, email), {
+  const account = await s.v2.core.accounts.create(newKitchenAccount(kitchen, email, runsAs), {
     idempotencyKey: `kitchen-account-${kitchen.id}`,
   });
   await s.balanceSettings.update(
