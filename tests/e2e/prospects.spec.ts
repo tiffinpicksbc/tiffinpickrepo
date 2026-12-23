@@ -110,6 +110,27 @@ test("the opt-out link stops emails only when its button is pressed", async ({ p
   expect(await status()).toBe("do_not_contact");
 });
 
+test("an admin adds a business from its Instagram link, free, with search links for the city", async ({
+  page,
+}) => {
+  const handle = "sample_linked_tiffin";
+  await sql("delete from public.kitchen_prospects where instagram = $1", [handle]);
+  await signInWithLink(page, { admin: true, next: "/admin/prospects" });
+  await page.getByLabel("City", { exact: true }).selectOption({ label: "Hope" });
+  await expect(page.getByRole("link", { name: "tiffin service Hope BC" })).toHaveAttribute(
+    "href",
+    "https://www.google.com/search?q=tiffin%20service%20Hope%20BC",
+  );
+  await page.getByLabel("Link to the business").fill(`https://www.instagram.com/${handle}/`);
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: `Added ${handle}` })).toBeVisible();
+  const [row] = await sql("select base_city, found_by from public.kitchen_prospects where instagram = $1", [
+    handle,
+  ]);
+  expect(row).toEqual({ base_city: "hope", found_by: "admin" });
+  await sql("delete from public.kitchen_prospects where instagram = $1", [handle]);
+});
+
 test("signed-out visitors and customers can't open the list", async ({ page }) => {
   await page.goto("/admin/prospects");
   await expect(page).toHaveURL(/\/admin\/login/);

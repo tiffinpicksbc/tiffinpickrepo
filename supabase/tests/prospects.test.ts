@@ -239,3 +239,30 @@ describe("emails", () => {
     await reset();
   });
 });
+
+describe("Add from a link", () => {
+  it("adds one prospect for admins, with its city added to where it delivers, and refuses duplicates", async () => {
+    const add = (name: string, website: string | null) =>
+      as(
+        adminId,
+        "select public.add_prospect($1, 'tiffin_service', 'hope', array['mission','toronto'], 'https://instagram.com/x', $2) as id",
+        [name, website],
+      );
+    const [{ id: added }] = await add("SAMPLE Linked", "https://linked.invalid/");
+    expect(added).toBeTruthy();
+    const row = (
+      await db.query("select serves, found_by from public.kitchen_prospects where id = $1", [added])
+    ).rows[0];
+    expect(row).toEqual({ serves: ["hope", "mission"], found_by: "admin" });
+    expect((await add("SAMPLE Linked", null))[0].id).toBeNull();
+    expect((await add("SAMPLE Other", "https://www.linked.invalid/x"))[0].id).toBeNull();
+    await actAs(db, { userId: customerId });
+    expect(
+      await errorCode(
+        db,
+        "select public.add_prospect('x y', 'tiffin_service', 'hope', '{}', 'https://a.invalid/')",
+      ),
+    ).toBe(INSUFFICIENT_PRIVILEGE);
+    await reset();
+  });
+});

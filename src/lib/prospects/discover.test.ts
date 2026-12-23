@@ -81,3 +81,14 @@ it("searches cities never searched first, then those searched longest ago", () =
   ]);
   expect(nextCities(["surrey", "delta", "hope", "mission"], last, 3)).toEqual(["hope", "mission", "delta"]);
 });
+
+it("gives free searches to open in the browser, and reads Instagram handles", async () => {
+  const { browserSearchLinks, instagramHandle } = await import("./discover");
+  expect(browserSearchLinks("Surrey")[0]).toEqual({
+    query: "tiffin service Surrey BC",
+    href: "https://www.google.com/search?q=tiffin%20service%20Surrey%20BC",
+  });
+  expect(instagramHandle("https://www.instagram.com/desi.tiffin/?hl=en")).toBe("desi.tiffin");
+  expect(instagramHandle("https://www.instagram.com/reel/abc/")).toBeNull();
+  expect(instagramHandle("https://desi.ca/")).toBeNull();
+});

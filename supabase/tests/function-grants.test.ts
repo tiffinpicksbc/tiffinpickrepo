@@ -54,6 +54,7 @@ it("signed-in users can call only these privileged functions, each of which chec
     "accept_order",
     "accept_vendor_agreement",
     "add_found_prospects",
+    "add_prospect",
     "add_service_city",
     "admin_cancel_kitchen_leaving",
     "admin_metrics",
