@@ -4,13 +4,13 @@ import { site } from "@/lib/site";
 
 const nav = [
   { href: "/demo", label: "Browse kitchens", mobile: false },
-  { href: "/demo/compare", label: "Compare", mobile: true },
+  { href: "/demo/compare", label: "Compare", mobile: false },
   { href: "/vendors", label: "For kitchens", mobile: false },
 ];
 
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-surface/95 backdrop-blur">
+    <header className="site-header sticky top-0 z-40 border-b border-line bg-surface/95 backdrop-blur">
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:absolute focus:m-2 focus:rounded focus:bg-surface focus:p-2"
