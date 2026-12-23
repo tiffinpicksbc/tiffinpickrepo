@@ -733,6 +733,9 @@ isOneToOne: false
 "add_found_prospects":
 { Args: { "p_city": string,"p_found": Json,"p_results": number }; Returns: number
                            },
+"add_prospect":
+{ Args: { "p_city": string,"p_email"?: string,"p_instagram"?: string,"p_kind": string,"p_name": string,"p_phone"?: string,"p_serves": (string)[],"p_source_url": string,"p_website"?: string }; Returns: string
+                           },
 "add_service_city":
 { Args: { "p_health_authority": string,"p_label": string,"p_region": string }; Returns: string
                            },

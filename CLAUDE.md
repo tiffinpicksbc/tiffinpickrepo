@@ -392,6 +392,12 @@ pnpm exec supabase migration new <name>
   email was going out). A declared secret that isn't set fails the deploy, so the founder sets them in Cloudflare
   first, then both get declared in `cloudflare.config.ts` straight away (an undeclared one is dropped by the next
   deploy).
+  **Free path** (founder, 2026-12-23: "I can't spend additional money", `20270204000000_add_prospect_by_link`): "Add
+  from a link" on the Prospects page. The admin picks a city, opens our search queries in their own browser (Google
+  links, `browserSearchLinks()`), and pastes a business's website, Instagram or Facebook link; the server reads the
+  website if it may (`readableWebsite()`) for name, phone, email and cities, takes the Instagram handle from the link,
+  and adds it (`add_prospect()`, admin, audited, found_by = admin; duplicates by name or website refused). Find more
+  stops at `MONTHLY_SEARCH_LIMIT` (400) searches a month, inside Brave's free monthly credit, so it never costs money.
   Supabase's API refuses `update` without `where` (error 21000) though direct test connections allow it: always add
   one, even on the one-row `platform_settings` (`where id`).
 - Reliability: CI's "Secret scan" job runs a pinned, checksum-verified gitleaks over every commit and fails on a

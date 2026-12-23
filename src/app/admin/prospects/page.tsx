@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { AddProspectLink } from "@/components/admin/add-prospect-link";
 import { FindMoreProspects } from "@/components/admin/find-more-prospects";
 import { MailingAddressForm } from "@/components/admin/mailing-address-form";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -84,6 +85,20 @@ async function Prospects({ searchParams }: { searchParams: SearchParams }) {
       </div>
 
       <section
+        aria-labelledby="link-heading"
+        className="rounded-2xl border border-line bg-surface p-5 sm:p-6"
+      >
+        <h2 id="link-heading" className="text-xl font-bold">
+          Add from a link
+        </h2>
+        <p className="mt-1 mb-4 max-w-2xl text-sm text-muted">
+          Free: search in your own browser, paste a tiffin business&apos;s link, and we fill in what its
+          website says (name, phone, email, cities).
+        </p>
+        <AddProspectLink cities={cities.map(({ value, short }) => ({ value, short }))} />
+      </section>
+
+      <section
         aria-labelledby="find-heading"
         className="grid gap-6 rounded-2xl border border-line bg-surface p-5 sm:p-6 lg:grid-cols-2"
       >
@@ -92,9 +107,10 @@ async function Prospects({ searchParams }: { searchParams: SearchParams }) {
             Find more
           </h2>
           <p className="mt-1 mb-4 text-sm text-muted">
-            Searches the web for tiffin services in the three cities searched longest ago, opens each new
-            business website and adds the ones that offer tiffin in BC (directories and social media are
-            skipped). Press again for the next cities.
+            Automatic, with a Brave Search API key (its free monthly credit covers this; we stop at 400
+            searches a month so it never costs anything). Searches the web for tiffin services in the three
+            cities searched longest ago, opens each new business website and adds the ones that offer tiffin
+            in BC (directories and social media are skipped). Press again for the next cities.
             {lastSearch ? ` Last search: ${day(lastSearch.searched_at)}.` : ""}
           </p>
           <FindMoreProspects />
