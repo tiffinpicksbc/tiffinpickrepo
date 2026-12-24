@@ -155,6 +155,18 @@ export async function kitchenReviews(slug: string): Promise<KitchenReview[]> {
   return data;
 }
 
+/** Tiffy's one-line summary of a listed kitchen's reviews, if the daily job made one. A failed lookup shows none. */
+export async function kitchenReviewSummary(
+  slug: string,
+): Promise<{ summary: string; review_count: number } | null> {
+  const { data, error } = await publicClient().rpc("kitchen_review_summary", { p_slug: slug });
+  if (error) {
+    logError("kitchen_review_summary failed", { code: error.code });
+    return null;
+  }
+  return data[0] ?? null;
+}
+
 /** Review counts and averages of listed kitchens, by slug. A failed lookup shows no ratings. */
 export async function kitchenRatings(): Promise<Map<string, { overall: number; reviews: number }>> {
   const { data, error } = await publicClient().rpc("kitchen_ratings");

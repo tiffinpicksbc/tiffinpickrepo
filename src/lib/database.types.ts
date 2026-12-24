@@ -249,6 +249,26 @@ isOneToOne: false
       referencedColumns: ["city"]
     }
                   ]
+                },"kitchen_review_summaries": {
+                  Row: {
+                    "latest_review_at": string,"made_at": string,"review_count": number,"summary": string,"vendor_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "latest_review_at": string,"made_at"?: string,"review_count": number,"summary": string,"vendor_id": string
+                  }
+                  Update: {
+                    "latest_review_at"?: string,"made_at"?: string,"review_count"?: number,"summary"?: string,"vendor_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "kitchen_review_summaries_vendor_id_fkey"
+      columns: ["vendor_id"]
+isOneToOne: true
+      referencedRelation: "vendors"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"kitchen_waitlist": {
                   Row: {
                     "created_at": string,"customer_id": string,"id": string,"left_at": string | null,"notified_at": string | null,"plan_id": string,"vendor_id": string
@@ -1071,6 +1091,11 @@ isOneToOne: false
 "kitchen_ratings":
 { Args: Record<PropertyKey, never>; Returns: {
               "on_time": number,"overall": number,"portion": number,"reviews": number,"slug": string,"taste": number
+            }[]
+                           },
+"kitchen_review_summary":
+{ Args: { "p_slug": string }; Returns: {
+              "review_count": number,"summary": string
             }[]
                            },
 "kitchen_reviews":
