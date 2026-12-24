@@ -62,3 +62,37 @@ export function samplePhotos(kitchen: Pick<DemoKitchen, "slug" | "cuisine" | "di
 
 /** Every sample picture's file, for the test that checks they all exist. */
 export const ALL_SAMPLE_PHOTOS = [...Object.values(VEG), ...Object.values(NON_VEG)];
+
+// Round top-down plates on a transparent background, for the new desktop home page's kitchen carousel (founder,
+// 2026-12-24: "see how clean it looks"). Made with Stable Diffusion XL like the other sample pictures; never anyone's
+// real food. Vegetarian-only kitchens never get meat or fish.
+const plate = (name: string, alt: string): SamplePhoto => ({ src: `/images/plates/${name}.webp`, alt });
+const VEG_PLATES = {
+  thali: plate("plate-thali", "A vegetarian thali: dal, paneer curry, sabzi, raita, rice and rotis."),
+  paneer: plate("plate-paneer", "Paneer butter masala with rotis and onion."),
+  dal: plate("plate-dal", "Dal tadka over rice with a cucumber and tomato salad."),
+  dosa: plate("plate-dosa", "A masala dosa with coconut chutney and sambar."),
+  punjabi: plate("plate-punjabi", "Rajma chawal with a buttered paratha and onion salad."),
+} as const;
+const MEAT_PLATES = {
+  biryani: plate("plate-biryani", "Chicken biryani with raita and half a boiled egg."),
+  fish: plate("plate-fish", "Bengali fish curry with rice and lime."),
+} as const;
+const PLATE_LEADS: Record<string, readonly SamplePhoto[]> = {
+  Punjabi: [VEG_PLATES.punjabi, VEG_PLATES.paneer, VEG_PLATES.thali],
+  Gujarati: [VEG_PLATES.thali, VEG_PLATES.dal],
+  "North Indian": [VEG_PLATES.paneer, VEG_PLATES.dal, VEG_PLATES.thali],
+  "South Indian": [VEG_PLATES.dosa],
+  Hyderabadi: [MEAT_PLATES.biryani, VEG_PLATES.dal],
+  Bengali: [MEAT_PLATES.fish, VEG_PLATES.thali],
+};
+
+/** One plate picture for a made-up kitchen, suited to its cuisine and diets, the same every time. */
+export function samplePlate(kitchen: Pick<DemoKitchen, "slug" | "cuisine" | "diets">): SamplePhoto {
+  const meat = kitchen.diets.includes("non_veg");
+  const options = (PLATE_LEADS[kitchen.cuisine] ?? [VEG_PLATES.thali]).filter(
+    (p) => meat || !Object.values(MEAT_PLATES).includes(p as (typeof MEAT_PLATES)[keyof typeof MEAT_PLATES]),
+  );
+  const list = options.length ? options : [VEG_PLATES.thali];
+  return list[hash(kitchen.slug) % list.length];
+}
