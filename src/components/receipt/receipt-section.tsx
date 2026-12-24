@@ -13,8 +13,9 @@ export function ReceiptSection({ receipt, sample = false }: { receipt: Receipt; 
     <>
       <ReceiptPrinter {...printed} className="mt-4 print:hidden" />
       <ReceiptDocument receipt={receipt} sample={sample} className="hidden print:block" />
-      <div className="mt-2">
+      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
         <PrintButton />
+        <span className="text-sm text-muted print:hidden">or drag the torn-off receipt onto it</span>
       </div>
     </>
   );
