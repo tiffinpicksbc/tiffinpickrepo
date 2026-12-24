@@ -132,6 +132,7 @@ it("signed-in users can call only these privileged functions, each of which chec
     "set_prospect_status",
     "set_referral_rules",
     "set_review_hidden",
+    "set_tiffy_settings",
     "sign_kitchen_contract",
     "skip_my_meal",
     "skip_payout",

@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { DayMenuForm, DishForm } from "@/components/kitchen/menu-forms";
+import { MenuPhotoReader } from "@/components/kitchen/menu-photo-reader";
+import { TIFFY } from "@/lib/tiffy/answer";
 import { KitchenSubpage, Panel } from "@/components/kitchen/subpage";
 import { Button } from "@/components/ui/button";
 import { allergenLabel } from "@/lib/constants/allergens";
@@ -75,6 +77,9 @@ async function Menu({ searchParams }: { searchParams: Promise<{ week?: string }>
       title="Menu"
       intro="Add your dishes once, with what is in them. Then pick what you serve each delivery day."
     >
+      <Panel id="tiffy-heading" title={`Add dishes from a photo with ${TIFFY}`}>
+        <MenuPhotoReader />
+      </Panel>
       <Panel id="dishes-heading" title={`Your dishes (${dishes.length})`}>
         <p className="text-sm text-muted">
           List every priority allergen in each dish under “Contains”, and under “May contain” any that could

@@ -32,6 +32,14 @@ async function ownKitchen() {
 
 export async function saveDish(_prev: FormState, form: FormData): Promise<FormState> {
   const raw = formDataToObject(form, ["diets", "contains", "mayContain"]);
+  // A dish Tiffy drafted from a menu photo is saved only once the owner says they checked it.
+  if (form.get("fromTiffy") === "1" && form.get("checked") !== "1") {
+    return {
+      status: "error",
+      errors: { checked: "Check the dish and its allergens, then tick this box." },
+      values: raw as FormState["values"],
+    };
+  }
   const parsed = dishSchema.safeParse(raw);
   if (!parsed.success)
     return { status: "error", errors: fieldErrors(parsed.error), values: raw as FormState["values"] };

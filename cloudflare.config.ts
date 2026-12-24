@@ -40,6 +40,11 @@ export default defineConfig({
       // founder on 2026-12-24.
       GOOGLE_CLIENT_ID: bindings.secret(),
       GOOGLE_CLIENT_SECRET: bindings.secret(),
+      // Workers AI for Tiffy, our AI helper (src/server/tiffy/ask.ts). Free up to 10,000 neurons a day; Tiffy
+      // counts its own use and stops below that (tiffy_start). It has no offline version and a local run would
+      // need a Cloudflare login, so only Workers Builds (WORKERS_CI=1, the real deploy) adds it; locally and in
+      // GitHub CI Tiffy says it isn't available.
+      ...(process.env.WORKERS_CI === "1" ? { AI: bindings.ai() } : {}),
     },
   }),
 });

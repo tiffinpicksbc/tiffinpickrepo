@@ -48,6 +48,26 @@ test("the new design on a computer: photo hero, kitchen carousel, every link wor
   await expectAccessible(page);
 });
 
+test("scrolling goes past the kitchen carousel both ways", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "The carousel is for computers");
+  test.slow();
+  // 2026-12-24: the carousel looped the scroll, so the wheel could never reach the sign-up box or the top again.
+  await page.goto("/");
+  await expect(page.locator("#orbit-heading")).toBeVisible();
+  await page.mouse.move(700, 450);
+  const joinTop = () => page.evaluate(() => document.getElementById("join")!.getBoundingClientRect().top);
+  for (let i = 0; i < 200 && (await joinTop()) > 400; i++) {
+    await page.mouse.wheel(0, 400);
+    await page.waitForTimeout(40);
+  }
+  await expect.poll(joinTop).toBeLessThan(900);
+  for (let i = 0; i < 200 && (await page.evaluate(() => scrollY)) > 0; i++) {
+    await page.mouse.wheel(0, -400);
+    await page.waitForTimeout(40);
+  }
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeLessThan(50);
+});
+
 test("phones keep their own layout with the new design on", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "mobile", "Phone check");
   await page.goto("/");

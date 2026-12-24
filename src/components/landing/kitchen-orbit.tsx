@@ -20,7 +20,7 @@ gsap.registerPlugin(ScrollTrigger);
  * back in (thin line from the right, heavy line from the left), the chef card
  * and its coloured rating badge cross-fade, and a pastel arc behind the scene
  * turns and takes the dish's colour. The page scroll drives it: the section
- * pins and each stretch of scroll brings the next dish, endlessly both ways.
+ * pins and each stretch of scroll brings the next dish, then the page carries on.
  * Arrows, thumbnails, the side pager, arrow keys and swipes jump too.
  */
 
@@ -59,8 +59,6 @@ export type DishOrbitCarouselProps = {
   height?: string;
   /** Optional photo behind the display, e.g. a kitchen wall. Washed by the theme background. */
   backdrop?: string;
-  /** Scroll on forever: past the last dish comes the first again, and up from the first, the last. */
-  loop?: boolean;
   /** Display face: Outfit (c) 2021 The Outfit Project Authors, SIL Open Font License 1.1, served from /fonts. Pass
    * null to use the host's font. */
   fontSrc?: string | null;
@@ -81,15 +79,8 @@ export function stepDirection(from: number, to: number, n: number): 1 | -1 {
   return fwd <= n - fwd ? 1 : -1;
 }
 
-/** Scroll stretches in the section: one per dish change, plus one back round to the first when looping. */
-export function scrollSteps(n: number, loop: boolean): number {
-  return Math.max(0, loop ? n : n - 1);
-}
-
-/** The scroll stretch for dish `i` nearest the current one (when looping, dish 0 is also the last stretch). */
-export function segmentFor(i: number, current: number, n: number, loop: boolean): number {
-  return loop && i === 0 && current > n / 2 ? n : i;
-}
+/** Scroll stretches in the section: one per dish change. */
+const scrollSteps = (n: number) => Math.max(0, n - 1);
 
 /** First thumbnail shown in the strip window, keeping the current one in view. */
 export function stripStart(index: number, n: number, visible: number): number {
@@ -272,7 +263,6 @@ export function DishOrbitCarousel({
   dishes,
   height = "100svh",
   backdrop,
-  loop = true,
   fontSrc = "/fonts/outfit-latin.woff2",
   onChange,
   className,
@@ -433,8 +423,10 @@ export function DishOrbitCarousel({
     onChangeRef.current?.(next);
   };
 
-  // The page scroll drives the dish: the stage pins, one stretch of scroll per dish, snapping between them.
-  const steps = scrollSteps(n, loop);
+  // The page scroll drives the dish: the stage pins, one stretch of scroll per dish, snapping between them. Scrolling
+  // never loops: past the last dish the page carries on down, above the first it carries on up (looping trapped the
+  // page between the hero and the sign-up box, 2026-12-24). Buttons, keys and swipes still go round.
+  const steps = scrollSteps(n);
   useEffect(() => {
     const track = trackRef.current;
     if (!track || steps < 1) return;
@@ -444,13 +436,6 @@ export function DishOrbitCarousel({
       end: "bottom bottom",
       snap: { snapTo: 1 / steps, duration: { min: 0.3, max: 0.8 }, delay: 0.08, ease: "power2.inOut" },
       onUpdate: (self) => {
-        // Looping: the last stretch shows the first dish, so jump back to the top unseen.
-        if (loop && self.progress >= 1 && self.direction > 0) {
-          segRef.current = 0;
-          self.scroll(self.start + 1);
-          select(0, 1);
-          return;
-        }
         const seg = Math.round(self.progress * steps);
         if (seg === segRef.current) return;
         const dir = seg > segRef.current ? 1 : -1;
@@ -458,28 +443,12 @@ export function DishOrbitCarousel({
         select(wrapIndex(seg, n), dir);
       },
     });
-    // At the very top no scroll is left to fire onUpdate, so scrolling up there wraps round to the last dish.
-    // Deferred a frame so the browser's own wheel scroll has landed first.
-    let raf = 0;
-    const onWheel = (e: WheelEvent) => {
-      const y = trigger.scroll();
-      if (!loop || e.deltaY >= 0 || y < trigger.start - 1 || y > trigger.start + 1) return;
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => {
-        segRef.current = n - 1;
-        trigger.scroll(trigger.start + ((trigger.end - trigger.start) * (n - 1)) / steps);
-        select(n - 1, -1);
-      });
-    };
-    window.addEventListener("wheel", onWheel, { passive: true });
     stRef.current = trigger;
     return () => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener("wheel", onWheel);
       trigger.kill();
       stRef.current = null;
     };
-  }, [steps, loop, n]);
+  }, [steps, n]);
 
   // Buttons, keys and swipes jump to a dish and move the scroll to its stretch, so the two stay in step.
   const go = (to: number, dir?: 1 | -1) => {
@@ -489,9 +458,8 @@ export function DishOrbitCarousel({
     const st = stRef.current;
     const y = st ? st.scroll() : 0;
     if (st && y >= st.start - 1 && y <= st.end + 1) {
-      const seg = segmentFor(next, segRef.current, n, loop);
-      segRef.current = seg;
-      st.scroll(st.start + ((st.end - st.start) * seg) / steps);
+      segRef.current = next;
+      st.scroll(st.start + ((st.end - st.start) * next) / steps);
     }
     select(next, dir ?? stepDirection(index, next, n));
   };

@@ -572,6 +572,23 @@ eta_to)` (Vancouver times; defaults to the delivery window), `mark_delivered(pho
   Storage) and audits it without personal data. `deleteMyAccount` then deletes the login (credits, referral code and
   waitlist places cascade; orders, problems, reviews and catering requests keep a null `customer_id`), emails a goodbye
   and signs out. Code that emails a customer must skip a null `customer_id`.
+- **Tiffy**, our AI helper (founder, 2026-12-24: "yes build what all you suggested", "Tiffy is good",
+  `20270218000000_tiffy`). Cloudflare Workers AI, one model (`TIFFY_MODEL` in `server/tiffy/ask.ts`,
+  mistral-small-3.1, reads photos, zero data retention). **It must never cost money** (founder: "I can't spend
+  additional money"): Workers AI is free for 10,000 neurons a UTC day, and every call goes through `askTiffy()`, which
+  books an estimate with `tiffy_start()` (refused when Tiffy is off or the day's total would pass
+  `platform_settings.tiffy_daily_neurons`, default 6,000, at most 9,500) and corrects it with `tiffy_finish()`.
+  Admins switch it off or change the limit and see use per feature at `/admin/tiffy` (`set_tiffy_settings()`,
+  audited). The `AI` binding is added in `cloudflare.config.ts` only on Workers Builds (`WORKERS_CI=1`): it has no
+  local simulation, so locally and in CI Tiffy says it "isn't available" and every page still works. **Never send
+  customers' details** (names, emails, phones, addresses) to it. What it does now, all on `/kitchen/menu` and the
+  portal: reads a photo of a kitchen's menu (`readMenuPhoto`, shrunk in the browser, not stored, 8 a kitchen a day) or
+  a description in any language (`describeDishes`, Punjabi, Hindi, Gujarati, Urdu, English; 20 a day) into draft
+  dishes in clear English (`lib/tiffy/menu.ts`). **Allergens are suggestions**: words in the dish itself add more
+  (`wordAllergens()`), only veg or non-veg is ever suggested, and each draft is added only after the owner ticks "I
+  checked this dish" (checked on the server). "Read this page in ਪੰਜਾਬੀ / हिन्दी / ગુજરાતી" (`TranslateBar`,
+  `translatePage`) translates kitchen pages, never ones with customers' details or the agreement (`translatable()`),
+  cached per text in `tiffy_translations` (server only), 30 new pages a day; the English page is what counts.
 - Customers (founder, 2026-12-23: "why can't I see customers?", `/admin/customers`): everyone who signed up (and the
   old waitlist), newest first (200 shown), filter by city, with email consent shown; read through RLS like the CSV export.
 - Admin flow: `requireAdmin()` decides what to render. Reads go through RLS (`is_admin()`). Exports are
