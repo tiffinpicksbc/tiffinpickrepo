@@ -36,7 +36,9 @@ Three surfaces, one backend: customer app (mobile-first PWA), vendor portal, adm
 - A problem with a meal is between the customer and the kitchen, under the kitchen's own policy (founder,
   2026-12-22). The kitchen answers each one: a refund (our commission share is refunded with it) or no refund with a
   note. Tiffin Picks doesn't decide or pay problem refunds. A kitchen gets no payout while a problem is unanswered.
-- Not in the MVP: unverified vendors, cash on delivery, loyalty, in-app chat, native apps.
+- Not in the MVP: unverified vendors, cash on delivery, in-app chat, native apps. Loyalty was on this list; the founder
+  approved Tiffin Picks credit on 2026-12-23 ("yes build all"): credits come off the food and out of our commission
+  only, so kitchens always earn the same, and are used only where our commission covers them.
 
 ## Stack
 
@@ -412,6 +414,19 @@ pnpm exec supabase migration new <name>
   Brave and keeps Facebook groups, Instagram accounts, subreddits and campus-site pages whose title names our
   customers (`communityFromResult()`), without opening them (`add_found_communities()`, `community_searches`). Both
   finders share `MONTHLY_SEARCH_LIMIT` (`searchesLeft()` in `server/search/brave.ts`), so searching stays free.
+- Tiffin Picks credit (founder, 2026-12-23, `20270208000000_customer_credits`): a waitlist welcome credit
+  (`launch_credit_cents`, for customers on the waitlist with no paid order yet, granted by `grant_launch_credit()`
+  from checkout, `my_credits()` and `my_credit_for_plan()`) and thank-you credits (`credit_amount_cents` for every
+  `credit_every_cents` of food delivered, trigger `deliveries_earn_credit`), each lasting `credit_days`, on plans of at
+  least `credit_min_order_cents`. Amounts in `platform_settings`, changed at `/admin/terms` (`set_credit_rules()`,
+  audited); public copy reads `credit_rules()` (`creditRules()`, never hard-code them). Trigger `orders_apply_credit`
+  (before insert, plan orders only) takes the soonest-expiring usable credit (`usable_credit()`: unexpired, not spent,
+  plan at least the minimum, **amount at most our commission**) and sets `orders.credit_id`/`credit_cents`, lowering
+  `total_cents` and `commission_cents` by the same amount (`total = subtotal + delivery + tax - credit`), so the kitchen
+  still gets total - commission and every refund, payout and reconciliation keeps working on what was paid. A credit
+  is spent by one order (`orders_credit_once`); an order never paid or declined gives it back. Stripe Checkout shows
+  the food line less the credit (`orderCreditCents()`), receipts add a "Tiffin Picks credit" line, the order page and
+  My orders ("Your credits") show it, and the waitlist form says what joining is worth.
 - Reliability: CI's "Secret scan" job runs a pinned, checksum-verified gitleaks over every commit and fails on a
   leaked key (add a `.gitleaks.toml` allowlist entry, with a comment saying why, only for sample values that are
   not secrets). Dependabot (`.github/dependabot.yml`) opens npm updates weekly and GitHub Actions updates monthly,
