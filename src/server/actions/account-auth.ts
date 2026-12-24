@@ -45,6 +45,28 @@ export async function sendCustomerMagicLink(_prev: FormState, form: FormData): P
   return { status: "success", values: { email: parsed.data.email } };
 }
 
+/**
+ * "Continue with Google" (founder: customers should be able to log in with Google). Sends the browser to Google
+ * through Supabase; Google sends it back to /auth/confirm with a code, which signs the customer in. A new customer then
+ * lands on the welcome page to pick their city, like the email sign-up.
+ */
+export async function startGoogleSignIn(form: FormData): Promise<void> {
+  const next = safeAccountNext(form.get("next"));
+  const supabase = await createSessionClient();
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: {
+      redirectTo: `${site.url}/auth/confirm?next=${encodeURIComponent(next)}`,
+      queryParams: { prompt: "select_account" },
+    },
+  });
+  if (error || !data.url) {
+    logError("google sign-in failed", { message: error?.message ?? "no url" });
+    redirect("/account/login?error=google");
+  }
+  redirect(data.url);
+}
+
 export async function signOutCustomer() {
   const supabase = await createSessionClient();
   await supabase.auth.signOut();
