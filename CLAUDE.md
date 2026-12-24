@@ -156,6 +156,12 @@ pnpm exec supabase migration new <name>
   soft-deleted. Admins read them (`/admin/kitchens/<id>`). Customers see it only through the browse functions
   below. Validation in `lib/validation/menu.ts`, mirrored by database checks
   (`is_allergen()`, `is_dish_diet()`).
+- Plan templates (founder, 2026-12-23, `20270206000000_plan_templates`): ready-made plans so kitchens have less to set
+  up. The founder adds, changes and hides them at `/admin/plan-templates` (`save_plan_template()`,
+  `set_plan_template_active()`, admin, audited; starting set of 8: single tiffin, 1-week trial, weekly 5 or 6, 2 weeks,
+  4 weeks 5 or 6, 4 weeks non-veg). Signed-in users read active ones (RLS). On `/kitchen/plans` a kitchen picks one
+  (`?template=<id>`) and it fills in "Add a plan"; the kitchen adds its price and may change anything, or picks "Make
+  your own". The saved plan is the kitchen's own row in `plans`, so changing a template never changes it.
 - Browse (milestone 3, `/kitchens`, `/kitchens/<slug>`, `/kitchens/compare`): customers see **listed** kitchens
   only: `vendor_is_listed()` = live (`vendor_is_live()`) plus at least one active plan, dish, delivery city and
   delivery day. They are read through `live_kitchens()` and `live_kitchen(slug)`, security-definer functions

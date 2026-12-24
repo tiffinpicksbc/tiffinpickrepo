@@ -331,6 +331,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"plan_templates": {
+                  Row: {
+                    "active": boolean,"created_at": string,"id": string,"kind": Database["public"]['Enums']["plan_kind"],"meals": number,"name": string,"note": string | null,"sort_order": number,"updated_at": string,"what_is_in_a_meal": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"created_at"?: string,"id"?: string,"kind": Database["public"]['Enums']["plan_kind"],"meals": number,"name": string,"note"?: string | null,"sort_order"?: number,"updated_at"?: string,"what_is_in_a_meal": string
+                  }
+                  Update: {
+                    "active"?: boolean,"created_at"?: string,"id"?: string,"kind"?: Database["public"]['Enums']["plan_kind"],"meals"?: number,"name"?: string,"note"?: string | null,"sort_order"?: number,"updated_at"?: string,"what_is_in_a_meal"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"plans": {
                   Row: {
                     "active": boolean,"created_at": string,"currency": string,"deleted_at": string | null,"id": string,"kind": Database["public"]['Enums']["plan_kind"],"meals": number,"name": string,"price_cents": number,"updated_at": string,"vendor_id": string,"what_is_in_a_meal": string
@@ -1057,6 +1071,9 @@ isOneToOne: false
 "review_my_order":
 { Args: { "p_comment": string,"p_on_time": number,"p_order": string,"p_portion": number,"p_taste": number }; Returns: string
                            },
+"save_plan_template":
+{ Args: { "p_id"?: string,"p_kind": Database["public"]['Enums']["plan_kind"],"p_meals": number,"p_name": string,"p_note"?: string,"p_sort_order"?: number,"p_what_is_in_a_meal": string }; Returns: string
+                           },
 "schedule_meals":
 { Args: { "p_from": string,"p_meals": number,"p_order"?: string,"p_vendor": string }; Returns: {
               "deliver_on": string,"window_end": string,"window_start": string
@@ -1078,6 +1095,9 @@ isOneToOne: false
                            },
 "set_kitchen_test":
 { Args: { "p_test": boolean,"p_vendor": string }; Returns: undefined
+                           },
+"set_plan_template_active":
+{ Args: { "p_active": boolean,"p_id": string }; Returns: undefined
                            },
 "set_prospect_status":
 { Args: { "p_id": string,"p_notes": string,"p_status": string }; Returns: undefined
