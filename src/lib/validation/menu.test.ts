@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   centsToField,
   dishSchema,
+  planTemplateSchema,
   dollarsToCents,
   formatCents,
   isoWeekday,
@@ -121,5 +122,21 @@ describe("weeks", () => {
     expect(weekOf("2027-01-17")[0]).toBe("2027-01-11");
     expect(isoWeekday("2027-01-11")).toBe(1);
     expect(isoWeekday("2027-01-17")).toBe(7);
+  });
+});
+
+describe("planTemplateSchema", () => {
+  const base = { id: "", kind: "monthly", name: "4 weeks", whatIsInAMeal: "Dal, rice", meals: "20" };
+  it("takes a plan without a price, with an optional note and order", () => {
+    expect(planTemplateSchema.parse(base)).toMatchObject({ id: null, meals: 20, note: "", sortOrder: 0 });
+    expect(planTemplateSchema.parse({ ...base, note: " 20 meals ", sortOrder: "15" })).toMatchObject({
+      note: "20 meals",
+      sortOrder: 15,
+    });
+  });
+  it("refuses bad meals, long notes and odd order numbers", () => {
+    expect(planTemplateSchema.safeParse({ ...base, meals: "70" }).success).toBe(false);
+    expect(planTemplateSchema.safeParse({ ...base, note: "x".repeat(81) }).success).toBe(false);
+    expect(planTemplateSchema.safeParse({ ...base, sortOrder: "-1" }).success).toBe(false);
   });
 });

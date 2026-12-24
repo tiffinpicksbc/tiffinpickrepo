@@ -91,6 +91,17 @@ export const planSchema = z.object({
   price: money(100, 500000, "Enter a price from $1 to $5000, like 120 or 89.99."),
 });
 
+/** A plan template (admin, /admin/plan-templates): a plan without a price, which each kitchen sets. */
+export const planTemplateSchema = planSchema.omit({ price: true }).extend({
+  note: z.string().trim().max(80, "Keep the note under 80 characters.").default(""),
+  sortOrder: z
+    .string()
+    .trim()
+    .regex(/^\d{0,3}$/, "Enter a number from 0 to 999.")
+    .default("")
+    .transform((v) => (v === "" ? 0 : Number(v))),
+});
+
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Pick a time.");
 const minutes = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
 
