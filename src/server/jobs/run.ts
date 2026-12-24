@@ -1,10 +1,17 @@
 import "server-only";
 import type { Json } from "@/lib/database.types";
 import { site } from "@/lib/site";
+import {
+  cleanSummary,
+  MIN_REVIEWS_TO_SUMMARIZE,
+  REVIEW_SUMMARY_PROMPT,
+  reviewsForSummary,
+} from "@/lib/tiffy/reviews";
 import { sendEmail } from "@/server/email";
 import { stripeReady } from "@/server/stripe/client";
 import { reconcileStripe } from "@/server/stripe/reconcile";
 import { createServiceClient } from "@/server/supabase/service";
+import { askTiffy } from "@/server/tiffy/ask";
 
 // Scheduled jobs, called by .github/workflows/jobs.yml through /api/jobs/<name>. Each job records its
 // run in job_runs (one per Vancouver day), so a retried call does nothing twice. Results hold counts only.
@@ -160,7 +167,77 @@ async function health(db: Db): Promise<JobResult> {
   return { status: 200, body: { job: "health", ok: true, counts } };
 }
 
+/** Kitchens summarized a day at most, so the job stays well inside Tiffy's free daily allowance. */
+const SUMMARIES_PER_DAY = 10;
+
+/**
+ * Tiffy's one-line review summary for each kitchen with at least 3 visible written reviews whose summary is missing
+ * or older than its newest review (hiding a review drops the summary, `reviews_drop_summary`). Stops when Tiffy
+ * can't help today; the rest wait for tomorrow.
+ */
+async function reviewSummaries(db: Db): Promise<JobResult> {
+  return onceToday(db, "review-summaries", async () => {
+    const [{ data: reviews, error }, { data: made, error: madeError }] = await Promise.all([
+      db
+        .from("reviews")
+        .select("vendor_id, comment, created_at")
+        .is("hidden_at", null)
+        .not("comment", "is", null)
+        .order("created_at", { ascending: false })
+        .limit(5000),
+      db.from("kitchen_review_summaries").select("vendor_id, review_count, latest_review_at"),
+    ]);
+    if (error || madeError) throw new Error(`reviews read failed: ${(error ?? madeError)!.code}`);
+    const byKitchen = new Map<string, { comments: string[]; latest: string }>();
+    for (const r of reviews) {
+      const k = byKitchen.get(r.vendor_id) ?? { comments: [], latest: r.created_at };
+      if (r.comment?.trim()) k.comments.push(r.comment);
+      byKitchen.set(r.vendor_id, k);
+    }
+    const done = new Map(made.map((m) => [m.vendor_id, m]));
+    const due = [...byKitchen].filter(([id, k]) => {
+      const m = done.get(id);
+      return (
+        k.comments.length >= MIN_REVIEWS_TO_SUMMARIZE &&
+        (!m || m.review_count !== k.comments.length || Date.parse(m.latest_review_at) < Date.parse(k.latest))
+      );
+    });
+    let summarized = 0;
+    let refused = 0;
+    let stopped = "";
+    for (const [vendorId, k] of due.slice(0, SUMMARIES_PER_DAY)) {
+      const answer = await askTiffy({
+        feature: "review_summary",
+        estimate: 40,
+        maxTokens: 120,
+        system: REVIEW_SUMMARY_PROMPT,
+        user: reviewsForSummary(k.comments),
+      });
+      if (!answer.ok) {
+        stopped = answer.reason;
+        break;
+      }
+      const summary = cleanSummary(answer.text);
+      if (!summary) {
+        refused++;
+        continue;
+      }
+      const { error: saveError } = await db.from("kitchen_review_summaries").upsert({
+        vendor_id: vendorId,
+        summary,
+        review_count: k.comments.length,
+        latest_review_at: k.latest,
+        made_at: new Date().toISOString(),
+      });
+      if (saveError) throw new Error(`summary save failed: ${saveError.code}`);
+      summarized++;
+    }
+    return { due: due.length, summarized, refused, stopped };
+  });
+}
+
 const JOBS: Record<string, (db: Db) => Promise<JobResult>> = {
+  "review-summaries": reviewSummaries,
   "permit-reminders": permitReminders,
   "renewal-reminders": renewalReminders,
   "payout-run": payoutRun,

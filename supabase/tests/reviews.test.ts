@@ -147,3 +147,54 @@ describe("reading and hiding", () => {
     expect(sample.every((r) => !("customer_name" in r))).toBe(true);
   });
 });
+
+describe("Tiffy's review summaries", () => {
+  const SUMMARY = `insert into public.kitchen_review_summaries (vendor_id, summary, review_count, latest_review_at)
+    values ($1, 'Customers like the dal and the portions.', 1, now())`;
+
+  it("are dropped as soon as a review is hidden or its words change", async () => {
+    await deliverOne();
+    const { id } = await as(customerId, () => one(REVIEW, [orderId]));
+    await db.query(SUMMARY, [kitchenId]);
+    await as(adminId, () => db.query("select public.set_review_hidden($1, true, 'Rude words')", [id]));
+    expect(
+      await rows("select 1 from public.kitchen_review_summaries where vendor_id = $1", [kitchenId]),
+    ).toEqual([]);
+
+    await db.query(SUMMARY, [kitchenId]);
+    await as(adminId, () => db.query("select public.set_review_hidden($1, false, '')", [id]));
+    expect(
+      await rows("select 1 from public.kitchen_review_summaries where vendor_id = $1", [kitchenId]),
+    ).toEqual([]);
+
+    await db.query(SUMMARY, [kitchenId]);
+    await as(customerId, () =>
+      db.query("select public.review_my_order($1, 5, 4, 3, 'Even better now')", [orderId]),
+    );
+    expect(
+      await rows("select 1 from public.kitchen_review_summaries where vendor_id = $1", [kitchenId]),
+    ).toEqual([]);
+  });
+
+  it("are read only through the public function, and only for listed kitchens", async () => {
+    await db.query(SUMMARY, [kitchenId]);
+    for (const who of [{ userId: ownerId }, { userId: adminId }, "anon" as const]) {
+      await actAs(db, who);
+      expect(await errorCode(db, "select * from public.kitchen_review_summaries")).toBe(
+        INSUFFICIENT_PRIVILEGE,
+      );
+      await db.query("reset role");
+    }
+    await actAs(db, "anon");
+    // This test kitchen is not listed, so its summary isn't public.
+    expect(await rows("select * from public.kitchen_review_summary('review-kitchen')")).toEqual([]);
+    await db.query("reset role");
+    expect(
+      await errorCode(
+        db,
+        "insert into public.kitchen_review_summaries (vendor_id, summary, review_count, latest_review_at) values ($1, 'x', 1, now())",
+        [kitchenId],
+      ),
+    ).toBe("23514");
+  });
+});

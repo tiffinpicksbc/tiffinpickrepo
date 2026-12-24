@@ -1,3 +1,4 @@
+import { TIFFY } from "@/lib/tiffy/answer";
 import { shortCityLabel } from "@/lib/constants/cities";
 import { ratingLabel } from "@/lib/validation/reviews";
 import type { KitchenReview } from "@/server/kitchens";
@@ -19,13 +20,29 @@ const SCORES = [
 ] as const;
 
 /** Ratings and reviews from customers who had a meal delivered. Shown without names. */
-export function KitchenReviews({ reviews }: { reviews: KitchenReview[] }) {
+export function KitchenReviews({
+  reviews,
+  summary,
+}: {
+  reviews: KitchenReview[];
+  /** Tiffy's one line from the written reviews (`review-summaries` job), if there is one. */
+  summary?: { summary: string; review_count: number } | null;
+}) {
   const withText = reviews.filter((r) => r.comment).slice(0, 10);
   return (
     <section aria-labelledby="reviews-heading">
       <h2 id="reviews-heading" className="text-xl font-bold">
         Reviews
       </h2>
+      {summary && (
+        <div className="mt-3 rounded-2xl bg-brand-soft px-4 py-3">
+          <p>{summary.summary}</p>
+          <p className="mt-1 text-sm text-muted">
+            Summary by {TIFFY}, our AI helper, from {summary.review_count} written reviews. It can make
+            mistakes; read the reviews below.
+          </p>
+        </div>
+      )}
       {reviews.length === 0 ? (
         <p className="mt-2 text-muted">No reviews yet. Only customers who had a meal delivered can review.</p>
       ) : (

@@ -15,7 +15,15 @@ on:
         description: Job to run
         type: choice
         options:
-          [health, permit-reminders, renewal-reminders, payout-run, stripe-reconcile, waitlist-openings]
+          [
+            health,
+            permit-reminders,
+            renewal-reminders,
+            payout-run,
+            stripe-reconcile,
+            waitlist-openings,
+            review-summaries,
+          ]
         default: health
 
 permissions: {}
@@ -34,7 +42,7 @@ jobs:
       JOBS_SECRET: ${{ secrets.JOBS_SECRET }}
       JOBS: >-
         ${{ github.event_name == 'workflow_dispatch' && inputs.job
-        || github.event.schedule == '17 14 * * *' && 'permit-reminders renewal-reminders waitlist-openings stripe-reconcile payout-run health'
+        || github.event.schedule == '17 14 * * *' && 'permit-reminders renewal-reminders waitlist-openings stripe-reconcile payout-run review-summaries health'
         || 'health' }}
     steps:
       - name: Call the job routes

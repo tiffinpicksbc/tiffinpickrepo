@@ -3,21 +3,71 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ProspectEmailForm } from "@/components/admin/prospect-email-form";
-import { invitationDraft, outreachFooter } from "@/lib/prospects/email";
+import { shortCityLabel } from "@/lib/constants/cities";
+import {
+  cleanOpening,
+  invitationDraft,
+  OPENING_PROMPT,
+  openingFacts,
+  outreachFooter,
+} from "@/lib/prospects/email";
 import { NO_EMAIL, PROSPECT_STATUS_LABEL, type ProspectStatus } from "@/lib/prospects/status";
 import { site } from "@/lib/site";
+import { TIFFY, TIFFY_REFUSAL_TEXT } from "@/lib/tiffy/answer";
 import { requireAdmin } from "@/server/admin/auth";
+import { allowRequest } from "@/server/rate-limit";
+import { askTiffy } from "@/server/tiffy/ask";
 
 export const metadata: Metadata = { title: "Email a prospect" };
 
 type Params = Promise<{ id: string }>;
+type SearchParams = Promise<{ tiffy?: string }>;
 
-export default function EmailProspectPage({ params }: { params: Params }) {
+export default function EmailProspectPage({
+  params,
+  searchParams,
+}: {
+  params: Params;
+  searchParams: SearchParams;
+}) {
   return (
     <Suspense fallback={<p>Loading…</p>}>
-      <EmailProspect params={params} />
+      <EmailProspect params={params} searchParams={searchParams} />
     </Suspense>
   );
+}
+
+/** Tiffy's opening paragraph from the business's public details, or why there isn't one. */
+async function tiffyOpening(p: {
+  name: string;
+  kind: string;
+  cuisine: string | null;
+  base_city: string | null;
+  serves: string[];
+}): Promise<{ opening?: string; note: string }> {
+  if (!(await allowRequest("tiffy-prospect", 40, 86_400))) {
+    return { note: `${TIFFY} has drafted enough openings today. This is the standard one.` };
+  }
+  const answer = await askTiffy({
+    feature: "admin_draft",
+    estimate: 30,
+    maxTokens: 200,
+    system: OPENING_PROMPT,
+    user: openingFacts({
+      name: p.name,
+      kind: p.kind,
+      cuisine: p.cuisine,
+      base: p.base_city && shortCityLabel(p.base_city),
+      serves: p.serves.map(shortCityLabel),
+    }),
+  });
+  if (!answer.ok) return { note: `${TIFFY_REFUSAL_TEXT[answer.reason]} This is the standard opening.` };
+  const opening = cleanOpening(answer.text);
+  return opening
+    ? { opening, note: `${TIFFY} wrote the first paragraph. Read it, and change anything that isn't right.` }
+    : {
+        note: `${TIFFY}'s draft didn't pass our checks, so this is the standard opening. Try again for another.`,
+      };
 }
 
 const sentOn = (iso: string) =>
@@ -30,14 +80,14 @@ const sentOn = (iso: string) =>
     timeZone: "America/Vancouver",
   });
 
-async function EmailProspect({ params }: { params: Params }) {
-  const { id } = await params;
+async function EmailProspect({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
+  const [{ id }, { tiffy }] = await Promise.all([params, searchParams]);
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const { supabase } = await requireAdmin();
   const [{ data: p }, { data: settings }, { data: sent }] = await Promise.all([
     supabase
       .from("kitchen_prospects")
-      .select("id, name, email, status, unsubscribe_token")
+      .select("id, name, email, status, unsubscribe_token, kind, cuisine, base_city, serves")
       .eq("id", id)
       .maybeSingle(),
     supabase.from("platform_settings").select("business_mailing_address").maybeSingle(),
@@ -50,7 +100,8 @@ async function EmailProspect({ params }: { params: Params }) {
   if (!p) notFound();
   const blocked = NO_EMAIL.includes(p.status as ProspectStatus);
   const address = settings?.business_mailing_address ?? null;
-  const draft = invitationDraft(p.name, site.url);
+  const personal = tiffy === "1" && !blocked ? await tiffyOpening(p) : null;
+  const draft = invitationDraft(p.name, site.url, personal?.opening);
   const footer = outreachFooter(
     address ?? "[your mailing address]",
     site.contactEmail,
@@ -104,7 +155,21 @@ async function EmailProspect({ params }: { params: Params }) {
               before sending.
             </p>
           )}
+          <p className="text-sm">
+            <Link
+              href={`/admin/prospects/${p.id}/email?tiffy=1`}
+              className="font-semibold text-brand underline"
+            >
+              {personal ? `Ask ${TIFFY} again` : `Draft a personal opening with ${TIFFY}`}
+            </Link>
+          </p>
+          {personal && (
+            <p role="status" className="rounded-xl bg-brand-soft px-4 py-3 text-sm">
+              {personal.note}
+            </p>
+          )}
           <ProspectEmailForm
+            key={draft.message}
             id={p.id}
             to={p.email ?? ""}
             subject={draft.subject}

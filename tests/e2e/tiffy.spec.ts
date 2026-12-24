@@ -77,3 +77,74 @@ test("kitchens and customers can't open the Tiffy admin page", async ({ page }) 
   await signInWithLink(page, { next: "/admin/tiffy" });
   await expect(page).toHaveURL(/\/admin\/login/);
 });
+
+test("a visitor tells Tiffy what they want and lands on matching filters", async ({ page }) => {
+  await page.goto("/");
+  await page
+    .getByLabel("Or tell Tiffy what you want")
+    .fill("Vegetarian tiffin in Surrey, no nuts, under $16");
+  await page.getByRole("button", { name: "Ask Tiffy" }).click();
+  await expect(page).toHaveURL(/\/kitchens\?/);
+  const url = new URL(page.url());
+  expect(url.searchParams.get("city")).toBe("surrey");
+  expect(url.searchParams.getAll("diet")).toEqual(["veg"]);
+  expect(url.searchParams.getAll("avoid")).toEqual(["peanuts", "tree_nuts"]);
+  expect(url.searchParams.get("max")).toBe("1500");
+  // Locally there is no Workers AI, so plain word matching answers.
+  await expect(
+    page.getByRole("status").filter({ hasText: "We set these filters from what you wrote." }),
+  ).toBeVisible();
+  await expectAccessible(page);
+
+  await page.goto("/");
+  await page.getByLabel("Or tell Tiffy what you want").fill("something nice please");
+  await page.getByRole("button", { name: "Ask Tiffy" }).click();
+  await expect(
+    page.getByRole("status").filter({ hasText: "We couldn't tell what you're after" }),
+  ).toBeVisible();
+});
+
+test("a listed kitchen's page shows Tiffy's review summary, marked as Tiffy's", async ({ page }) => {
+  const [{ slug, id }] = await sql(
+    "select v.slug, v.id from public.live_kitchens() k join public.vendors v on v.slug = k.slug order by v.slug limit 1",
+  );
+  await sql(
+    `insert into public.kitchen_review_summaries (vendor_id, summary, review_count, latest_review_at)
+     values ($1, 'Customers like the dal and the portions, though a few say it came late.', 4, now())
+     on conflict (vendor_id) do update set summary = excluded.summary`,
+    [id],
+  );
+  try {
+    await page.goto(`/kitchens/${slug}`);
+    await expect(
+      page.getByText("Customers like the dal and the portions, though a few say it came late."),
+    ).toBeVisible();
+    await expect(page.getByText(/Summary by Tiffy, our AI helper, from 4 written reviews/)).toBeVisible();
+  } finally {
+    await sql("delete from public.kitchen_review_summaries where vendor_id = $1", [id]);
+  }
+});
+
+test("an admin asks Tiffy for a personal opening and gets the standard one when Tiffy can't help", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "Admin page; runs once");
+  const name = `E2E Tiffy Prospect ${Date.now()}`;
+  const [{ id }] = await sql(
+    `insert into public.kitchen_prospects (name, kind, base_city, serves, email, source_url, checked_on)
+     values ($1, 'tiffin_service', 'surrey', '{surrey}', 'orders@example.invalid', 'https://example.invalid', current_date)
+     returning id`,
+    [name],
+  );
+  try {
+    await signInWithLink(page, { admin: true, next: `/admin/prospects/${id}/email` });
+    await page.getByRole("link", { name: "Draft a personal opening with Tiffy" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "This is the standard opening." })).toBeVisible();
+    await expect(page.getByLabel("Message")).toHaveValue(
+      /We came across .* online and would love to have you on it\./,
+    );
+    await expectAccessible(page);
+  } finally {
+    await sql("delete from public.kitchen_prospects where id = $1", [id]);
+  }
+});

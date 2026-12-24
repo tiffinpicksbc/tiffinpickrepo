@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { MealFinder } from "@/components/tiffy/meal-finder";
 import { DietMark } from "@/components/demo/demo-chrome";
 import { KitchenRow } from "@/components/demo/kitchen-row";
 import { LocationButton } from "@/components/demo/location-button";
@@ -235,6 +236,7 @@ export default async function HomePage() {
             </li>
           ))}
         </ul>
+        <MealFinder />
       </section>
 
       {editorial && (

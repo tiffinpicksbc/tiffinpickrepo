@@ -64,6 +64,14 @@ describe("Tiffy's menu reader", () => {
     expect(wordAllergens("Jeera rice")).toEqual([]);
   });
 
+  it("takes a single allergen written without a list", () => {
+    const dishes = parseMenuDraft({
+      dishes: [{ name: "Kheer", diets: "vegetarian", likely_allergens: "milk" }],
+    })!;
+    expect(dishes[0].contains).toEqual(["milk"]);
+    expect(dishes[0].diets).toEqual(["veg"]);
+  });
+
   it("returns null when the answer isn't a menu", () => {
     expect(parseMenuDraft(extractJson("Sorry, I can't read this."))).toBeNull();
     expect(parseMenuDraft(extractJson('{"dishes":[]}'))).toEqual([]);
