@@ -209,6 +209,26 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"kitchen_contracts": {
+                  Row: {
+                    "body": string,"created_at": string,"created_by": string | null,"id": string,"sent_at": string | null,"sent_by": string | null,"signed_at": string | null,"signed_by": string | null,"signed_name": string | null,"status": Database["public"]['Enums']["contract_status"],"title": string,"updated_at": string,"vendor_id": string,"version": number,"withdrawn_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"sent_at"?: string | null,"sent_by"?: string | null,"signed_at"?: string | null,"signed_by"?: string | null,"signed_name"?: string | null,"status"?: Database["public"]['Enums']["contract_status"],"title": string,"updated_at"?: string,"vendor_id": string,"version": number,"withdrawn_at"?: string | null
+                  }
+                  Update: {
+                    "body"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"sent_at"?: string | null,"sent_by"?: string | null,"signed_at"?: string | null,"signed_by"?: string | null,"signed_name"?: string | null,"status"?: Database["public"]['Enums']["contract_status"],"title"?: string,"updated_at"?: string,"vendor_id"?: string,"version"?: number,"withdrawn_at"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "kitchen_contracts_vendor_id_fkey"
+      columns: ["vendor_id"]
+isOneToOne: false
+      referencedRelation: "vendors"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"kitchen_prospects": {
                   Row: {
                     "areas_note": string | null,"base_city": string | null,"checked_on": string,"created_at": string,"cuisine": string | null,"email": string | null,"found_by": string,"id": string,"instagram": string | null,"kind": string,"last_emailed_at": string | null,"latest_check": Json | null,"latest_check_at": string | null,"name": string,"notes": string | null,"phone": string | null,"price_note": string | null,"serves": (string)[],"source_url": string,"status": string,"unsubscribe_token": string,"updated_at": string,"website": string | null,"website_host": string | null
@@ -1133,6 +1153,9 @@ isOneToOne: false
 "review_my_order":
 { Args: { "p_comment": string,"p_on_time": number,"p_order": string,"p_portion": number,"p_taste": number }; Returns: string
                            },
+"save_kitchen_contract":
+{ Args: { "p_body": string,"p_id"?: string,"p_title": string,"p_vendor": string }; Returns: string
+                           },
 "schedule_meals":
 { Args: { "p_from": string,"p_meals": number,"p_order"?: string,"p_vendor": string }; Returns: {
               "deliver_on": string,"window_end": string,"window_start": string
@@ -1140,6 +1163,9 @@ isOneToOne: false
                            },
 "send_catering_quote":
 { Args: { "p_delivery_fee_cents": number,"p_food_cents": number,"p_menu": string,"p_request": string,"p_valid_until": string }; Returns: string
+                           },
+"send_kitchen_contract":
+{ Args: { "p_id": string }; Returns: string
                            },
 "service_city_list":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -1166,6 +1192,9 @@ isOneToOne: false
                            },
 "set_review_hidden":
 { Args: { "p_hidden": boolean,"p_reason": string,"p_review": string }; Returns: undefined
+                           },
+"sign_kitchen_contract":
+{ Args: { "p_id": string,"p_name": string }; Returns: undefined
                            },
 "skip_my_meal":
 { Args: { "p_delivery": string }; Returns: string
@@ -1229,10 +1258,13 @@ isOneToOne: false
                            },
 "withdraw_catering_quote":
 { Args: { "p_quote": string }; Returns: undefined
+                           },
+"withdraw_kitchen_contract":
+{ Args: { "p_id": string }; Returns: undefined
                            }
           }
           Enums: {
-            "app_role": "customer"|"vendor"|"admin","delivery_status": "scheduled"|"skipped"|"out_for_delivery"|"delivered"|"failed"|"cancelled","document_kind": "health_permit"|"foodsafe"|"other","document_status": "pending"|"accepted"|"rejected","issue_kind": "missing"|"late"|"wrong_item"|"quality"|"allergen"|"other","issue_status": "open"|"resolved"|"rejected","job_run_status": "running"|"succeeded"|"failed","ledger_kind": "charge"|"application_fee"|"refund"|"application_fee_refund"|"transfer_reversal"|"dispute"|"dispute_fee"|"adjustment"|"payout","order_status": "pending_payment"|"awaiting_kitchen"|"active"|"paused"|"completed"|"cancelled"|"declined","payout_frequency": "weekly"|"biweekly"|"monthly","payout_status": "draft"|"paid"|"failed"|"skipped","plan_kind": "trial"|"weekly"|"monthly","vendor_status": "draft"|"submitted"|"approved"|"rejected"|"suspended"|"removed"
+            "app_role": "customer"|"vendor"|"admin","contract_status": "draft"|"sent"|"signed"|"withdrawn","delivery_status": "scheduled"|"skipped"|"out_for_delivery"|"delivered"|"failed"|"cancelled","document_kind": "health_permit"|"foodsafe"|"other","document_status": "pending"|"accepted"|"rejected","issue_kind": "missing"|"late"|"wrong_item"|"quality"|"allergen"|"other","issue_status": "open"|"resolved"|"rejected","job_run_status": "running"|"succeeded"|"failed","ledger_kind": "charge"|"application_fee"|"refund"|"application_fee_refund"|"transfer_reversal"|"dispute"|"dispute_fee"|"adjustment"|"payout","order_status": "pending_payment"|"awaiting_kitchen"|"active"|"paused"|"completed"|"cancelled"|"declined","payout_frequency": "weekly"|"biweekly"|"monthly","payout_status": "draft"|"paid"|"failed"|"skipped","plan_kind": "trial"|"weekly"|"monthly","vendor_status": "draft"|"submitted"|"approved"|"rejected"|"suspended"|"removed"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1352,7 +1384,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "app_role": ["customer", "vendor", "admin"],"delivery_status": ["scheduled", "skipped", "out_for_delivery", "delivered", "failed", "cancelled"],"document_kind": ["health_permit", "foodsafe", "other"],"document_status": ["pending", "accepted", "rejected"],"issue_kind": ["missing", "late", "wrong_item", "quality", "allergen", "other"],"issue_status": ["open", "resolved", "rejected"],"job_run_status": ["running", "succeeded", "failed"],"ledger_kind": ["charge", "application_fee", "refund", "application_fee_refund", "transfer_reversal", "dispute", "dispute_fee", "adjustment", "payout"],"order_status": ["pending_payment", "awaiting_kitchen", "active", "paused", "completed", "cancelled", "declined"],"payout_frequency": ["weekly", "biweekly", "monthly"],"payout_status": ["draft", "paid", "failed", "skipped"],"plan_kind": ["trial", "weekly", "monthly"],"vendor_status": ["draft", "submitted", "approved", "rejected", "suspended", "removed"]
+            "app_role": ["customer", "vendor", "admin"],"contract_status": ["draft", "sent", "signed", "withdrawn"],"delivery_status": ["scheduled", "skipped", "out_for_delivery", "delivered", "failed", "cancelled"],"document_kind": ["health_permit", "foodsafe", "other"],"document_status": ["pending", "accepted", "rejected"],"issue_kind": ["missing", "late", "wrong_item", "quality", "allergen", "other"],"issue_status": ["open", "resolved", "rejected"],"job_run_status": ["running", "succeeded", "failed"],"ledger_kind": ["charge", "application_fee", "refund", "application_fee_refund", "transfer_reversal", "dispute", "dispute_fee", "adjustment", "payout"],"order_status": ["pending_payment", "awaiting_kitchen", "active", "paused", "completed", "cancelled", "declined"],"payout_frequency": ["weekly", "biweekly", "monthly"],"payout_status": ["draft", "paid", "failed", "skipped"],"plan_kind": ["trial", "weekly", "monthly"],"vendor_status": ["draft", "submitted", "approved", "rejected", "suspended", "removed"]
           }
         }
 } as const

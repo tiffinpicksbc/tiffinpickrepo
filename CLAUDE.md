@@ -427,6 +427,15 @@ pnpm exec supabase migration new <name>
   is spent by one order (`orders_credit_once`); an order never paid or declined gives it back. Stripe Checkout shows
   the food line less the credit (`orderCreditCents()`), receipts add a "Tiffin Picks credit" line, the order page and
   My orders ("Your credits") show it, and the waitlist form says what joining is worth.
+- Kitchen contracts (founder, 2026-12-23, `20270209000000_kitchen_contracts`): at `/admin/kitchens/<id>/contract` an
+  admin starts a kitchen's contract from the standard DRAFT agreement and that kitchen's terms (`contractDraft()`,
+  `lib/legal/kitchen-contract.ts`), edits the text (`save_kitchen_contract()`, drafts only, one draft or sent contract per
+  kitchen), and sends it (`send_kitchen_contract()`; the owner is emailed, key `kitchen-contract/<id>`). Sent text never
+  changes: withdraw it (`withdraw_kitchen_contract()`) and write a new version. The owner reads it at `/kitchen/contract`
+  (notice on the portal home) and signs by typing their name and ticking (`sign_kitchen_contract()`); signed copies stay
+  there and in admin. All audited; nobody writes the table directly; owners never see drafts. Every copy shows
+  `CONTRACT_DRAFT_NOTICE` until a BC lawyer reviews the agreement. Signing doesn't change listing (the agreement
+  accepted at sign-up still does).
 - Reliability: CI's "Secret scan" job runs a pinned, checksum-verified gitleaks over every commit and fails on a
   leaked key (add a `.gitleaks.toml` allowlist entry, with a comment saying why, only for sample values that are
   not secrets). Dependabot (`.github/dependabot.yml`) opens npm updates weekly and GitHub Actions updates monthly,
