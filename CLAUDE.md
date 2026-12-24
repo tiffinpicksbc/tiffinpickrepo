@@ -211,8 +211,7 @@ pnpm exec supabase migration new <name>
   otherwise to the demo. Ordering opens in milestone 4; until then the kitchen page offers the waitlist.
 - Orders foundation (shared by milestones 4 to 7, `20261231000000_orders_foundation`): `orders` (one paid plan or
   catering quote; plan, prices, commission and delivery details copied at checkout; short `code` like TP-1A2B3C;
-  commission on the food subtotal only, not the delivery fee; `tax_cents` must be 0 until an accountant confirms
-  the rules), `deliveries` (one row per meal with its window copied), `ledger_entries` (every money movement,
+  commission on the food subtotal only, not the delivery fee; `tax_cents` is the kitchen's GST, below), `deliveries` (one row per meal with its window copied), `ledger_entries` (every money movement,
   each Stripe object once). Statuses: `order_status`, `delivery_status`. Customers read their own orders,
   kitchens their paid orders and deliveries, admins everything; **no one signed in writes them directly**: each
   milestone adds security-definer functions or validated server code for its changes.
@@ -270,6 +269,19 @@ pnpm exec supabase migration new <name>
   the same emails. The kitchen's new-order email still carries its copy when the order is paid. Lines come from
   `lib/marketplace/receipts.ts`: customer = plan food, delivery, credit, total paid, refunds; kitchen = the same plus our
   commission and what it earns. No tip (not part of the model) and a tax line only if an order has tax.
+- GST (founder, 2026-12-24: "each kitchen will decide if they want to tax it or not ... they should have that input
+  field in the kitchen portal", `20270214000000_kitchen_gst`): a kitchen registered for GST enters its GST number
+  (9 digits, RT, 4 digits; `lib/marketplace/gst.ts`) and ticks "Charge GST" at `/kitchen/gst` (`saveGstSettings`; owner
+  writes `vendors.gst_number` and `charges_gst` through RLS; charging needs a number). Trigger `orders_apply_gst`
+  (after `orders_apply_credit`, triggers fire in name order) adds `platform_settings.gst_rate_bps` (5%) on food plus
+  delivery, before any credit, and copies the rate and number onto the order (`tax_rate_bps`, `gst_number`), so later
+  changes never touch placed orders. Commission stays on the food only; the GST is part of what the kitchen is paid, and
+  the kitchen files and remits it. `checkout_preview()` and the order page show it, Stripe Checkout has a "GST charged
+  by <kitchen>" line, receipts show "GST (5%)" and "GST no." (`taxNumber`), and kitchen pages say "5% added at
+  checkout". The page never tells a kitchen whether it must register (it points to the CRA). Not done yet: GST on our
+  own commission (once Tiffin Picks registers, past $30,000) and a GST note on catering quotes before acceptance.
+  **For the accountant** (founder hasn't confirmed): GST on the price before Tiffin Picks credits; whether the platform
+  rules for unregistered sellers make us collect GST for kitchens that don't; CRA platform reporting of kitchens' sales.
 - Gifts and renewals (milestone 4, `20270106000000_gifts_and_renewals`): at checkout a customer can mark the
   order a gift (`is_gift`, `gift_from`, optional `gift_email` and `gift_message`); the delivery details are the
   recipient's and the order stays the buyer's. Once paid, the recipient gets one email (`sendGiftNotice`,

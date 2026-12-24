@@ -412,6 +412,7 @@ async function Portal({ searchParams }: { searchParams: SearchParams }) {
                 detail: kitchen.offers_catering ? "Requests and quotes" : "Off",
               },
               { href: "/kitchen/reviews", label: "Reviews", detail: "What customers say" },
+              { href: "/kitchen/gst", label: "GST", detail: kitchen.charges_gst ? "Charging GST" : "Off" },
             ]}
           />
         </section>
