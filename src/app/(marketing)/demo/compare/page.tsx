@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { AllergenList, AllergenNotice } from "@/components/demo/allergens";
 import { DemoNotice, DietTags } from "@/components/demo/demo-chrome";
-import { ThaliArt } from "@/components/demo/thali-art";
+import { samplePhotos } from "@/lib/demo/photos";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { shortCityLabel } from "@/lib/constants/cities";
@@ -87,7 +87,15 @@ export default async function ComparePage({ searchParams }: { searchParams: Sear
                 {picked.map((k) => (
                   <th key={k.slug} scope="col" className="p-4 align-top font-normal">
                     <div className="aspect-[16/10] overflow-hidden rounded-xl">
-                      <ThaliArt id={`cmp-${k.slug}`} menu={k.sampleMenu} />
+                      {/* eslint-disable-next-line @next/next/no-img-element -- local sample pictures */}
+                      <img
+                        src={samplePhotos(k)[0].src}
+                        alt=""
+                        loading="lazy"
+                        width={640}
+                        height={640}
+                        className="h-full w-full object-cover"
+                      />
                     </div>
                     <Link
                       href={`/demo/kitchens/${k.slug}`}

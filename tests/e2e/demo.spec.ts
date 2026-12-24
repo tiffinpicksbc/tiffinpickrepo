@@ -4,7 +4,7 @@ import { expectAccessible } from "./support";
 test("customers can filter sample kitchens by city and diet", async ({ page }) => {
   await page.goto("/demo");
   await expect(page.getByRole("note")).toContainText("made up");
-  await expect(page.getByRole("heading", { name: /15 sample kitchens across/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /16 sample kitchens across/ })).toBeVisible();
 
   await page.getByLabel("Your city").selectOption("surrey");
   await page.getByRole("button", { name: "Show kitchens" }).click();

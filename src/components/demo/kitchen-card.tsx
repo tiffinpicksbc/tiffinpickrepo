@@ -5,17 +5,21 @@ import { DIETS, labelFor } from "@/lib/constants/options";
 import { formatCad, lowestPerMealCents, type DemoKitchen } from "@/lib/demo/kitchens";
 import { CompareToggle } from "./compare";
 import { DietTags, SampleBadge } from "./demo-chrome";
-import { ThaliArt } from "./thali-art";
+import { samplePhotos } from "@/lib/demo/photos";
 
 export function KitchenCard({ kitchen, className }: { kitchen: DemoKitchen; className?: string }) {
   const href = `/demo/kitchens/${kitchen.slug}`;
   return (
     <article className={cn("group relative flex w-full flex-col", className)}>
       <div className="relative aspect-[16/10] overflow-hidden rounded-2xl bg-cream">
-        <ThaliArt
-          id={`card-${kitchen.slug}`}
-          menu={kitchen.sampleMenu}
-          className="transition-transform duration-300 group-hover:scale-[1.03]"
+        {/* eslint-disable-next-line @next/next/no-img-element -- local sample pictures */}
+        <img
+          src={samplePhotos(kitchen)[0].src}
+          alt=""
+          loading="lazy"
+          width={640}
+          height={640}
+          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
         />
         <SampleBadge className="absolute top-3 left-3" />
         <CompareToggle slug={kitchen.slug} name={kitchen.name} className="absolute top-2.5 right-2.5 z-10" />

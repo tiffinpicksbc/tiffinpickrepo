@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { AllergenList, AllergenNotice } from "@/components/demo/allergens";
 import { CompareToggle, CompareTray } from "@/components/demo/compare";
 import { DemoNotice, DietTags, SampleBadge } from "@/components/demo/demo-chrome";
-import { ThaliArt } from "@/components/demo/thali-art";
+import { samplePhotos } from "@/lib/demo/photos";
 import { ButtonLink } from "@/components/ui/button";
 import { shortCityLabel } from "@/lib/constants/cities";
 import { DIETS, labelFor } from "@/lib/constants/options";
@@ -29,6 +29,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 export default async function DemoKitchenPage({ params }: { params: Params }) {
   const kitchen = findDemoKitchen((await params).slug);
   if (!kitchen) notFound();
+  const photos = samplePhotos(kitchen);
 
   const facts = [
     { label: "Delivery days", value: kitchen.days },
@@ -44,7 +45,14 @@ export default async function DemoKitchenPage({ params }: { params: Params }) {
       <DemoNotice className="mt-4" />
 
       <div className="relative mt-6 aspect-[16/9] overflow-hidden rounded-2xl sm:aspect-[3/1]">
-        <ThaliArt id={`hero-${kitchen.slug}`} menu={kitchen.sampleMenu} />
+        {/* eslint-disable-next-line @next/next/no-img-element -- local sample pictures */}
+        <img
+          src={photos[0].src}
+          alt={`Sample picture: ${photos[0].alt}`}
+          width={640}
+          height={640}
+          className="h-full w-full object-cover"
+        />
         <SampleBadge className="absolute top-4 left-4" />
       </div>
 
@@ -53,13 +61,42 @@ export default async function DemoKitchenPage({ params }: { params: Params }) {
           <header className="space-y-3">
             <h1 className="font-display text-4xl leading-tight sm:text-5xl">{kitchen.name}</h1>
             <p className="text-muted">
-              {kitchen.cuisine} home cooking from {shortCityLabel(kitchen.city)}, from{" "}
+              {kitchen.cuisine} from {shortCityLabel(kitchen.city)}, from{" "}
               <span className="font-semibold text-ink">{formatCad(lowestPerMealCents(kitchen))}</span> per
               meal
             </p>
             <DietTags diets={kitchen.diets.map((d) => labelFor(DIETS, d))} />
             <p className="max-w-2xl text-lg">{kitchen.about}</p>
           </header>
+
+          <section aria-labelledby="gallery-heading">
+            <h2 id="gallery-heading" className="text-xl font-bold">
+              From {kitchen.name}
+            </h2>
+            <p className="text-sm text-muted">
+              Sample pictures. Real kitchens show photos of their own food here, and can add one short video.
+            </p>
+            {/* scrolls sideways, so keyboard users can focus it and scroll with the arrow keys */}
+            <ul
+              tabIndex={0}
+              aria-label={`Sample pictures from ${kitchen.name}`}
+              className="-mx-4 mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 focus-visible:outline-2 focus-visible:outline-brand sm:mx-0 sm:px-0"
+            >
+              {photos.slice(1).map((p) => (
+                <li key={p.src} className="w-64 shrink-0 snap-start sm:w-80">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- local sample pictures */}
+                  <img
+                    src={p.src}
+                    alt={`Sample picture: ${p.alt}`}
+                    loading="lazy"
+                    width={640}
+                    height={640}
+                    className="aspect-[4/3] w-full rounded-2xl object-cover"
+                  />
+                </li>
+              ))}
+            </ul>
+          </section>
 
           <dl className="grid gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-3">
             {facts.map((f) => (

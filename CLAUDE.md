@@ -87,7 +87,10 @@ pnpm exec supabase migration new <name>
   kitchens are never labelled "permit checked".
   `/demo/compare` puts 2–3 kitchens side by side; the Compare buttons and bottom tray keep picks in
   `localStorage` only, and the page has its own checkbox picker so it works without JavaScript. Sample kitchens
-  are drawn with `ThaliArt` (an SVG built from the menu); real kitchens will upload photos.
+  show sample pictures (`lib/demo/photos.ts`, `public/images/samples/`, founder 2026-12-24: made with Stable Diffusion
+  XL, never anyone's real photos, captioned "Sample picture"): a lead picture that suits the cuisine, picked by the
+  kitchen's name so a row doesn't repeat, plus 2 or 3 more on its page; vegetarian-only kitchens never show meat or fish.
+  Real kitchens without photos still get `ThaliArt` (an SVG built from the menu).
   Sample kitchens list allergens (`lib/constants/allergens.ts`, Health Canada's priority allergens) as
   "contains" and "may contain"; the "Hide kitchens using" filter hides both. Allergen info always sits next
   to `AllergenNotice` (traces possible, ask the kitchen; wording pending legal review). We do not collect
