@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkoutSessionParams, type CheckoutOrder } from "./checkout";
+import { checkoutSessionParams, type CheckoutOrder, orderCreditCents } from "./checkout";
 
 const order: CheckoutOrder = {
   order_id: "11111111-1111-4111-8111-111111111111",
@@ -69,5 +69,28 @@ describe("checkoutSessionParams", () => {
     ]);
     expect(p.cancel_url).toBe("https://x/account/catering/req-1");
     expect(p.payment_intent_data?.application_fee_amount).toBe(10500);
+  });
+
+  it("takes a Tiffin Picks credit off the food line; the kitchen still gets the same", () => {
+    // A $5 credit: the customer pays $67.50 and our fee drops from $9 to $4, so the kitchen gets $63.50 either way.
+    const credited = { ...order, total_cents: 6750, commission_cents: 400 };
+    const p = checkoutSessionParams(credited, { siteUrl: "https://x", email: "a@example.invalid", now });
+    const sum = p.line_items!.reduce((s, l) => s + l.price_data!.unit_amount! * l.quantity!, 0);
+    expect(sum).toBe(6750);
+    expect(p.line_items![0].price_data!.unit_amount).toBe(5500);
+    expect(p.line_items![0].price_data!.product_data!.name).toBe(
+      "Weekday lunch, 5 meals ($5 Tiffin Picks credit applied)",
+    );
+    expect(p.payment_intent_data!.application_fee_amount).toBe(400);
+    expect(sum - p.payment_intent_data!.application_fee_amount!).toBe(
+      order.total_cents - order.commission_cents,
+    );
+  });
+});
+
+describe("orderCreditCents", () => {
+  it("is what food, delivery and tax cost less what the customer pays", () => {
+    expect(orderCreditCents(order)).toBe(0);
+    expect(orderCreditCents({ ...order, total_cents: 6250 })).toBe(1000);
   });
 });

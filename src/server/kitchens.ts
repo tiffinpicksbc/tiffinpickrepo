@@ -1,4 +1,5 @@
 import "server-only";
+import type { CreditRules } from "@/lib/marketplace/credits";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import { kitchenPageSchema, type KitchenPage, type LiveKitchen } from "@/lib/marketplace/listing";
@@ -58,6 +59,22 @@ export async function orderRules(): Promise<OrderRules> {
       catering_min_days_ahead: 3,
       default_catering_cancel_hours: 24,
       leaving_notice_days: 7,
+    };
+  }
+  return data;
+}
+
+/** Tiffin Picks credit rules (credit_rules(), anyone can call). Off if the lookup fails, so copy never promises one. */
+export async function creditRules(): Promise<CreditRules> {
+  const { data, error } = await publicClient().rpc("credit_rules").maybeSingle();
+  if (error || !data) {
+    if (error) logError("credit_rules failed", { code: error.code });
+    return {
+      launch_credit_cents: 0,
+      credit_amount_cents: 0,
+      credit_every_cents: 0,
+      credit_min_order_cents: 0,
+      credit_days: 60,
     };
   }
   return data;

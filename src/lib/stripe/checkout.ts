@@ -20,6 +20,16 @@ export type CheckoutOrder = {
   catering_request_id?: string | null;
 };
 
+/** The Tiffin Picks credit an order used: what the food and delivery cost less what the customer pays. */
+export const orderCreditCents = (o: {
+  subtotal_cents: number;
+  delivery_fee_cents: number;
+  tax_cents?: number;
+  total_cents: number;
+}) => Math.max(0, o.subtotal_cents + o.delivery_fee_cents + (o.tax_cents ?? 0) - o.total_cents);
+
+const formatCredit = (cents: number) => `$${(cents / 100).toFixed(cents % 100 ? 2 : 0)}`;
+
 /** Stripe's minimum: a Checkout Session must stay open at least 30 minutes. The database holds slots for 35. */
 export const CHECKOUT_MINUTES = 31;
 
@@ -29,14 +39,18 @@ export function checkoutSessionParams(
 ): Stripe.Checkout.SessionCreateParams {
   const catering = !!order.catering_request_id;
   const meals = `${order.meals} ${order.meals === 1 ? "meal" : "meals"}`;
+  // A Tiffin Picks credit comes off the food (the order's total already has it taken off).
+  const credit = orderCreditCents(order);
   const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = [
     {
       quantity: 1,
       price_data: {
         currency: "cad",
-        unit_amount: order.subtotal_cents,
+        unit_amount: order.subtotal_cents - credit,
         product_data: {
-          name: catering ? (order.plan_name ?? "Catering") : `${order.plan_name ?? "Tiffin plan"}, ${meals}`,
+          name:
+            (catering ? (order.plan_name ?? "Catering") : `${order.plan_name ?? "Tiffin plan"}, ${meals}`) +
+            (credit > 0 ? ` (${formatCredit(credit)} Tiffin Picks credit applied)` : ""),
           description: order.kitchen_name,
         },
       },

@@ -1,5 +1,7 @@
 import { Suspense } from "react";
 import type { CityOption } from "@/lib/constants/cities";
+import { launchCreditText } from "@/lib/marketplace/credits";
+import { creditRules } from "@/server/kitchens";
 import { waitlistAccount } from "@/server/waitlist-account";
 import { CustomerWaitlistForm } from "./customer-waitlist-form";
 
@@ -18,6 +20,6 @@ export function WaitlistSignup(props: Props) {
 }
 
 async function SignedIn(props: Props) {
-  const account = await waitlistAccount();
-  return <CustomerWaitlistForm {...props} account={account} />;
+  const [account, rules] = await Promise.all([waitlistAccount(), creditRules()]);
+  return <CustomerWaitlistForm {...props} account={account} promo={launchCreditText(rules)} />;
 }

@@ -52,7 +52,12 @@ export default async function OrderPage({
   if (!plan) notFound();
   const { supabase, user } = await requireCustomer(`/kitchens/${slug}/order?plan=${plan.id}`);
 
-  const { data } = await supabase.rpc("checkout_preview", { p_plan: plan.id, p_starts_on: vancouverDate() });
+  const [{ data }, { data: creditData }] = await Promise.all([
+    supabase.rpc("checkout_preview", { p_plan: plan.id, p_starts_on: vancouverDate() }),
+    // The Tiffin Picks credit this order would use (the database applies it when the order is placed).
+    supabase.rpc("my_credit_for_plan", { p_plan: plan.id }),
+  ]);
+  const credit = typeof creditData === "number" ? creditData : 0;
   const preview = previewSchema.safeParse(data);
   if (!preview.success) notFound();
   const p = preview.data;
@@ -100,7 +105,7 @@ export default async function OrderPage({
               }}
               minDate={vancouverDate()}
               maxDate={vancouverDate(60)}
-              totalLabel={formatCents(p.total_cents)}
+              totalLabel={formatCents(p.total_cents - credit)}
             />
           ) : (
             <div role="status" className="rounded-xl border border-line p-4">
@@ -148,9 +153,15 @@ export default async function OrderPage({
                 <dt>Delivery</dt>
                 <dd>{p.delivery_fee_cents === 0 ? "Free" : formatCents(p.delivery_fee_cents)}</dd>
               </div>
+              {credit > 0 && (
+                <div className="flex justify-between text-brand">
+                  <dt>Tiffin Picks credit</dt>
+                  <dd>−{formatCents(credit)}</dd>
+                </div>
+              )}
               <div className="flex justify-between border-t border-line pt-2 font-semibold">
                 <dt>Total</dt>
-                <dd>{formatCents(p.total_cents)}</dd>
+                <dd>{formatCents(p.total_cents - credit)}</dd>
               </div>
             </dl>
             {p.can_schedule && (
