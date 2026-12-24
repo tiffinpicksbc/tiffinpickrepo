@@ -20,7 +20,8 @@ for (const path of [
 ]) {
   test(`${path} renders and has no detectable accessibility violations`, async ({ page }) => {
     await page.goto(path);
-    await expect(page.locator("h1")).toBeVisible();
+    await expect(page.locator("h1:visible")).toBeVisible();
+    await expect(page.locator("h1:visible")).toHaveCount(1);
     await expectAccessible(page);
     // Nothing may push the page wider than the screen (phones would zoom out).
     const [scrollWidth, clientWidth] = await page.evaluate(() => [

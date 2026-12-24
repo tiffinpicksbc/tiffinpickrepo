@@ -111,6 +111,21 @@ export async function openCities(): Promise<string[]> {
   return data;
 }
 
+export type HomeDesign = "original" | "editorial";
+
+/**
+ * Which desktop home page is on (founder, 2026-12-24; admins switch it at /admin/site). Falls back to the original
+ * if the lookup fails, so a database hiccup never shows a half-set page.
+ */
+export async function homeDesign(): Promise<HomeDesign> {
+  const { data, error } = await publicClient().rpc("home_design");
+  if (error) {
+    logError("home_design failed", { code: error.code });
+    return "original";
+  }
+  return data === "editorial" ? "editorial" : "original";
+}
+
 /** How many tiffin services we found that deliver to a city and are inviting (names are never public); 0 on error. */
 export async function prospectCount(city: string): Promise<number> {
   const { data, error } = await publicClient().rpc("prospect_city_counts");

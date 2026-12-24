@@ -62,3 +62,45 @@ export function samplePhotos(kitchen: Pick<DemoKitchen, "slug" | "cuisine" | "di
 
 /** Every sample picture's file, for the test that checks they all exist. */
 export const ALL_SAMPLE_PHOTOS = [...Object.values(VEG), ...Object.values(NON_VEG)];
+
+// Round top-down plates on a transparent background, for the new desktop home page's kitchen carousel (founder,
+// 2026-12-24: "see how clean it looks"). Made with Stable Diffusion XL like the other sample pictures; never anyone's
+// real food. Vegetarian-only kitchens never get meat or fish.
+const plate = (name: string, alt: string): SamplePhoto => ({ src: `/images/plates/${name}.webp`, alt });
+const VEG_PLATES = {
+  thali: plate("plate-thali", "A vegetarian thali: dal, paneer curry, sabzi, raita, rice and rotis."),
+  paneer: plate("plate-paneer", "Paneer butter masala with rotis and onion."),
+  dal: plate("plate-dal", "Dal tadka over rice with a cucumber and tomato salad."),
+  dosa: plate("plate-dosa", "A masala dosa with coconut chutney and sambar."),
+  punjabi: plate("plate-punjabi", "Rajma chawal with a buttered paratha and onion salad."),
+} as const;
+const MEAT_PLATES = {
+  biryani: plate("plate-biryani", "Chicken biryani with raita and half a boiled egg."),
+  fish: plate("plate-fish", "Bengali fish curry with rice and lime."),
+} as const;
+const PLATE_LEADS: Record<string, readonly SamplePhoto[]> = {
+  Punjabi: [VEG_PLATES.punjabi, VEG_PLATES.paneer, VEG_PLATES.thali],
+  Gujarati: [VEG_PLATES.thali, VEG_PLATES.dal],
+  "North Indian": [VEG_PLATES.paneer, VEG_PLATES.dal, VEG_PLATES.thali],
+  "South Indian": [VEG_PLATES.dosa],
+  Hyderabadi: [MEAT_PLATES.biryani, VEG_PLATES.dal],
+  Bengali: [MEAT_PLATES.fish, VEG_PLATES.thali],
+};
+
+/**
+ * One plate picture for a made-up kitchen, suited to its cuisine and diets, the same every time. Pass `used` (the
+ * plates already shown in a row) to avoid repeats: a suitable unused plate first, then any unused one the kitchen's
+ * diets allow, and only then a repeat. Vegetarian-only kitchens never get meat or fish.
+ */
+export function samplePlate(
+  kitchen: Pick<DemoKitchen, "slug" | "cuisine" | "diets">,
+  used: ReadonlySet<string> = new Set(),
+): SamplePhoto {
+  const meat = kitchen.diets.includes("non_veg");
+  const allowed = [...Object.values(VEG_PLATES), ...(meat ? Object.values(MEAT_PLATES) : [])];
+  const suited = (PLATE_LEADS[kitchen.cuisine] ?? []).filter((p) => allowed.includes(p));
+  const start = hash(kitchen.slug);
+  const rotate = (list: readonly SamplePhoto[]) => list.map((_, k) => list[(start + k) % list.length]);
+  const fresh = (list: readonly SamplePhoto[]) => rotate(list).find((p) => !used.has(p.src));
+  return fresh(suited) ?? fresh(allowed) ?? rotate(suited.length ? suited : allowed)[0];
+}

@@ -604,6 +604,22 @@ eta_to)` (Vancouver times; defaults to the delivery window), `mark_delivered(pho
   numbered circles (except the founder's `Stepper`, `components/ui/stepper.tsx`, for anything with steps: ticked
   circles done, filled current, grey upcoming, joined by lines, labels under), decorative pills, all-caps labels, eyebrow labels above headings, "A · B · C" strings in customer
   pages (write a phrase instead), big-number stat tiles, and icons in tinted squares.
+- **Two desktop home pages** (founder, 2026-12-24: "Can we make desktop version like this?", after the 21st.dev
+  "meal-planning app landing page" template): admins pick one at `/admin/site` ("Home page", `set_home_design()`,
+  audited; `platform_settings.home_design`, read by `home_design()` / `homeDesign()`, `20270217000000_home_design`); it
+  changes the live site at once, no deploy. **Phones are the same with either.** `original` is the page as it was at
+  commit eac0964. `editorial` (the default) changes only screens 1024 px and wider (`[data-home=editorial]`, `.ed-*` in
+  globals.css): a full-screen food photo that opens out (`EditorialHero`, `public/images/hero-desktop-*.webp`, loaded
+  through `<picture media>` so phones never fetch it), an Instrument Serif headline (`font-editorial`), a floating frosted
+  menu bar, a warm paper background (an exception to "no cream backgrounds", the founder's choice), rounded panels, and
+  the kitchen carousel (founder: "it should be all kitchens", "see how clean it looks"): `KitchenOrbit`, adapted from
+  "Dish Orbit Carousel" (21st.dev, MIT, credited in the file), GSAP, loaded only on wide screens
+  (`KitchenOrbitLazy`). It shows the sample kitchens, marked "Sample", each with a round plate picture
+  (`samplePlate()`, `public/images/plates/`, Stable Diffusion XL; vegetarian-only kitchens never get meat or fish) and
+  links to the kitchen and to compare; a rating shows only for real reviews. Real kitchens join it only with their own
+  photos. **"Revert to original"** (founder's words): switch `/admin/site` to Original (or `update
+platform_settings set home_design = 'original'` through a migration if the admin page is unreachable); remove the
+  new design's code only if the founder asks.
 - App feel on phones (founder, 2026-12-23: "it should look like an app"): below `md` the marketing pages have a bottom
   tab bar (`components/landing/bottom-tabs.tsx`: Home, Kitchens, Catering, My orders; current tab `aria-current`),
   the header keeps only the logo and Join, the compare tray sits above the tab bar, `viewportFit: "cover"` with

@@ -22,6 +22,7 @@
 
   --font-sans: var(--font-mukta), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-rozha), Georgia, serif;
+  --font-editorial: var(--font-instrument), Georgia, serif;
 }
 
 html {
@@ -465,5 +466,203 @@ html {
 @media (max-width: 47.99rem) {
   .compare-tray {
     bottom: calc(3.5rem + env(safe-area-inset-bottom));
+  }
+}
+
+/* New desktop home page (founder, 2026-12-24, after the 21st.dev meal-planning template; switched at /admin/site).
+   Only with [data-home=editorial] and only from 1024 px: phones and the original design are untouched. Warm paper
+   background, editorial serif headings, a floating frosted menu bar that narrows as you scroll, rounded panels, and
+   a hero photo that opens out on load and folds back as you scroll away. CSS only; nothing moves under reduced
+   motion, and browsers without scroll-driven animations just show the finished state. */
+@media (min-width: 64rem) {
+  body:has([data-home="editorial"]) {
+    background: #f3f0e8;
+  }
+  body:has([data-home="editorial"]) .site-header {
+    position: fixed;
+    inset-inline: 0;
+    top: 0.9rem;
+    border: 0;
+    background: transparent;
+    backdrop-filter: none;
+    pointer-events: none;
+  }
+  body:has([data-home="editorial"]) .site-header > div {
+    pointer-events: auto;
+    max-width: 68rem;
+    height: 3.5rem;
+    padding-inline: 1.25rem 0.5rem;
+    border-radius: 999px;
+    background: rgb(250 248 243 / 0.78);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 10px 30px -18px rgb(0 0 0 / 0.35);
+  }
+  [data-home="editorial"] h2.font-display {
+    font-family: var(--font-editorial);
+    font-size: 3.75rem;
+    line-height: 1;
+    letter-spacing: -0.015em;
+  }
+  [data-home="editorial"] [data-panel] {
+    border: 0;
+    border-radius: 2.5rem;
+    background: #e9e4d8;
+    padding: 3.5rem;
+  }
+  /* The kitchen carousel's colours (it reads shadcn-style variables). */
+  .ed-orbit {
+    --color-background: #f6f3ee;
+    --color-foreground: #1d1b18;
+    --color-primary: var(--color-brand);
+    --color-muted-foreground: #6f6a62;
+  }
+  [data-home="editorial"] #faq h2 {
+    text-align: center;
+  }
+
+  .ed-hero {
+    height: 100svh;
+    min-height: 42rem;
+    padding: 0.75rem;
+  }
+  .ed-fold,
+  .ed-card {
+    position: relative;
+    height: 100%;
+  }
+  .ed-card {
+    overflow: hidden;
+    border-radius: 2rem;
+    background: #3b3128;
+  }
+  .ed-photo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .ed-shade {
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(180deg, rgb(20 14 8 / 0.35) 0%, rgb(20 14 8 / 0) 30%),
+      linear-gradient(0deg, rgb(20 14 8 / 0.82) 0%, rgb(20 14 8 / 0.35) 45%, rgb(20 14 8 / 0) 70%);
+  }
+  .ed-w {
+    display: inline-block;
+  }
+  .ed-widget {
+    position: absolute;
+    right: 2.5rem;
+    top: 28%;
+    width: 15rem;
+    padding: 1rem;
+    border-radius: 1.5rem;
+    background: rgb(250 248 243 / 0.88);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    color: var(--color-ink);
+    box-shadow: 0 24px 50px -28px rgb(0 0 0 / 0.6);
+  }
+}
+
+@media (min-width: 64rem) and (prefers-reduced-motion: no-preference) {
+  .ed-card {
+    animation: ed-open 1.2s cubic-bezier(0.2, 0.7, 0.1, 1) both;
+  }
+  .ed-photo {
+    animation: ed-settle 1.6s cubic-bezier(0.2, 0.7, 0.1, 1) both;
+  }
+  .ed-w {
+    animation: ed-rise 0.9s cubic-bezier(0.2, 0.7, 0.1, 1) both;
+    animation-delay: calc(0.35s + var(--i) * 60ms);
+  }
+  .ed-sub,
+  .ed-search {
+    animation: ed-fade 0.9s ease-out 1s both;
+  }
+  .ed-widget {
+    animation: ed-pop 0.7s cubic-bezier(0.3, 1.4, 0.5, 1) 1.3s both;
+  }
+  @supports (animation-timeline: view()) {
+    /* Folds back into a smaller rounded card as you scroll away. */
+    .ed-fold {
+      animation: ed-away linear both;
+      animation-timeline: view();
+      animation-range: exit 0% exit 100%;
+    }
+    /* Headings rise in as they come into view. */
+    [data-home="editorial"] h2.font-display {
+      animation: ed-fade linear both;
+      animation-timeline: view();
+      animation-range: entry 10% entry 70%;
+    }
+    /* The menu bar narrows once the hero has scrolled past. */
+    body:has([data-home="editorial"]) .site-header > div {
+      animation: ed-nav linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 80vh;
+    }
+  }
+}
+
+@keyframes ed-open {
+  from {
+    clip-path: inset(9% 12% round 2.5rem);
+  }
+  to {
+    clip-path: inset(0 round 2rem);
+  }
+}
+@keyframes ed-settle {
+  from {
+    transform: scale(1.12);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+@keyframes ed-rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.45em);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes ed-fade {
+  from {
+    opacity: 0;
+    transform: translateY(1.25rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes ed-pop {
+  from {
+    opacity: 0;
+    transform: translateY(1rem) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes ed-away {
+  to {
+    /* No fade: text in the hero must stay readable at any scroll position (WCAG contrast). */
+    transform: scale(0.9) translateY(6%);
+  }
+}
+@keyframes ed-nav {
+  to {
+    max-width: 54rem;
+    background: rgb(250 248 243 / 0.92);
   }
 }

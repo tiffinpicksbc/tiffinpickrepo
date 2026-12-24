@@ -6,7 +6,10 @@ import { CityOptions } from "@/components/forms/form-parts";
 import { SignUp } from "@/components/forms/sign-up";
 import { JsonLd } from "@/components/json-ld";
 import { Faq, FAQ, faqJsonLd } from "@/components/landing/faq";
+import { EditorialHero } from "@/components/landing/editorial-hero";
 import { HeroDelivery } from "@/components/landing/hero-delivery";
+import { KitchenOrbitLazy } from "@/components/landing/kitchen-orbit-lazy";
+import type { Dish } from "@/components/landing/kitchen-orbit";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Select } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
@@ -24,7 +27,10 @@ import {
   type DemoKitchen,
 } from "@/lib/demo/kitchens";
 import { site } from "@/lib/site";
+import { samplePlate } from "@/lib/demo/photos";
+import { shortCityLabel } from "@/lib/constants/cities";
 import { cityOptions } from "@/server/cities";
+import { homeDesign } from "@/server/kitchens";
 
 // Four kinds of meal as picture tiles in the hero (founder, 2026-12-24: "One indian, gym, protein based, Punjabi
 // tiffin"). Each opens the kitchens with that meal style.
@@ -89,21 +95,58 @@ const websiteJsonLd = {
   inLanguage: "en-CA",
 };
 
+// The kitchen carousel of the new desktop design (founder, 2026-12-24: "it should be all kitchens"). Sample kitchens
+// for now, marked "Sample", with their sample pictures; real kitchens join it once they have their own photos (never
+// a sample picture for a real kitchen).
+const ACCENTS = ["#e7b9a5", "#b9d4c0", "#efd29a", "#c9c3e6", "#f2b8b8", "#b7d3e3", "#d9c7a7", "#cfe0a8"];
+const orbitKitchens = (kitchens: readonly DemoKitchen[]): Dish[] => {
+  const used = new Set<string>();
+  return kitchens.map((k, i) => {
+    const words = k.name.split(" ");
+    const photo = samplePlate(k, used);
+    used.add(photo.src);
+    return {
+      title: words.slice(0, -1).join(" ") || k.name,
+      subtitle: words.length > 1 ? words[words.length - 1] : "",
+      image: photo.src,
+      alt: photo.alt,
+      eyebrow: `${k.cuisine} home food, sample kitchen`,
+      label: k.name,
+      badge: "Sample",
+      href: `/demo/kitchens/${k.slug}`,
+      compareHref: `/demo/compare?k=${k.slug}`,
+      chef: k.name,
+      kitchen: `In ${shortCityLabel(k.city)}, delivers ${k.days}`,
+      description: `${k.about} Trial meal ${formatCad(k.trialPriceCents)}.`,
+      ingredients: [...k.sampleMenu],
+      accent: ACCENTS[i % ACCENTS.length],
+    };
+  });
+};
+
 export default async function HomePage() {
-  const cities = await cityOptions();
+  const [cities, design] = await Promise.all([cityOptions(), homeDesign()]);
+  // "editorial": the new desktop design; phones look the same either way (founder, 2026-12-24, switched at /admin/site).
+  const editorial = design === "editorial";
   const featured = sortDemoKitchens([...DEMO_KITCHENS], "per_meal").slice(0, 8);
   const lowestPerMeal = Math.min(...comparePreview.map(lowestPerMealCents));
   const lowestTrial = Math.min(...comparePreview.map((k) => k.trialPriceCents));
 
   return (
-    <>
+    <div data-home={editorial ? "editorial" : undefined}>
       <JsonLd data={organizationJsonLd} />
       <JsonLd data={websiteJsonLd} />
       <JsonLd data={faqJsonLd(FAQ)} />
 
       {/* Phones (founder, 2026-12-24: the first screen was all text): headline, then the meal pictures as a swipe row,
           then the city box, so food and the button are on the first screen. Desktop: text left, pictures right. */}
-      <section className="mx-auto grid max-w-6xl items-center gap-x-14 gap-y-6 px-4 pt-6 pb-14 sm:pt-14 lg:grid-cols-[1.1fr_1fr] lg:gap-y-8">
+      {editorial && <EditorialHero cities={cities} />}
+      <section
+        className={cn(
+          "mx-auto grid max-w-6xl items-center gap-x-14 gap-y-6 px-4 pt-6 pb-14 sm:pt-14 lg:grid-cols-[1.1fr_1fr] lg:gap-y-8",
+          editorial && "lg:hidden",
+        )}
+      >
         <div className="lg:col-start-1 lg:row-start-1 lg:self-end">
           <h1 className="font-display text-[2.15rem] leading-[1.05] text-balance sm:text-6xl lg:text-[4.1rem]">
             Tiffin and meal plans from local kitchens near you
@@ -194,7 +237,23 @@ export default async function HomePage() {
         </ul>
       </section>
 
-      <div className="mx-auto max-w-6xl px-4">
+      {editorial && (
+        <section aria-labelledby="orbit-heading" className="mt-24 hidden lg:block">
+          <h2
+            id="orbit-heading"
+            className="ed-section-title mx-auto max-w-3xl px-4 text-center font-display text-4xl"
+          >
+            Kitchens near you
+          </h2>
+          <p className="mx-auto mt-3 max-w-xl px-4 text-center text-lg text-muted">
+            Sample kitchens, made up to show how Tiffin Picks will work. Scroll to meet each one.
+          </p>
+          <div className="ed-orbit mt-6">
+            <KitchenOrbitLazy kitchens={orbitKitchens(featured)} backdrop="/images/plates/room.webp" />
+          </div>
+        </section>
+      )}
+      <div className={cn("mx-auto max-w-6xl px-4", editorial && "lg:hidden")}>
         <KitchenRow
           title="A preview of what you'll find"
           note="Sample kitchens, made up to show how Tiffin Picks will work."
@@ -204,7 +263,10 @@ export default async function HomePage() {
       </div>
 
       <section aria-labelledby="compare-heading" className="mx-auto mt-20 max-w-6xl px-4">
-        <div className="grid items-center gap-10 border-t-2 border-steel pt-10 lg:grid-cols-[1fr_1.3fr]">
+        <div
+          data-panel
+          className="grid items-center gap-10 border-t-2 border-steel pt-10 lg:grid-cols-[1fr_1.3fr]"
+        >
           <div>
             <h2 id="compare-heading" className="font-display text-4xl leading-tight">
               Compare before you commit
@@ -299,7 +361,7 @@ export default async function HomePage() {
       </section>
 
       <section aria-labelledby="vendors-heading" className="mx-auto mt-20 max-w-6xl px-4">
-        <div className="grid gap-8 border-t-2 border-steel pt-10 lg:grid-cols-[1.2fr_1fr]">
+        <div data-panel className="grid gap-8 border-t-2 border-steel pt-10 lg:grid-cols-[1.2fr_1fr]">
           <div>
             <h2 id="vendors-heading" className="font-display text-4xl leading-tight">
               Cook tiffin or catering from your kitchen?
@@ -330,7 +392,7 @@ export default async function HomePage() {
         </h2>
         <Faq items={FAQ} />
       </section>
-    </>
+    </div>
   );
 }
 
