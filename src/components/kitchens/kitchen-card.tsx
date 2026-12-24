@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { mealStyleLabel } from "@/lib/constants/meal-styles";
 import { CompareToggle } from "@/components/demo/compare";
 import { DietTags } from "@/components/demo/demo-chrome";
 import { ThaliArt } from "@/components/demo/thali-art";
@@ -93,6 +94,11 @@ export function LiveKitchenCard({
           ? ", free delivery"
           : `, ${formatCents(kitchen.delivery_fee_cents)} delivery`}
       </p>
+      {kitchen.styles.length > 0 && (
+        <p className="mt-0.5 text-sm font-semibold text-brand">
+          {kitchen.styles.map(mealStyleLabel).join(", ")}
+        </p>
+      )}
       {opensSoon && <p className="mt-0.5 text-sm font-semibold">Ordering opens soon</p>}
       <div className="mt-2">
         <DietTags diets={dietLabels(kitchen.diets)} />

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { mealStyleLabel } from "@/lib/constants/meal-styles";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
@@ -176,6 +177,15 @@ export default async function LiveKitchenPage({ params }: { params: Params }) {
                     {formatCents(Math.round(p.price_cents / p.meals))} per meal
                   </p>
                   <p className="mt-2 text-sm">{p.what_is_in_a_meal}</p>
+                  {(p.styles.length > 0 || p.protein_grams) && (
+                    <p className="mt-2 text-sm text-muted">
+                      {p.styles.map(mealStyleLabel).join(", ")}
+                      {p.styles.length > 0 && p.protein_grams ? ". " : ""}
+                      {p.protein_grams
+                        ? `About ${p.protein_grams} g protein a meal (the kitchen's estimate)`
+                        : ""}
+                    </p>
+                  )}
                   {ordering && (
                     <ButtonLink
                       href={`/kitchens/${kitchen.slug}/order?plan=${p.id}`}

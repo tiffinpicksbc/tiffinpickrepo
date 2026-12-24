@@ -13,6 +13,7 @@ import { Select } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
 import { BUILT_IN_CITIES } from "@/lib/constants/cities";
 import { DIETS } from "@/lib/constants/options";
+import { MEAL_STYLES } from "@/lib/constants/meal-styles";
 import { DEMO_DELIVERIES, DEMO_WAITLIST_NEARBY } from "@/lib/demo/dashboard";
 import {
   DASHBOARD_KITCHEN,
@@ -35,7 +36,16 @@ const reasons = [
   },
 ];
 
-const dietLinks = DIETS.filter((d) => d.value !== "no_preference");
+// What do you feel like? (founder, 2026-12-24: not only Indian; balanced and high-protein plans too.)
+const craveLinks: { href: string; label: string; veg?: boolean }[] = [
+  ...MEAL_STYLES.map((s) => ({ href: `/kitchens?style=${s.value}`, label: s.label })),
+  ...DIETS.filter((d) => d.value !== "no_preference").map((d) => ({
+    href: `/kitchens?diet=${d.value}`,
+    label: d.label,
+    veg: d.value === "veg" || d.value === "jain",
+  })),
+  { href: "/kitchens?trial=1", label: "Try one meal" },
+];
 
 // Three sample kitchens for the comparison preview, all delivering to Surrey.
 const comparePreview = ["newton-family-rasoi", "fleetwood-veg-tiffin", "willoughby-rasoi"]
@@ -75,18 +85,18 @@ export default async function HomePage() {
       <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 pt-8 pb-14 sm:pt-14 lg:grid-cols-[1.1fr_1fr] lg:gap-14">
         <div>
           <h1 className="font-display text-[2.6rem] leading-[1.05] text-balance sm:text-6xl lg:text-[4.1rem]">
-            Home-style Indian tiffin from kitchens near you
+            Home-cooked meal plans from kitchens near you
           </h1>
           <p className="mt-4 text-xl font-semibold">
-            Dal, sabzi, rotis and rice, cooked fresh and brought to you.
+            Traditional Indian tiffin, balanced meals and high-protein plans, cooked fresh and brought to you.
           </p>
           <p className="mt-3 max-w-xl text-lg leading-snug text-muted">
-            Compare home tiffin kitchens across Metro Vancouver and the Fraser Valley by price, menu and
-            delivery days. We check every kitchen&apos;s food permit before it&apos;s listed. Made for
-            students, open to everyone.
+            Compare local kitchens across Metro Vancouver and the Fraser Valley by price, menu and delivery
+            days. We check every kitchen&apos;s food permit before it&apos;s listed. Made for students, open
+            to everyone.
           </p>
 
-          <form action="/demo" className="mt-8 grid gap-3 sm:grid-cols-[1fr_auto]">
+          <form action="/kitchens" className="mt-8 grid gap-3 sm:grid-cols-[1fr_auto]">
             <div>
               <label htmlFor="hero-city" className="mb-1 block font-semibold">
                 Where should it come?
@@ -103,7 +113,11 @@ export default async function HomePage() {
             </div>
           </form>
           <p className="mt-3 text-sm text-muted">
-            Ordering opens at launch. Until then, browse a preview with sample kitchens.
+            New kitchens show up as they join.{" "}
+            <Link href="/demo" className="font-semibold text-brand underline-offset-4 hover:underline">
+              See a preview with sample kitchens
+            </Link>
+            .
           </p>
         </div>
 
@@ -126,19 +140,19 @@ export default async function HomePage() {
         </figure>
       </section>
 
-      <section aria-labelledby="diet-heading" className="mx-auto max-w-6xl px-4 pt-6">
-        <h2 id="diet-heading" className="text-xl font-bold">
-          What do you eat?
+      <section aria-labelledby="crave-heading" className="mx-auto max-w-6xl px-4 pt-6">
+        <h2 id="crave-heading" className="text-xl font-bold">
+          What do you feel like?
         </h2>
         <ul className="scroll-row -mx-4 mt-4 flex gap-2 overflow-x-auto px-4">
-          {dietLinks.map((d) => (
-            <li key={d.value}>
+          {craveLinks.map((c) => (
+            <li key={c.href}>
               <Link
-                href={`/demo?diet=${d.value}`}
+                href={c.href}
                 className="inline-flex min-h-12 items-center gap-2.5 rounded-full bg-cream px-5 font-semibold whitespace-nowrap hover:bg-line"
               >
-                <DietMark veg={d.value === "veg" || d.value === "jain"} />
-                {d.label}
+                {c.veg !== undefined && <DietMark veg={c.veg} />}
+                {c.label}
               </Link>
             </li>
           ))}

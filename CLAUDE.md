@@ -158,6 +158,13 @@ pnpm exec supabase migration new <name>
   soft-deleted. Admins read them (`/admin/kitchens/<id>`). Customers see it only through the browse functions
   below. Validation in `lib/validation/menu.ts`, mirrored by database checks
   (`is_allergen()`, `is_dish_diet()`).
+- Meal styles (founder, 2026-12-24: "I don't want to just stick with Indian theme ... balanced meals, protein-based
+  meals, traditional Indian lunches", `20270213000000_meal_styles`): each plan has `styles` (`indian`, `balanced`,
+  `high_protein`; `lib/constants/meal-styles.ts`) and an optional `protein_grams` per meal, set by the kitchen on
+  `/kitchen/plans`. Both are the kitchen's own description, like allergens: we never present "High protein" as a checked
+  nutrition claim, and grams always read "the kitchen's estimate". `live_kitchens()` returns the styles of a kitchen's
+  active plans (browse filter `?style=`, any of them; cards show them); `live_kitchen()` returns them per plan. The home
+  page's "What do you feel like?" chips link to `/kitchens?style=`, `?diet=` and `?trial=1`.
 - Plan templates (founder, 2026-12-23, `20270206000000_plan_templates`): ready-made plans so kitchens have less to set
   up. The founder adds, changes and hides them at `/admin/plan-templates` (`save_plan_template()`,
   `set_plan_template_active()`, admin, audited; starting set of 8: single tiffin, 1-week trial, weekly 5 or 6, 2 weeks,

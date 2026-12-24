@@ -34,6 +34,8 @@ export type LiveFilters = {
   /** ISO weekday (1 = Monday) the kitchen must deliver on. */
   weekday?: number;
   trialOnly?: boolean;
+  /** Meal styles: a kitchen matches if any of its plans has any style asked for. */
+  styles?: readonly string[];
 };
 
 export function filterKitchens(kitchens: readonly LiveKitchen[], f: LiveFilters): LiveKitchen[] {
@@ -44,7 +46,8 @@ export function filterKitchens(kitchens: readonly LiveKitchen[], f: LiveFilters)
       !(f.avoid ?? []).some((a) => k.allergens_contains.includes(a) || k.allergens_may_contain.includes(a)) &&
       (!f.maxPerMealCents || k.lowest_per_meal_cents <= f.maxPerMealCents) &&
       (!f.weekday || k.weekdays.includes(f.weekday)) &&
-      (!f.trialOnly || k.trial_price_cents !== null),
+      (!f.trialOnly || k.trial_price_cents !== null) &&
+      (!(f.styles ?? []).length || (f.styles ?? []).some((s) => k.styles.includes(s))),
   );
 }
 
@@ -95,6 +98,8 @@ export const kitchenPageSchema = z.object({
       what_is_in_a_meal: z.string(),
       meals: z.number().int(),
       price_cents: z.number().int(),
+      styles: z.array(z.string()).default([]),
+      protein_grams: z.number().int().nullable().default(null),
     }),
   ),
   dishes: z.array(

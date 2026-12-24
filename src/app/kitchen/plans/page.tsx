@@ -33,7 +33,7 @@ async function Plans({ templateId }: { templateId?: string }) {
   const template = templates.find((t) => t.id === templateId);
   const { data } = await supabase
     .from("plans")
-    .select("id, kind, name, what_is_in_a_meal, meals, price_cents, active")
+    .select("id, kind, name, what_is_in_a_meal, meals, price_cents, active, styles, protein_grams")
     .eq("vendor_id", kitchen.id)
     .is("deleted_at", null)
     .order("created_at");
@@ -72,6 +72,8 @@ async function Plans({ templateId }: { templateId?: string }) {
                         whatIsInAMeal: plan.what_is_in_a_meal,
                         meals: String(plan.meals),
                         price: centsToField(plan.price_cents),
+                        styles: plan.styles,
+                        proteinGrams: plan.protein_grams ? String(plan.protein_grams) : "",
                       }}
                     />
                     <div className="flex flex-wrap gap-3">
