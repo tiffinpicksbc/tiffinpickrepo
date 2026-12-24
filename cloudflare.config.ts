@@ -36,6 +36,10 @@ export default defineConfig({
       STRIPE_THIN_WEBHOOK_SECRET: bindings.secret(),
       // Site emails (Resend, from hello@tiffinpicks.ca). Set in Cloudflare by the founder on 2026-12-23.
       RESEND_API_KEY: bindings.secret(),
+      // Our own Google sign-in client (Google shows tiffinpicks.ca, not Supabase's address). Set in Cloudflare by the
+      // founder on 2026-12-24.
+      GOOGLE_CLIENT_ID: bindings.secret(),
+      GOOGLE_CLIENT_SECRET: bindings.secret(),
     },
   }),
 });
