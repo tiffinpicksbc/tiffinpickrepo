@@ -56,9 +56,15 @@ async function SignedInNote({ city, cities }: Props) {
       {home ? (
         <>
           <p>
-            You&apos;re signed up for <strong>{label}</strong>.
+            You&apos;re signed up for <strong>{label}</strong>. Kitchens show up for you as they start
+            delivering there.
           </p>
-          <ButtonLink href={`/kitchens?city=${home}`}>See kitchens in {label}</ButtonLink>
+          <div className="flex flex-wrap gap-3">
+            <ButtonLink href={`/kitchens?city=${home}`}>See kitchens in {label}</ButtonLink>
+            <ButtonLink href={`${welcomeHref(home)}&edit=1`} variant="secondary">
+              Change city
+            </ButtonLink>
+          </div>
         </>
       ) : (
         <>

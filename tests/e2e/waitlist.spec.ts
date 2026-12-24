@@ -133,6 +133,11 @@ test("a signed-up customer goes straight to their kitchens, and can change their
   await expect(page).toHaveURL(/\/kitchens\?city=surrey$/);
   await page.goto("/");
   await expect(page.locator("#join")).toContainText("You're signed up for");
+  // Signed up: a way to change city, never a loop back to sign-up (founder, 2026-12-24).
+  await expect(page.locator("#join").getByRole("link", { name: "Change city" })).toHaveAttribute(
+    "href",
+    "/account/welcome?city=surrey&edit=1",
+  );
 
   await page.goto("/account/welcome?edit=1");
   await expect(page.getByText("You're signed up for")).toContainText("Surrey");
