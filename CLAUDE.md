@@ -437,8 +437,9 @@ pnpm exec supabase migration new <name>
   invite link `/r/<code>` (`my_referrals()` makes the code on first use and returns counts only; "Invite a friend" on
   `/account` with Share and Copy). The link sets the `tp_ref` cookie for 30 days and opens the waitlist; a **new**
   waitlist sign-up then calls `record_referral()` (service role; unknown codes, inviting yourself and already-referred
-  emails are refused). The friend gets the usual waitlist welcome credit. When the friend's first paid plan meal is
-  delivered, trigger `deliveries_reward_referral` gives the inviter a `referral` credit (`referral_credit_cents`, $5,
+  emails are refused). The friend gets the usual waitlist welcome credit. When the friend has a meal delivered from a paid
+  plan of at least `credit_min_order_cents` (`20270211000000`, founder: a smaller first plan doesn't count but leaves the
+  referral open), trigger `deliveries_reward_referral` gives the inviter a `referral` credit (`referral_credit_cents`, $5,
   same minimum order and expiry as other credits), at most `referral_monthly_limit` (5) a Vancouver month, past which
   the referral closes as `over_limit`. Amounts on `/admin/terms` (`set_referral_rules()`, audited), shown through
   `credit_rules()`. `referrals` holds the friend's email and is admin-only; we never email the friend. The code (8 letters and numbers, unique,

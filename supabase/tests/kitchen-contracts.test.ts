@@ -93,7 +93,8 @@ describe("kitchen contracts", () => {
       "select action from public.audit_log where target_id = $1 order by created_at",
       [id],
     );
-    expect(audit.rows.map((r) => r.action)).toEqual([
+    // Every entry has the same time inside the test's transaction, so compare them sorted.
+    expect(audit.rows.map((r) => r.action).sort()).toEqual([
       "save_kitchen_contract",
       "save_kitchen_contract",
       "send_kitchen_contract",

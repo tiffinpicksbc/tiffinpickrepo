@@ -46,7 +46,7 @@ describe("customer credits", () => {
       referral_monthly_limit: 5,
     };
     expect(referralText(rules)).toBe(
-      "Your friend gets $10 off their first plan of $100 or more. You get $5 once their first meal is delivered, for up to 5 friends a month.",
+      "Your friend gets $10 off their first plan of $100 or more. You get $5 once their first meal from a plan of $100 or more is delivered, for up to 5 friends a month.",
     );
     expect(referralText({ ...rules, referral_monthly_limit: 0 })).toBeNull();
     expect(creditLine({ ...credit, kind: "referral", amount_cents: 500 }, now).title).toBe(

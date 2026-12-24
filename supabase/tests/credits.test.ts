@@ -239,8 +239,8 @@ describe("referrals", () => {
         [userId],
       )
     ).rows;
-  const deliverFirstMeal = async () => {
-    const id = await place();
+  const deliverFirstMeal = async (plan = planId) => {
+    const id = await place(plan);
     await db.query("update public.orders set status = 'active', paid_at = now() where id = $1", [id]);
     const [first, second] = (
       await db.query("select id from public.deliveries where order_id = $1 order by deliver_on", [id])
@@ -282,6 +282,16 @@ describe("referrals", () => {
       "select min_order_cents, expires_at > now() + interval '59 days' as lasts from public.customer_credits where kind = 'referral'",
     );
     expect(credit).toEqual({ min_order_cents: 10000, lasts: true });
+  });
+
+  it("need the friend's plan to be at least the credit minimum; a smaller one leaves the referral open", async () => {
+    const referrerId = await createUser(db);
+    await record((await codeOf(referrerId)).code, await emailOf(customerId));
+    await deliverFirstMeal(await addPlan(6000)); // $60, under the $100 minimum
+    expect(await referralCredits(referrerId)).toEqual([]);
+    expect((await one("select status from public.referrals")).status).toBe("joined");
+    await deliverFirstMeal(); // $120
+    expect(await referralCredits(referrerId)).toEqual([{ amount_cents: 500 }]);
   });
 
   it("stop at the monthly limit and can be switched off", async () => {

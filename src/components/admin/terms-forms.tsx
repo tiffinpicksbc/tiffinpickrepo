@@ -373,7 +373,7 @@ const CREDIT_FIELDS = [
   {
     name: "referralCredit",
     label: "Credit for inviting a friend ($)",
-    hint: "Once the friend's first meal is delivered. 0 = off.",
+    hint: "When the friend gets a meal from a plan at least the smallest plan above. 0 = off.",
   },
   { name: "referralLimit", label: "Friends a month", hint: "Most invite credits one person gets a month." },
 ] as const;
