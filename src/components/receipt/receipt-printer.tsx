@@ -32,6 +32,7 @@ export interface ReceiptPrinterProps {
   store: string;
   /** Under the name */
   address?: string;
+  taxNumber?: string;
   /** Printed as given */
   date?: string;
   orderNumber: string;
@@ -88,6 +89,7 @@ const feed = (() => {
 export function ReceiptPrinter({
   store,
   address,
+  taxNumber,
   date,
   orderNumber,
   detail,
@@ -446,6 +448,7 @@ export function ReceiptPrinter({
                 {store}
               </p>
               {address && <p className="mt-0.5 text-center">{address}</p>}
+              {taxNumber && <p className="mt-0.5 text-center">GST no. {taxNumber}</p>}
               <div className={rule} />
               <p className={line}>
                 <span>Order {orderNumber}</span>

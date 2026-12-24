@@ -29,7 +29,8 @@ const csp = [
   "object-src 'none'",
   "base-uri 'self'",
   // The "open your payouts dashboard" button posts to our server, which redirects to Stripe's Express dashboard.
-  "form-action 'self' https://connect.stripe.com",
+  // "Continue with Google" posts to our server, which redirects to Supabase Auth and on to Google's sign-in page.
+  `form-action 'self' https://connect.stripe.com ${storageOrigin} https://accounts.google.com`,
   "frame-ancestors 'none'",
 ].join("; ");
 

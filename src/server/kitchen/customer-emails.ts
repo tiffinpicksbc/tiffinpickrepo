@@ -16,7 +16,9 @@ import { createServiceClient } from "@/server/supabase/service";
 const FOOTER =
   "Tiffin Picks brings customers and local kitchens together. The kitchen cooks and delivers your meals.";
 
-async function customerEmail(db: ReturnType<typeof createServiceClient>, customerId: string) {
+async function customerEmail(db: ReturnType<typeof createServiceClient>, customerId: string | null) {
+  // A customer who deleted their account has no email left to send to.
+  if (!customerId) return null;
   const { data } = await db.auth.admin.getUserById(customerId);
   return data.user?.email ?? null;
 }
@@ -34,7 +36,7 @@ export async function emailOrderAccepted(orderId: string) {
   const { data: order } = await db
     .from("orders")
     .select(
-      "code, customer_id, status, plan_name, meals, total_cents, catering_quote_id, cancel_cutoff_hours, subtotal_cents, delivery_fee_cents, tax_cents, credit_cents, refunded_cents, paid_at, created_at, vendors(business_name), deliveries(deliver_on, window_end)",
+      "code, customer_id, status, plan_name, meals, total_cents, catering_quote_id, cancel_cutoff_hours, subtotal_cents, delivery_fee_cents, tax_cents, tax_rate_bps, gst_number, credit_cents, refunded_cents, paid_at, created_at, vendors(business_name), deliveries(deliver_on, window_end)",
     )
     .eq("id", orderId)
     .single();

@@ -14,6 +14,8 @@ export type CheckoutOrder = {
   meals: number;
   subtotal_cents: number;
   delivery_fee_cents: number;
+  /** The kitchen's GST, when it charges GST. */
+  tax_cents?: number;
   total_cents: number;
   commission_cents: number;
   /** Set for a catering booking: the request it answers. */
@@ -63,6 +65,16 @@ export function checkoutSessionParams(
         currency: "cad",
         unit_amount: order.delivery_fee_cents,
         product_data: { name: catering ? "Delivery" : `Delivery (${meals})` },
+      },
+    });
+  }
+  if (order.tax_cents) {
+    lineItems.push({
+      quantity: 1,
+      price_data: {
+        currency: "cad",
+        unit_amount: order.tax_cents,
+        product_data: { name: `GST charged by ${order.kitchen_name}` },
       },
     });
   }

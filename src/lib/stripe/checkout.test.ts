@@ -88,6 +88,18 @@ describe("checkoutSessionParams", () => {
   });
 });
 
+it("adds the kitchen's GST as its own line, still charging exactly the total", () => {
+  const taxed = { ...order, tax_cents: 363, total_cents: 7613 };
+  const p = checkoutSessionParams(taxed, { siteUrl: "https://x", email: "a@example.invalid", now });
+  expect(p.line_items!.at(-1)!.price_data).toMatchObject({
+    unit_amount: 363,
+    product_data: { name: "GST charged by Surrey Kitchen" },
+  });
+  const sum = p.line_items!.reduce((s, l) => s + l.price_data!.unit_amount! * l.quantity!, 0);
+  expect(sum).toBe(7613);
+  expect(p.payment_intent_data?.application_fee_amount).toBe(900);
+});
+
 describe("orderCreditCents", () => {
   it("is what food, delivery and tax cost less what the customer pays", () => {
     expect(orderCreditCents(order)).toBe(0);

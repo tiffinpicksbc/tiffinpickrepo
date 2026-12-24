@@ -121,6 +121,21 @@ pnpm exec supabase migration new <name>
   opens `/kitchens?city=`; an email that already has details keeps them and lands on `?registered=1` ("You were already
   registered"). **"Already signed up? Log in"** asks only the email (`sendCustomerMagicLink` with `mode=login`:
   `shouldCreateUser` false, an unknown email is told to sign up) and lands on `/kitchens?city=&back=1` ("Welcome back").
+  **Continue with Google** (founder asked for Google login): `GoogleSignIn` (`components/account/google-button.tsx`) above
+  the sign-up box and on `/account/login`; `startGoogleSignIn` (`server/actions/account-auth.ts`) sends the browser to
+  Google through Supabase, which returns to `/auth/confirm` with a code; a new customer lands on
+  `/account/welcome?login=google` to pick a city, an existing one goes to their kitchens. The button shows only while
+  Google is switched on in Supabase (`googleSignInOn()` reads Supabase's public auth settings, kept 5 minutes), so it
+  appears by itself once the founder sets it up: a free OAuth client in Google Cloud (redirect URI
+  `https://<project ref>.supabase.co/auth/v1/callback`), its ID and secret pasted into Supabase (Authentication, Sign In
+  / Providers, Google; that is auth configuration, not schema, so not a migration). Customers only; kitchens and admins
+  keep email codes. The CSP `form-action` allows the Supabase origin and accounts.google.com for this redirect.
+  **Our own address** (founder, 2026-12-24: Google's screen and email named "...supabase.co", which "looks fishy"):
+  with `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` set (Worker secrets, declared in `cloudflare.config.ts` once set),
+  `startGoogleSignIn` goes to Google directly with state, a nonce and PKCE (`lib/auth/google-oauth.ts`, a 10-minute
+  `tp_google_signin` cookie on the callback path), Google returns to `https://tiffinpicks.ca/auth/google/callback`
+  (must be an authorized redirect URI on the Google client), and the server swaps the code for Google's ID token and
+  calls Supabase `signInWithIdToken` with the raw nonce. Without them it falls back to the Supabase redirect.
   Logins stay saved: the Supabase session cookie lasts 400 days and `src/proxy.ts` refreshes it. Asking again inside
   Supabase's resend interval (a minute on the hosted project) shows the code box, not an error, since the code already
   sent still works (`isResendTooSoon()`). The email box is
@@ -211,8 +226,7 @@ pnpm exec supabase migration new <name>
   otherwise to the demo. Ordering opens in milestone 4; until then the kitchen page offers the waitlist.
 - Orders foundation (shared by milestones 4 to 7, `20261231000000_orders_foundation`): `orders` (one paid plan or
   catering quote; plan, prices, commission and delivery details copied at checkout; short `code` like TP-1A2B3C;
-  commission on the food subtotal only, not the delivery fee; `tax_cents` must be 0 until an accountant confirms
-  the rules), `deliveries` (one row per meal with its window copied), `ledger_entries` (every money movement,
+  commission on the food subtotal only, not the delivery fee; `tax_cents` is the kitchen's GST, below), `deliveries` (one row per meal with its window copied), `ledger_entries` (every money movement,
   each Stripe object once). Statuses: `order_status`, `delivery_status`. Customers read their own orders,
   kitchens their paid orders and deliveries, admins everything; **no one signed in writes them directly**: each
   milestone adds security-definer functions or validated server code for its changes.
@@ -270,6 +284,19 @@ pnpm exec supabase migration new <name>
   the same emails. The kitchen's new-order email still carries its copy when the order is paid. Lines come from
   `lib/marketplace/receipts.ts`: customer = plan food, delivery, credit, total paid, refunds; kitchen = the same plus our
   commission and what it earns. No tip (not part of the model) and a tax line only if an order has tax.
+- GST (founder, 2026-12-24: "each kitchen will decide if they want to tax it or not ... they should have that input
+  field in the kitchen portal", `20270214000000_kitchen_gst`): a kitchen registered for GST enters its GST number
+  (9 digits, RT, 4 digits; `lib/marketplace/gst.ts`) and ticks "Charge GST" at `/kitchen/gst` (`saveGstSettings`; owner
+  writes `vendors.gst_number` and `charges_gst` through RLS; charging needs a number). Trigger `orders_apply_gst`
+  (after `orders_apply_credit`, triggers fire in name order) adds `platform_settings.gst_rate_bps` (5%) on food plus
+  delivery, before any credit, and copies the rate and number onto the order (`tax_rate_bps`, `gst_number`), so later
+  changes never touch placed orders. Commission stays on the food only; the GST is part of what the kitchen is paid, and
+  the kitchen files and remits it. `checkout_preview()` and the order page show it, Stripe Checkout has a "GST charged
+  by <kitchen>" line, receipts show "GST (5%)" and "GST no." (`taxNumber`), and kitchen pages say "5% added at
+  checkout". The page never tells a kitchen whether it must register (it points to the CRA). Not done yet: GST on our
+  own commission (once Tiffin Picks registers, past $30,000) and a GST note on catering quotes before acceptance.
+  **For the accountant** (founder hasn't confirmed): GST on the price before Tiffin Picks credits; whether the platform
+  rules for unregistered sellers make us collect GST for kitchens that don't; CRA platform reporting of kitchens' sales.
 - Gifts and renewals (milestone 4, `20270106000000_gifts_and_renewals`): at checkout a customer can mark the
   order a gift (`is_gift`, `gift_from`, optional `gift_email` and `gift_message`); the delivery details are the
   recipient's and the order stays the buyer's. Once paid, the recipient gets one email (`sendGiftNotice`,
@@ -537,6 +564,14 @@ eta_to)` (Vancouver times; defaults to the delivery window), `mark_delivered(pho
   `delivery-photos` under `<vendor_id>/`, real image type checked on the server, read through 5-minute signed URLs;
   the owner, admins and that order's customer can read an attached photo. Every change is audited in `audit_log`.
   The customer is emailed (`server/kitchen/customer-emails.ts`, through `sendEmail`) when an order is declined and when a meal goes out.
+- **Delete my account** (founder, 2026-12-24, `20270216000000_delete_my_account`): `/account/delete` (linked at the
+  bottom of My orders). `delete_my_account()` refuses while a plan is awaiting the kitchen, active or paused, and for
+  kitchen owners and admins (they email hello@); otherwise it wipes the customer's name, phone, address, notes and gift
+  details on their orders (orders stay for tax records and payouts), deletes their `waitlist_students` row and referrals
+  naming their email, closes open catering requests, clears problem photos (returned for the server to remove from
+  Storage) and audits it without personal data. `deleteMyAccount` then deletes the login (credits, referral code and
+  waitlist places cascade; orders, problems, reviews and catering requests keep a null `customer_id`), emails a goodbye
+  and signs out. Code that emails a customer must skip a null `customer_id`.
 - Customers (founder, 2026-12-23: "why can't I see customers?", `/admin/customers`): everyone who signed up (and the
   old waitlist), newest first (200 shown), filter by city, with email consent shown; read through RLS like the CSV export.
 - Admin flow: `requireAdmin()` decides what to render. Reads go through RLS (`is_admin()`). Exports are

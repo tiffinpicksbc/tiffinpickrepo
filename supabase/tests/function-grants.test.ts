@@ -75,6 +75,7 @@ it("signed-in users can call only these privileged functions, each of which chec
     "create_my_kitchen",
     "credit_rules",
     "decline_order",
+    "delete_my_account",
     "dispatch_delivery",
     "home_design",
     "is_admin",
