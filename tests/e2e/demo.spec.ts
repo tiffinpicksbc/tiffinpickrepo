@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { expectAccessible } from "./support";
 
 test("customers can filter sample kitchens by city and diet", async ({ page }) => {
   await page.goto("/demo");
@@ -63,7 +64,22 @@ test("kitchen owners see the onboarding steps and a sample dashboard", async ({ 
   await expect(page).toHaveURL(/\/demo\/kitchen-dashboard$/);
   await expect(page.getByRole("link", { name: "I run a kitchen" })).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("heading", { name: "We check it, then you go live" })).toBeVisible();
-  await expect(page.getByRole("columnheader", { name: "Surrey · 5 meals" })).toBeVisible();
+  // The sample portal's tabs work (founder: "I can't click on any of the tabs").
+  await expect(page.getByRole("heading", { name: "Tomorrow you cook 9 meals" })).toBeVisible();
+  const surrey = page.getByRole("region", { name: "Deliveries in Surrey" });
+  await surrey.getByRole("button", { name: "Delivered" }).first().click();
+  await expect(surrey.getByText("Delivered ✓")).toBeVisible();
+  await page.getByRole("tab", { name: /New orders/ }).click();
+  await expect(page.getByRole("tab", { name: /New orders/ })).toHaveAttribute("aria-selected", "true");
+  await page.getByRole("button", { name: "Accept" }).first().click();
+  await expect(page.getByText("Accepted. It's on your list from Monday.")).toBeVisible();
+  await page.getByRole("tab", { name: "Menu" }).press("ArrowRight");
+  await page.getByRole("tab", { name: "Plans" }).click();
+  await expect(page.getByRole("heading", { name: "Your plans and prices" })).toBeVisible();
+  await page.getByRole("tab", { name: "Money" }).click();
+  await expect(page.getByText(/Paid to your bank/).first()).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Customers" })).toHaveCount(0);
+  await expectAccessible(page);
 });
 
 test("demo pages are kept out of search engines and never say permit checked", async ({ page }) => {
