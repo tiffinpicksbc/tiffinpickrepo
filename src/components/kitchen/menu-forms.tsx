@@ -37,11 +37,30 @@ export type DishValues = {
   mayContain: string[];
 };
 
-/** Adds a dish (empty `current`) or edits one. Allergens are declared per dish. */
-export function DishForm({ current }: { current?: DishValues }) {
+/**
+ * Adds a dish (empty `current`) or edits one. Allergens are declared per dish. `fromTiffy` is a dish Tiffy drafted
+ * from a menu photo: its allergens are only suggestions, so the owner must tick that they checked it before saving.
+ */
+export function DishForm({
+  current,
+  fromTiffy,
+  idPrefix,
+}: {
+  current?: DishValues;
+  fromTiffy?: boolean;
+  /** Unique field ids when several new-dish forms are on one page. */
+  idPrefix?: string;
+}) {
   const [state, action, pending] = useActionState(saveDish, initialFormState);
   const e = state.errors ?? {};
-  const p = current?.id ? `dish-${current.id.slice(0, 8)}` : "dish-new";
+  const p = idPrefix ?? (current?.id ? `dish-${current.id.slice(0, 8)}` : "dish-new");
+  if (fromTiffy && state.status === "success") {
+    return (
+      <p role="status" className="font-semibold text-brand">
+        {state.message}
+      </p>
+    );
+  }
   const picked = (key: keyof DishValues, fallback: string[]) =>
     state.status === "error" && state.values ? values(state, key) : fallback;
   return (
@@ -98,6 +117,30 @@ export function DishForm({ current }: { current?: DishValues }) {
         selected={picked("mayContain", current?.mayContain ?? [])}
         error={e.mayContain}
       />
+      {fromTiffy && (
+        <div>
+          <input type="hidden" name="fromTiffy" value="1" />
+          <label className="flex items-start gap-3 font-semibold">
+            <input
+              type="checkbox"
+              name="checked"
+              value="1"
+              required
+              className="mt-1 size-5 accent-brand"
+              aria-invalid={!!e.checked}
+              aria-describedby={e.checked ? `${p}-checked-error` : undefined}
+            />
+            <span>
+              I checked this dish: its name, what it&rsquo;s suitable for, and every allergen it contains.
+            </span>
+          </label>
+          {e.checked && (
+            <p id={`${p}-checked-error`} className="mt-1 text-sm font-semibold text-danger">
+              {e.checked}
+            </p>
+          )}
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-4">
         <Button type="submit" disabled={pending}>
           {pending ? "Saving…" : current?.id ? "Save dish" : "Add dish"}
