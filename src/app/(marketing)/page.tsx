@@ -6,7 +6,6 @@ import { CityOptions } from "@/components/forms/form-parts";
 import { SignUp } from "@/components/forms/sign-up";
 import { JsonLd } from "@/components/json-ld";
 import { Faq, FAQ, faqJsonLd } from "@/components/landing/faq";
-import { ScrollTiffin } from "@/components/landing/scroll-tiffin";
 import { HeroDelivery } from "@/components/landing/hero-delivery";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Select } from "@/components/ui/field";
@@ -26,15 +25,6 @@ import {
 } from "@/lib/demo/kitchens";
 import { site } from "@/lib/site";
 import { cityOptions } from "@/server/cities";
-
-const reasons = [
-  { title: "Permit checked", body: "We list a kitchen only after checking its food permit documents." },
-  { title: "Clear prices", body: "Plan rules and delivery fees shown up front, before you pay." },
-  {
-    title: "Made for students, open to all",
-    body: "Budget-friendly plans for students, professionals, families and anyone who misses home food.",
-  },
-];
 
 // Four kinds of meal as picture tiles in the hero (founder, 2026-12-24: "One indian, gym, protein based, Punjabi
 // tiffin"). Each opens the kitchens with that meal style.
@@ -275,27 +265,6 @@ export default async function HomePage() {
             </table>
           </div>
         </div>
-      </section>
-
-      <section
-        id="how-it-works"
-        aria-labelledby="how-heading"
-        className="mx-auto mt-20 max-w-6xl scroll-mt-20 px-4"
-      >
-        <div className="lg:rounded-3xl lg:bg-[#eef1f2] lg:px-12 lg:pt-12 lg:pb-4">
-          <h2 id="how-heading" className="font-display text-4xl leading-tight">
-            How it works
-          </h2>
-          <ScrollTiffin />
-        </div>
-        <p className="mt-10 max-w-3xl text-lg">
-          {reasons.map((r) => (
-            <span key={r.title}>
-              <span className="font-semibold">{r.title}.</span>{" "}
-              <span className="text-muted">{r.body}</span>{" "}
-            </span>
-          ))}
-        </p>
       </section>
 
       <section aria-labelledby="door-heading" className="mx-auto mt-20 max-w-5xl px-4">
