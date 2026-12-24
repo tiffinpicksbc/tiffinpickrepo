@@ -143,7 +143,7 @@ export function DayMenuForm({
 }
 
 export type PlanValues = {
-  id: string;
+  id?: string;
   kind: string;
   name: string;
   whatIsInAMeal: string;

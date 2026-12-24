@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { PlanForm } from "@/components/kitchen/menu-forms";
 import { KitchenSubpage, Panel } from "@/components/kitchen/subpage";
@@ -10,16 +11,26 @@ import { requireMyKitchen } from "@/server/kitchen/auth";
 
 export const metadata: Metadata = { title: "Plans" };
 
-export default function PlansPage() {
+export default async function PlansPage({ searchParams }: { searchParams: Promise<{ template?: string }> }) {
+  const { template } = await searchParams;
   return (
     <Suspense fallback={<p>Loading…</p>}>
-      <Plans />
+      <Plans templateId={template} />
     </Suspense>
   );
 }
 
-async function Plans() {
+async function Plans({ templateId }: { templateId?: string }) {
   const { supabase, kitchen } = await requireMyKitchen();
+  // Templates the founder manages at /admin/plan-templates (active ones only, through RLS).
+  const { data: templateRows } = await supabase
+    .from("plan_templates")
+    .select("id, name, kind, meals, what_is_in_a_meal, note")
+    .eq("active", true)
+    .order("sort_order")
+    .order("name");
+  const templates = templateRows ?? [];
+  const template = templates.find((t) => t.id === templateId);
   const { data } = await supabase
     .from("plans")
     .select("id, kind, name, what_is_in_a_meal, meals, price_cents, active")
@@ -89,8 +100,53 @@ async function Plans() {
           Changing a price only affects new orders. Customers who already paid keep their plan.
         </p>
       </Panel>
+      <Panel id="templates-heading" title="Start from a ready-made plan">
+        <p className="mb-4 text-muted">
+          Pick one and it fills in the form below. You only add your price, and you can change anything.
+        </p>
+        <ul className="grid gap-3 sm:grid-cols-2">
+          {templates.map((t) => (
+            <li key={t.id}>
+              <Link
+                href={`/kitchen/plans?template=${t.id}#add-plan-heading`}
+                aria-current={t.id === template?.id ? "true" : undefined}
+                className="flex min-h-14 flex-col justify-center rounded-xl border border-line px-4 py-2 hover:border-brand aria-[current]:border-brand aria-[current]:bg-brand-soft"
+              >
+                <span className="font-semibold">{t.name}</span>
+                {t.note && <span className="text-sm text-muted">{t.note}</span>}
+              </Link>
+            </li>
+          ))}
+          <li>
+            <Link
+              href="/kitchen/plans#add-plan-heading"
+              className="flex min-h-14 flex-col justify-center rounded-xl border border-dashed border-line px-4 py-2 hover:border-brand"
+            >
+              <span className="font-semibold">Make your own</span>
+              <span className="text-sm text-muted">Your own name, meals and price</span>
+            </Link>
+          </li>
+        </ul>
+      </Panel>
       <Panel id="add-plan-heading" title="Add a plan">
-        <PlanForm />
+        {template && (
+          <p className="mb-4 rounded-xl bg-brand-soft p-3">
+            Filled in from <strong>{template.name}</strong>. Add your price, check the rest, then press Add
+            plan.
+          </p>
+        )}
+        <PlanForm
+          key={template?.id ?? "own"}
+          current={
+            template && {
+              kind: template.kind,
+              name: template.name,
+              whatIsInAMeal: template.what_is_in_a_meal,
+              meals: String(template.meals),
+              price: "",
+            }
+          }
+        />
       </Panel>
     </KitchenSubpage>
   );

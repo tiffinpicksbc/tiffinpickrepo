@@ -121,6 +121,16 @@ test("a kitchen sets up delivery, dishes with allergens, the week's menu and pla
   await expect(plans.getByText("(paused)")).toBeVisible();
   await expectAccessible(page);
 
+  // A ready-made plan fills in the form; the kitchen adds only the price.
+  await page.getByRole("link", { name: /4 weeks, Mon–Fri/ }).click();
+  await expect(newPlan.getByLabel("Plan name")).toHaveValue("4 weeks, Mon–Fri");
+  await expect(newPlan.getByLabel("Type")).toHaveValue("monthly");
+  await expect(newPlan.getByLabel("Number of meals")).toHaveValue("20");
+  await newPlan.getByLabel("Price for the plan ($)").fill("260");
+  await newPlan.getByRole("button", { name: "Add plan" }).click();
+  await expect(plans.getByText("Monthly · 20 meals · $260 ($13 a meal)")).toBeVisible();
+  await expectAccessible(page);
+
   await page.goto("/kitchen");
   await expect(page.getByRole("link", { name: /Menu\s+1 dish/ })).toBeVisible();
   await expect(page.getByRole("link", { name: /Delivery\s+2 cities, 7 days a week/ })).toBeVisible();
