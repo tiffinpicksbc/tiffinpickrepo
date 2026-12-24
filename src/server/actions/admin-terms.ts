@@ -171,6 +171,14 @@ export async function updateCreditRules(_prev: FormState, form: FormData): Promi
     logError("set_credit_rules failed", { code: error.code });
     return SAVE_FAILED;
   }
+  const { error: referralError } = await admin.supabase.rpc("set_referral_rules", {
+    p_referral_credit_cents: d.referralCredit,
+    p_referral_monthly_limit: d.referralLimit,
+  });
+  if (referralError) {
+    logError("set_referral_rules failed", { code: referralError.code });
+    return SAVE_FAILED;
+  }
   revalidatePath("/admin/terms");
   revalidatePath("/", "layout");
   return { status: "success", message: "Credit rules saved. They apply from now on." };

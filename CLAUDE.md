@@ -433,6 +433,18 @@ pnpm exec supabase migration new <name>
   is spent by one order (`orders_credit_once`); an order never paid or declined gives it back. Stripe Checkout shows
   the food line less the credit (`orderCreditCents()`), receipts add a "Tiffin Picks credit" line, the order page and
   My orders ("Your credits") show it, and the waitlist form says what joining is worth.
+- Referrals (founder, 2026-12-24: "yes build referrals with $5", `20270210000000_referrals`): each customer has an
+  invite link `/r/<code>` (`my_referrals()` makes the code on first use and returns counts only; "Invite a friend" on
+  `/account` with Share and Copy). The link sets the `tp_ref` cookie for 30 days and opens the waitlist; a **new**
+  waitlist sign-up then calls `record_referral()` (service role; unknown codes, inviting yourself and already-referred
+  emails are refused). The friend gets the usual waitlist welcome credit. When the friend's first paid plan meal is
+  delivered, trigger `deliveries_reward_referral` gives the inviter a `referral` credit (`referral_credit_cents`, $5,
+  same minimum order and expiry as other credits), at most `referral_monthly_limit` (5) a Vancouver month, past which
+  the referral closes as `over_limit`. Amounts on `/admin/terms` (`set_referral_rules()`, audited), shown through
+  `credit_rules()`. `referrals` holds the friend's email and is admin-only; we never email the friend. The code (8 letters and numbers, unique,
+  shown on `/account`) can also be typed into the waitlist form ("Have an invite code from a friend?", `inviteCode`);
+  a typed code wins over the cookie. Every offer shows `CREDIT_OFFER_TERMS` (founder, 2026-12-24: we can end the offers
+  at any time; credits already given still work until they expire). Ending an offer = setting its amount to $0.
 - Kitchen contracts (founder, 2026-12-23, `20270209000000_kitchen_contracts`): at `/admin/kitchens/<id>/contract` an
   admin starts a kitchen's contract from the standard DRAFT agreement and that kitchen's terms (`contractDraft()`,
   `lib/legal/kitchen-contract.ts`), edits the text (`save_kitchen_contract()`, drafts only, one draft or sent contract per

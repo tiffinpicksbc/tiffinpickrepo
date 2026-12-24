@@ -1,5 +1,6 @@
 "use client";
 
+import { CREDIT_OFFER_TERMS } from "@/lib/marketplace/credits";
 import type { CityOption } from "@/lib/constants/cities";
 
 import { useActionState, useEffect, useRef } from "react";
@@ -81,7 +82,12 @@ export function CustomerWaitlistForm({
         </p>
       )}
 
-      {promo && !account?.entry && <p className="font-semibold text-brand">{promo}</p>}
+      {promo && !account?.entry && (
+        <div>
+          <p className="font-semibold text-brand">{promo}</p>
+          <p className="mt-1 text-xs text-muted">{CREDIT_OFFER_TERMS}</p>
+        </div>
+      )}
 
       <div className="grid gap-5 sm:grid-cols-2">
         {!account && (
@@ -144,6 +150,31 @@ export function CustomerWaitlistForm({
         selected={state.values ? values(state, "diets") : (entry?.diets ?? [])}
         error={e.diets}
       />
+
+      {!entry && (
+        <details className="group" open={!!e.inviteCode || !!value(state, "inviteCode")}>
+          <summary className="cursor-pointer font-semibold text-brand">
+            Have an invite code from a friend?
+          </summary>
+          <div className="mt-3">
+            <Field id="c-invite" label="Invite code" optional error={e.inviteCode}>
+              {(d) => (
+                <Input
+                  id="c-invite"
+                  name="inviteCode"
+                  autoComplete="off"
+                  autoCapitalize="characters"
+                  maxLength={12}
+                  className="w-40 uppercase"
+                  defaultValue={value(state, "inviteCode") ?? ""}
+                  aria-invalid={!!e.inviteCode}
+                  aria-describedby={d}
+                />
+              )}
+            </Field>
+          </div>
+        </details>
+      )}
 
       {entry?.consentEmail ? (
         <p className="text-muted">We&apos;ll email you when we launch in your city.</p>

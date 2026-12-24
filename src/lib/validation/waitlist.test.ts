@@ -20,6 +20,12 @@ describe("customerWaitlistSchema", () => {
     });
   });
 
+  it("takes a friend's invite code, tidied, and refuses a wrong one", () => {
+    expect(customerWaitlistSchema.parse({ ...valid, inviteCode: " k7m2-qx9p " }).inviteCode).toBe("K7M2QX9P");
+    expect(customerWaitlistSchema.parse({ ...valid, inviteCode: "" }).inviteCode).toBeUndefined();
+    expect(customerWaitlistSchema.safeParse({ ...valid, inviteCode: "K7M2QX9O" }).success).toBe(false);
+  });
+
   it("asks for a city", () => {
     const r = customerWaitlistSchema.safeParse({ email: "a@b.ca", city: "" });
     expect(r.success).toBe(false);

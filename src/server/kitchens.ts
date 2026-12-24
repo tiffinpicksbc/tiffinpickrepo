@@ -75,6 +75,8 @@ export async function creditRules(): Promise<CreditRules> {
       credit_every_cents: 0,
       credit_min_order_cents: 0,
       credit_days: 60,
+      referral_credit_cents: 0,
+      referral_monthly_limit: 0,
     };
   }
   return data;

@@ -441,14 +441,14 @@ isOneToOne: false
                   ]
                 },"platform_settings": {
                   Row: {
-                    "business_mailing_address": string | null,"catering_min_days_ahead": number,"change_cutoff_hours": number,"checkout_hold_minutes": number,"credit_amount_cents": number,"credit_days": number,"credit_every_cents": number,"credit_min_order_cents": number,"default_catering_cancel_hours": number,"default_commission_bps": number,"default_first_payout_delay_days": number,"default_new_kitchen_daily_order_limit": number | null,"default_new_kitchen_days": number,"default_payout_frequency": Database["public"]['Enums']["payout_frequency"],"default_payout_weekday": number,"default_reserve_bps": number,"id": boolean,"launch_credit_cents": number,"leaving_notice_days": number,"updated_at": string,"updated_by": string | null
+                    "business_mailing_address": string | null,"catering_min_days_ahead": number,"change_cutoff_hours": number,"checkout_hold_minutes": number,"credit_amount_cents": number,"credit_days": number,"credit_every_cents": number,"credit_min_order_cents": number,"default_catering_cancel_hours": number,"default_commission_bps": number,"default_first_payout_delay_days": number,"default_new_kitchen_daily_order_limit": number | null,"default_new_kitchen_days": number,"default_payout_frequency": Database["public"]['Enums']["payout_frequency"],"default_payout_weekday": number,"default_reserve_bps": number,"id": boolean,"launch_credit_cents": number,"leaving_notice_days": number,"referral_credit_cents": number,"referral_monthly_limit": number,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "business_mailing_address"?: string | null,"catering_min_days_ahead"?: number,"change_cutoff_hours"?: number,"checkout_hold_minutes"?: number,"credit_amount_cents"?: number,"credit_days"?: number,"credit_every_cents"?: number,"credit_min_order_cents"?: number,"default_catering_cancel_hours"?: number,"default_commission_bps"?: number,"default_first_payout_delay_days"?: number,"default_new_kitchen_daily_order_limit"?: number | null,"default_new_kitchen_days"?: number,"default_payout_frequency"?: Database["public"]['Enums']["payout_frequency"],"default_payout_weekday"?: number,"default_reserve_bps"?: number,"id"?: boolean,"launch_credit_cents"?: number,"leaving_notice_days"?: number,"updated_at"?: string,"updated_by"?: string | null
+                    "business_mailing_address"?: string | null,"catering_min_days_ahead"?: number,"change_cutoff_hours"?: number,"checkout_hold_minutes"?: number,"credit_amount_cents"?: number,"credit_days"?: number,"credit_every_cents"?: number,"credit_min_order_cents"?: number,"default_catering_cancel_hours"?: number,"default_commission_bps"?: number,"default_first_payout_delay_days"?: number,"default_new_kitchen_daily_order_limit"?: number | null,"default_new_kitchen_days"?: number,"default_payout_frequency"?: Database["public"]['Enums']["payout_frequency"],"default_payout_weekday"?: number,"default_reserve_bps"?: number,"id"?: boolean,"launch_credit_cents"?: number,"leaving_notice_days"?: number,"referral_credit_cents"?: number,"referral_monthly_limit"?: number,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "business_mailing_address"?: string | null,"catering_min_days_ahead"?: number,"change_cutoff_hours"?: number,"checkout_hold_minutes"?: number,"credit_amount_cents"?: number,"credit_days"?: number,"credit_every_cents"?: number,"credit_min_order_cents"?: number,"default_catering_cancel_hours"?: number,"default_commission_bps"?: number,"default_first_payout_delay_days"?: number,"default_new_kitchen_daily_order_limit"?: number | null,"default_new_kitchen_days"?: number,"default_payout_frequency"?: Database["public"]['Enums']["payout_frequency"],"default_payout_weekday"?: number,"default_reserve_bps"?: number,"id"?: boolean,"launch_credit_cents"?: number,"leaving_notice_days"?: number,"updated_at"?: string,"updated_by"?: string | null
+                    "business_mailing_address"?: string | null,"catering_min_days_ahead"?: number,"change_cutoff_hours"?: number,"checkout_hold_minutes"?: number,"credit_amount_cents"?: number,"credit_days"?: number,"credit_every_cents"?: number,"credit_min_order_cents"?: number,"default_catering_cancel_hours"?: number,"default_commission_bps"?: number,"default_first_payout_delay_days"?: number,"default_new_kitchen_daily_order_limit"?: number | null,"default_new_kitchen_days"?: number,"default_payout_frequency"?: Database["public"]['Enums']["payout_frequency"],"default_payout_weekday"?: number,"default_reserve_bps"?: number,"id"?: boolean,"launch_credit_cents"?: number,"leaving_notice_days"?: number,"referral_credit_cents"?: number,"referral_monthly_limit"?: number,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     
@@ -544,6 +544,40 @@ isOneToOne: false
       columns: ["vendor_id"]
 isOneToOne: false
       referencedRelation: "vendors"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"referral_codes": {
+                  Row: {
+                    "code": string,"created_at": string,"customer_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "code": string,"created_at"?: string,"customer_id": string
+                  }
+                  Update: {
+                    "code"?: string,"created_at"?: string,"customer_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"referrals": {
+                  Row: {
+                    "created_at": string,"credit_id": string | null,"id": string,"referred_email": string,"referrer_id": string,"rewarded_at": string | null,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"credit_id"?: string | null,"id"?: string,"referred_email": string,"referrer_id": string,"rewarded_at"?: string | null,"status"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"credit_id"?: string | null,"id"?: string,"referred_email"?: string,"referrer_id"?: string,"rewarded_at"?: string | null,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "referrals_credit_id_fkey"
+      columns: ["credit_id"]
+isOneToOne: false
+      referencedRelation: "customer_credits"
       referencedColumns: ["id"]
     }
                   ]
@@ -915,7 +949,7 @@ isOneToOne: false
                            },
 "credit_rules":
 { Args: Record<PropertyKey, never>; Returns: {
-              "credit_amount_cents": number,"credit_days": number,"credit_every_cents": number,"credit_min_order_cents": number,"launch_credit_cents": number
+              "credit_amount_cents": number,"credit_days": number,"credit_every_cents": number,"credit_min_order_cents": number,"launch_credit_cents": number,"referral_credit_cents": number,"referral_monthly_limit": number
             }[]
                            },
 "decline_order":
@@ -1078,6 +1112,11 @@ isOneToOne: false
               "code": string,"created_at": string,"id": string,"kitchen_name": string,"kitchen_slug": string,"meals": number,"meals_left": number,"next_delivery": string,"plan_name": string,"refunded_cents": number,"starts_on": string,"status": Database["public"]['Enums']["order_status"],"total_cents": number
             }[]
                            },
+"my_referrals":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "code": string,"joined": number,"rewarded": number
+            }[]
+                           },
 "my_terms_accepted":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
@@ -1144,6 +1183,9 @@ isOneToOne: false
 "record_prospect_email":
 { Args: { "p_body": string,"p_id": string,"p_resend_id": string,"p_subject": string,"p_to": string }; Returns: undefined
                            },
+"record_referral":
+{ Args: { "p_code": string,"p_email": string }; Returns: boolean
+                           },
 "record_refund":
 { Args: { "p_amount": number,"p_fee_amount": number,"p_fee_refund": string,"p_payment_intent": string,"p_refund": string,"p_refunded_total": number }; Returns: boolean
                            },
@@ -1209,6 +1251,9 @@ isOneToOne: false
                            },
 "set_prospect_status":
 { Args: { "p_id": string,"p_notes": string,"p_status": string }; Returns: undefined
+                           },
+"set_referral_rules":
+{ Args: { "p_referral_credit_cents": number,"p_referral_monthly_limit": number }; Returns: undefined
                            },
 "set_review_hidden":
 { Args: { "p_hidden": boolean,"p_reason": string,"p_review": string }; Returns: undefined
