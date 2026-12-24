@@ -34,6 +34,15 @@ export function KitchenReviews({
       <h2 id="reviews-heading" className="text-xl font-bold">
         Reviews
       </h2>
+      {summary && (
+        <div className="mt-3 rounded-2xl bg-brand-soft px-4 py-3">
+          <p>{summary.summary}</p>
+          <p className="mt-1 text-sm text-muted">
+            Summary by {TIFFY}, our AI helper, from {summary.review_count} written reviews. It can make
+            mistakes; read the reviews below.
+          </p>
+        </div>
+      )}
       {reviews.length === 0 ? (
         <p className="mt-2 text-muted">No reviews yet. Only customers who had a meal delivered can review.</p>
       ) : (
@@ -53,15 +62,6 @@ export function KitchenReviews({
             From {reviews.length} review{reviews.length === 1 ? "" : "s"} by customers who had a meal
             delivered.
           </p>
-          {summary && (
-            <div className="mt-4 rounded-2xl bg-brand-soft px-4 py-3">
-              <p>{summary.summary}</p>
-              <p className="mt-1 text-sm text-muted">
-                Summary by {TIFFY}, our AI helper, from {summary.review_count} written reviews. It can make
-                mistakes; read the reviews below.
-              </p>
-            </div>
-          )}
           {withText.length > 0 && (
             <ul className="mt-4 divide-y divide-line rounded-2xl border border-line">
               {withText.map((r, i) => (

@@ -55,15 +55,18 @@ Return only JSON, no other words: {"city":string|null,"diets":[string],"avoid":[
 - diets: any of ${PICKABLE_DIETS.map((d) => `"${d.value}" (${d.label})`).join(", ")}. "No onion or garlic" means "jain". Only what they ask for.
 - avoid: allergens they can't eat, any of ${ALLERGENS.map((a) => `"${a.value}"`).join(", ")}. "Dairy" or "lactose" is "milk", "gluten" is "wheat", "nuts" is both "peanuts" and "tree_nuts".
 - styles: any of ${MEAL_STYLES.map((s) => `"${s.value}" (${s.label})`).join(", ")}. Gym, muscle or protein means "high_protein"; healthy or light means "balanced"; dal, roti, desi or ghar ka khana means "indian".
-- max_dollars_per_meal: a price per meal they name, else null. weekday: a day of the week they name, lower case, else null. trial: true if they want to try one meal or a trial first.
+- max_dollars_per_meal: only a dollar amount they actually write ("under $15" is 15); words like cheap or budget are not an amount, so null. weekday: a day of the week they name, lower case, else null. trial: true if they want to try one meal or a trial first.
 Use only these values. If unsure, leave it out.`;
 }
 
+/** A list, or one value on its own (the model sometimes drops the brackets). */
+const list = z.preprocess((v) => (typeof v === "string" ? [v] : v), z.array(z.string()).nullish());
+
 const answer = z.object({
   city: z.string().nullish(),
-  diets: z.array(z.string()).nullish(),
-  avoid: z.array(z.string()).nullish(),
-  styles: z.array(z.string()).nullish(),
+  diets: list,
+  avoid: list,
+  styles: list,
   max_dollars_per_meal: z.number().nullish(),
   weekday: z.string().nullish(),
   trial: z.boolean().nullish(),

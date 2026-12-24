@@ -32,6 +32,13 @@ describe("What should I eat?", () => {
       trial: true,
     });
     expect(parseFinder({ city: "toronto" }, cities)!.city).toBeUndefined();
+    expect(parseFinder({ city: "burnaby", avoid: "milk", max_dollars_per_meal: null }, cities)).toMatchObject(
+      {
+        city: "burnaby",
+        avoid: ["milk"],
+        max: undefined,
+      },
+    );
     expect(parseFinder("nonsense", cities)).toBeNull();
   });
 

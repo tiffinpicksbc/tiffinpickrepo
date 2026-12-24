@@ -77,7 +77,11 @@ const NEVER_IN_OPENING =
 
 /** Tiffy's paragraph tidied, or null if it isn't one we'd send. */
 export function cleanOpening(text: string): string | null {
-  const s = text.replace(/\s+/g, " ").replace(/^["'“”]+|["'“”]+$/g, "").trim();
+  const s = text
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/^["'“”]+|["'“”]+$/g, "")
+    .trim();
   if (s.length < 60 || s.length > 600 || NEVER_IN_OPENING.test(s)) return null;
   return s;
 }

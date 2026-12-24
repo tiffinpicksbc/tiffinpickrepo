@@ -38,11 +38,14 @@ export function wordAllergens(text: string): Allergen[] {
   return allergenValues.filter((a) => ALLERGEN_WORDS[a].test(text));
 }
 
+/** A list, or one value on its own (the model sometimes drops the brackets). */
+const oneOrMany = z.preprocess((v) => (typeof v === "string" ? [v] : v), z.array(z.string()).nullish());
+
 const rawDish = z.object({
   name: z.string().trim().min(1).max(200),
   description: z.string().trim().max(600).optional().nullable(),
-  diets: z.array(z.string()).optional().nullable(),
-  likely_allergens: z.array(z.string()).optional().nullable(),
+  diets: oneOrMany,
+  likely_allergens: oneOrMany,
 });
 
 export type MenuDraftDish = {

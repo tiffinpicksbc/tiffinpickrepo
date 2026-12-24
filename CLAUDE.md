@@ -589,6 +589,17 @@ eta_to)` (Vancouver times; defaults to the delivery window), `mark_delivered(pho
   checked this dish" (checked on the server). "Read this page in ਪੰਜਾਬੀ / हिन्दी / ગુજરાતી" (`TranslateBar`,
   `translatePage`) translates kitchen pages, never ones with customers' details or the agreement (`translatable()`),
   cached per text in `tiffy_translations` (server only), 30 new pages a day; the English page is what counts.
+  **"What should I eat?"** (home page, under "What do you feel like?", `MealFinder`, `findMeals`): free words become our
+  own browse filters (`lib/tiffy/finder.ts`: Tiffy only picks values from our lists, so results are our listings and
+  nothing is made up); when Tiffy is off, busy or asked too often, `wordsFinder()` matches the same words (and campus
+  names) so the box always works; `/kitchens?asked=tiffy|words|none` says the filters came from their words. Emails
+  and phone numbers are removed before anything is sent. **Review summaries**: the daily `review-summaries` job writes
+  one line per kitchen with at least 3 visible written reviews into `kitchen_review_summaries` (server only, read
+  through `kitchen_review_summary(slug)`, listed kitchens only; `20270219000000`), shown on the kitchen page as "Summary
+  by Tiffy"; hiding or editing a review drops it at once (trigger), and `cleanSummary()` refuses any sentence about
+  safety, hygiene, health, allergies or permits. **Admin**: "Draft a personal opening with Tiffy" on
+  `/admin/prospects/<id>/email` writes only the first paragraph from the business's public details; what we promise
+  stays our fixed words (`cleanOpening()`).
 - Customers (founder, 2026-12-23: "why can't I see customers?", `/admin/customers`): everyone who signed up (and the
   old waitlist), newest first (200 shown), filter by city, with email consent shown; read through RLS like the CSV export.
 - Admin flow: `requireAdmin()` decides what to render. Reads go through RLS (`is_admin()`). Exports are
@@ -633,7 +644,9 @@ eta_to)` (Vancouver times; defaults to the delivery window), `mark_delivered(pho
   "Dish Orbit Carousel" (21st.dev, MIT, credited in the file), GSAP, loaded only on wide screens
   (`KitchenOrbitLazy`). It shows the sample kitchens, marked "Sample", each with a round plate picture
   (`samplePlate()`, `public/images/plates/`, Stable Diffusion XL; vegetarian-only kitchens never get meat or fish) and
-  links to the kitchen and to compare; a rating shows only for real reviews. Real kitchens join it only with their own
+  links to the kitchen and to compare; a rating shows only for real reviews. Scrolling passes through it once each way and never
+  loops (a loop trapped the page between the hero and the sign-up box, 2026-12-24; arrows, keys and swipes still go
+  round). Real kitchens join it only with their own
   photos. **"Revert to original"** (founder's words): switch `/admin/site` to Original (or `update
 platform_settings set home_design = 'original'` through a migration if the admin page is unreachable); remove the
   new design's code only if the founder asks.

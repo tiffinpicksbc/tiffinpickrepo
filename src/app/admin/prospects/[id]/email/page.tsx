@@ -65,7 +65,9 @@ async function tiffyOpening(p: {
   const opening = cleanOpening(answer.text);
   return opening
     ? { opening, note: `${TIFFY} wrote the first paragraph. Read it, and change anything that isn't right.` }
-    : { note: `${TIFFY}'s draft didn't pass our checks, so this is the standard opening. Try again for another.` };
+    : {
+        note: `${TIFFY}'s draft didn't pass our checks, so this is the standard opening. Try again for another.`,
+      };
 }
 
 const sentOn = (iso: string) =>
@@ -154,7 +156,10 @@ async function EmailProspect({ params, searchParams }: { params: Params; searchP
             </p>
           )}
           <p className="text-sm">
-            <Link href={`/admin/prospects/${p.id}/email?tiffy=1`} className="font-semibold text-brand underline">
+            <Link
+              href={`/admin/prospects/${p.id}/email?tiffy=1`}
+              className="font-semibold text-brand underline"
+            >
               {personal ? `Ask ${TIFFY} again` : `Draft a personal opening with ${TIFFY}`}
             </Link>
           </p>
