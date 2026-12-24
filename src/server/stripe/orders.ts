@@ -256,7 +256,7 @@ export async function sendKitchenNewOrder(orderId: string) {
   const { data: order } = await db
     .from("orders")
     .select(
-      "code, plan_name, meals, total_cents, commission_cents, customer_name, delivery_city, catering_quote_id, subtotal_cents, delivery_fee_cents, tax_cents, refunded_cents, paid_at, created_at, vendors(owner_id, business_name), deliveries(deliver_on, window_end)",
+      "code, plan_name, meals, total_cents, commission_cents, customer_name, delivery_city, catering_quote_id, subtotal_cents, delivery_fee_cents, tax_cents, tax_rate_bps, gst_number, refunded_cents, paid_at, created_at, vendors(owner_id, business_name), deliveries(deliver_on, window_end)",
     )
     .eq("id", orderId)
     .single();

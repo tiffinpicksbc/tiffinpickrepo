@@ -45,7 +45,7 @@ async function Orders() {
     supabase
       .from("orders")
       .select(
-        "id, code, status, plan_name, meals, starts_on, customer_name, delivery_city, delivery_address, delivery_notes, subtotal_cents, delivery_fee_cents, tax_cents, total_cents, commission_cents, refunded_cents, decline_reason, decline_refund_status, paid_at, created_at",
+        "id, code, status, plan_name, meals, starts_on, customer_name, delivery_city, delivery_address, delivery_notes, subtotal_cents, delivery_fee_cents, tax_cents, tax_rate_bps, gst_number, total_cents, commission_cents, refunded_cents, decline_reason, decline_refund_status, paid_at, created_at",
       )
       .eq("vendor_id", kitchen.id)
       .order("created_at", { ascending: false })
@@ -205,6 +205,8 @@ type OrderRow = {
   subtotal_cents: number;
   delivery_fee_cents: number;
   tax_cents: number;
+  tax_rate_bps: number | null;
+  gst_number: string | null;
   total_cents: number;
   commission_cents: number;
   refunded_cents: number;

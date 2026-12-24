@@ -35,7 +35,7 @@ describe("receipts", () => {
       tax_cents: 350,
       total_cents: 7350,
     });
-    expect(r.items.at(-1)).toEqual({ label: "Tax", cents: 350 });
+    expect(r.items.at(-1)).toEqual({ label: "GST", cents: 350 });
     expect(r.after).toEqual([{ label: "Refunded", cents: -1400 }]);
   });
 
@@ -72,5 +72,38 @@ describe("receiptText", () => {
     expect(text).toContain("Receipt for order TP-1A2B3C");
     expect(text).toContain("Weekly veg: $60.00\nDelivery: $10.00\nCustomer paid: $70.00");
     expect(text).toContain("Tiffin Picks commission: -$9.00\nYou earn: $61.00");
+  });
+});
+
+describe("GST on receipts", () => {
+  it("shows the kitchen's GST with its rate and GST number, only when the order charged GST", () => {
+    const base = {
+      code: "TP-GST1",
+      kitchen_name: "K",
+      plan_name: "Lunch",
+      meals: 5,
+      subtotal_cents: 12000,
+      delivery_fee_cents: 1250,
+      refunded_cents: 0,
+      created_at: "2027-01-04T18:00:00Z",
+    };
+    const taxed = customerReceipt({
+      ...base,
+      tax_cents: 663,
+      tax_rate_bps: 500,
+      gst_number: "123456789RT0001",
+      total_cents: 13913,
+    });
+    expect(taxed.items).toContainEqual({ label: "GST (5%)", cents: 663 });
+    expect(taxed.taxNumber).toBe("123456789RT0001");
+    expect(receiptText(taxed)).toContain("GST no. 123456789RT0001");
+    const plain = customerReceipt({
+      ...base,
+      tax_cents: 0,
+      gst_number: "123456789RT0001",
+      total_cents: 13250,
+    });
+    expect(plain.items.map((l) => l.label)).not.toContain("GST (5%)");
+    expect(plain.taxNumber).toBeUndefined();
   });
 });

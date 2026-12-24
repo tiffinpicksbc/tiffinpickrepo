@@ -34,6 +34,7 @@ export function ReceiptDocument({
         <p className="text-sm text-muted">Receipt</p>
         <h2 className="mt-1 text-xl font-bold">{r.store}</h2>
         {r.address && <p className="text-sm text-muted">{r.address}</p>}
+        {r.taxNumber && <p className="text-sm text-muted">GST no. {r.taxNumber}</p>}
         <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
           <dt className="text-muted">Order</dt>
           <dd className="font-semibold">{r.orderNumber}</dd>

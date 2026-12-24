@@ -87,6 +87,8 @@ export const kitchenPageSchema = z.object({
   permit_checked_on: z.string(),
   delivery_fee_cents: z.number().int(),
   min_order_cents: z.number().int(),
+  charges_gst: z.boolean().optional().default(false),
+  gst_rate_bps: z.number().int().nullable().optional(),
   cities: z.array(z.string()),
   days: z.array(day),
   closed: z.array(z.object({ date: z.string(), reason: z.string().nullable() })),

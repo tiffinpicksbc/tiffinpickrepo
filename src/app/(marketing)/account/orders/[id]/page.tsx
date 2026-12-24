@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { gstLabel } from "@/lib/marketplace/gst";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { OrderActions, SkipMealButton } from "@/components/account/order-actions";
@@ -48,6 +49,8 @@ const orderSchema = z.object({
   subtotal_cents: z.number(),
   delivery_fee_cents: z.number(),
   tax_cents: z.number(),
+  tax_rate_bps: z.number().nullable().optional(),
+  gst_number: z.string().nullable().optional(),
   total_cents: z.number(),
   refunded_cents: z.number(),
   refund_if_cancelled: z.number().nullable(),
@@ -365,7 +368,9 @@ export default async function OrderPage({
           <dl className="mt-3 space-y-1 text-sm">
             <Row label="Food" value={formatCents(order.subtotal_cents)} />
             <Row label="Delivery" value={formatCents(order.delivery_fee_cents)} />
-            {order.tax_cents > 0 && <Row label="Tax" value={formatCents(order.tax_cents)} />}
+            {order.tax_cents > 0 && (
+              <Row label={gstLabel(order.tax_rate_bps)} value={formatCents(order.tax_cents)} />
+            )}
             <Row label="Total paid" value={formatCents(order.total_cents)} strong />
             {order.refunded_cents > 0 && <Row label="Refunded" value={formatCents(order.refunded_cents)} />}
           </dl>

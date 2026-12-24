@@ -1,8 +1,9 @@
 import { orderCreditCents } from "@/lib/stripe/checkout";
+import { gstLabel } from "./gst";
 import { kitchenEarnsCents } from "./kitchen-orders";
 
-// What the order receipts print (founder, 2026-12-22). No tip (not part of Tiffin Picks) and no tax line: tax_cents
-// stays 0 until an accountant confirms the rules, and a tax line appears only if an order has one.
+// What the order receipts print (founder, 2026-12-22). No tip (not part of Tiffin Picks). A GST line and the kitchen's
+// GST number appear only on orders from a kitchen that charges GST (founder, 2026-12-24).
 
 export type ReceiptLine = { label: string; cents: number; strong?: boolean };
 
@@ -11,6 +12,8 @@ export type Receipt = {
   address?: string;
   date?: string;
   orderNumber: string;
+  /** The kitchen's GST number, on orders that charged GST. */
+  taxNumber?: string;
   detail: string;
   items: ReceiptLine[];
   total: ReceiptLine;
@@ -25,6 +28,8 @@ type Order = {
   subtotal_cents: number;
   delivery_fee_cents: number;
   tax_cents?: number;
+  tax_rate_bps?: number | null;
+  gst_number?: string | null;
   total_cents: number;
   refunded_cents: number;
   paid_at?: string | null;
@@ -52,12 +57,14 @@ function bought(order: Order): ReceiptLine[] {
     { label: order.plan_name ?? "Catering", cents: order.subtotal_cents },
     { label: "Delivery", cents: order.delivery_fee_cents },
   ];
-  if (order.tax_cents) lines.push({ label: "Tax", cents: order.tax_cents });
+  if (order.tax_cents) lines.push({ label: gstLabel(order.tax_rate_bps), cents: order.tax_cents });
   const credit = orderCreditCents(order);
   // Paid by Tiffin Picks out of its commission, never by the kitchen.
   if (credit > 0) lines.push({ label: "Tiffin Picks credit", cents: -credit });
   return lines;
 }
+
+const taxNumber = (order: Order) => (order.tax_cents && order.gst_number ? order.gst_number : undefined);
 
 /** "$12.50", "-$9.00". */
 export const receiptMoney = (cents: number) =>
@@ -68,7 +75,9 @@ export function receiptText(r: Receipt): string {
   const line = (l: ReceiptLine) => `${l.label}: ${receiptMoney(l.cents)}`;
   return [
     `Receipt for order ${r.orderNumber}`,
-    [r.store, r.address, r.date, r.detail].filter(Boolean).join("\n"),
+    [r.store, r.address, r.taxNumber && `GST no. ${r.taxNumber}`, r.date, r.detail]
+      .filter(Boolean)
+      .join("\n"),
     [...r.items.map(line), line(r.total), ...r.after.map(line)].join("\n"),
   ].join("\n\n");
 }
@@ -80,6 +89,7 @@ export function customerReceipt(order: Order & { kitchen_name: string }): Receip
     address: "Ordered through Tiffin Picks",
     date: receiptDate(order.paid_at ?? order.created_at),
     orderNumber: order.code,
+    taxNumber: taxNumber(order),
     detail: mealsLabel(order.meals),
     items: bought(order),
     total: { label: "Total paid", cents: order.total_cents },
@@ -101,6 +111,7 @@ export function kitchenReceipt(
     address: `For ${order.customer_name}`,
     date: receiptDate(order.paid_at ?? order.created_at),
     orderNumber: order.code,
+    taxNumber: taxNumber(order),
     detail: mealsLabel(order.meals),
     items: bought(order),
     total: { label: "Customer paid", cents: order.total_cents },

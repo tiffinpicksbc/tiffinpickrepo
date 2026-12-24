@@ -2,6 +2,7 @@ import { SignedInSwitch } from "@/components/account/signed-in-switch";
 import type { Metadata } from "next";
 import { mealStyleLabel } from "@/lib/constants/meal-styles";
 import Link from "next/link";
+import { rateLabel } from "@/lib/marketplace/gst";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { AllergenList, AllergenNotice } from "@/components/demo/allergens";
@@ -92,6 +93,9 @@ export default async function LiveKitchenPage({ params }: { params: Params }) {
       label: "Minimum order",
       value: kitchen.min_order_cents === 0 ? "None" : formatCents(kitchen.min_order_cents),
     },
+    ...(kitchen.charges_gst
+      ? [{ label: "GST", value: `${rateLabel(kitchen.gst_rate_bps ?? 500)} added at checkout` }]
+      : []),
   ];
 
   return (

@@ -19,6 +19,7 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 const previewSchema = z.object({
   subtotal_cents: z.number(),
   delivery_fee_cents: z.number(),
+  tax_cents: z.number().default(0),
   total_cents: z.number(),
   days: z.array(z.string()),
   can_schedule: z.boolean(),
@@ -157,6 +158,12 @@ export default async function OrderPage({
                 <dt>Delivery</dt>
                 <dd>{p.delivery_fee_cents === 0 ? "Free" : formatCents(p.delivery_fee_cents)}</dd>
               </div>
+              {p.tax_cents > 0 && (
+                <div className="flex justify-between">
+                  <dt>GST (charged by the kitchen)</dt>
+                  <dd>{formatCents(p.tax_cents)}</dd>
+                </div>
+              )}
               {credit > 0 && (
                 <div className="flex justify-between text-brand">
                   <dt>Tiffin Picks credit</dt>
