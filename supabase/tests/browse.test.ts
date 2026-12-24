@@ -105,6 +105,27 @@ describe("listed kitchens", () => {
     expect(await errorCode(db, "select id from public.plans")).toBe(INSUFFICIENT_PRIVILEGE);
   });
 
+  it("show the meal styles the kitchen picked and its protein estimate (founder, 2026-12-24)", async () => {
+    const { owner_id: ownerId } = await one("select owner_id from public.vendors where id = $1", [kitchenId]);
+    await actAs(db, { userId: ownerId });
+    await db.query(
+      "update public.plans set styles = '{high_protein,balanced}', protein_grams = 38 where name = 'Week'",
+    );
+    await db.query("update public.plans set styles = '{indian}' where name = 'Try'");
+    expect(await errorCode(db, "update public.plans set styles = '{keto}' where name = 'Try'")).toBe("23514");
+    expect(await errorCode(db, "update public.plans set protein_grams = 0 where name = 'Try'")).toBe("23514");
+    await actAs(db, "anon");
+    const row = (await db.query("select styles from public.live_kitchens() where slug = $1", [slug])).rows[0];
+    expect(row.styles).toEqual(["balanced", "high_protein", "indian"]);
+    const page = (await one("select public.live_kitchen($1) as k", [slug])).k;
+    expect(
+      page.plans.map((p: { styles: string[]; protein_grams: number | null }) => [p.styles, p.protein_grams]),
+    ).toEqual([
+      [["indian"], null],
+      [["high_protein", "balanced"], 38],
+    ]);
+  });
+
   it("show the coming menu only on days the kitchen delivers and is open", async () => {
     const { id: dish } = await one("select id from public.menu_items where vendor_id = $1 limit 1", [
       kitchenId,

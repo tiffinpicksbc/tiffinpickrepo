@@ -1,3 +1,4 @@
+import { MEAL_STYLES, type MealStyle } from "@/lib/constants/meal-styles";
 import { z } from "zod";
 import { ALLERGENS } from "@/lib/constants/allergens";
 import { cityValue } from "@/lib/constants/cities";
@@ -89,6 +90,20 @@ export const planSchema = z.object({
     .transform(Number)
     .refine((n) => n >= 1 && n <= 62, "Enter the number of meals, from 1 to 62."),
   price: money(100, 500000, "Enter a price from $1 to $5000, like 120 or 89.99."),
+  // Meal styles (founder, 2026-12-24) and the kitchen's own protein estimate per meal, both optional.
+  styles: z
+    .array(z.enum(MEAL_STYLES.map((s) => s.value) as [MealStyle, ...MealStyle[]]))
+    .max(MEAL_STYLES.length)
+    .default([])
+    .transform((s) => Array.from(new Set(s))),
+  proteinGrams: z
+    .string()
+    .trim()
+    .default("")
+    .refine((v) => v === "" || (/^\d{1,3}$/.test(v) && Number(v) >= 1 && Number(v) <= 300), {
+      message: "Enter grams from 1 to 300, or leave it empty.",
+    })
+    .transform((v) => (v === "" ? null : Number(v))),
 });
 
 /** A plan template (admin, /admin/plan-templates): a plan without a price, which each kitchen sets. */

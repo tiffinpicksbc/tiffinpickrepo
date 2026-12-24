@@ -13,6 +13,7 @@ import { Select } from "@/components/ui/field";
 import { cn } from "@/lib/cn";
 import { BUILT_IN_CITIES } from "@/lib/constants/cities";
 import { DIETS } from "@/lib/constants/options";
+import { MEAL_STYLES } from "@/lib/constants/meal-styles";
 import { DEMO_DELIVERIES, DEMO_WAITLIST_NEARBY } from "@/lib/demo/dashboard";
 import {
   DASHBOARD_KITCHEN,
@@ -35,7 +36,45 @@ const reasons = [
   },
 ];
 
-const dietLinks = DIETS.filter((d) => d.value !== "no_preference");
+// Four kinds of meal as picture tiles in the hero (founder, 2026-12-24: "One indian, gym, protein based, Punjabi
+// tiffin"). Each opens the kitchens with that meal style.
+const mealTiles = [
+  {
+    label: "Indian thali",
+    style: "indian",
+    image: "indian",
+    alt: "A home-style Indian thali: dal, paneer, sabzi, rice, rotis, raita and pickle in small steel bowls.",
+  },
+  {
+    label: "Gym meal prep",
+    style: "high_protein",
+    image: "gym",
+    alt: "Takeaway meal-prep bowls of paneer and chicken tikka over rice, with a yogurt dip and salad.",
+  },
+  {
+    label: "Veg protein bowl",
+    style: "high_protein",
+    image: "vegprotein",
+    alt: "A bowl of pan-seared paneer, chickpeas, black lentils, salad and rice.",
+  },
+  {
+    label: "Punjabi tiffin",
+    style: "indian",
+    image: "punjabi",
+    alt: "A home-style Punjabi spread in steel bowls: dal, aloo gobi, chole, rice, salad and lime.",
+  },
+] as const;
+
+// What do you feel like? Every meal style, the diets and a trial meal.
+const craveLinks: { href: string; label: string; veg?: boolean }[] = [
+  ...MEAL_STYLES.map((s) => ({ href: `/kitchens?style=${s.value}`, label: s.label })),
+  ...DIETS.filter((d) => d.value !== "no_preference").map((d) => ({
+    href: `/kitchens?diet=${d.value}`,
+    label: d.label,
+    veg: d.value === "veg" || d.value === "jain",
+  })),
+  { href: "/kitchens?trial=1", label: "Try one meal" },
+];
 
 // Three sample kitchens for the comparison preview, all delivering to Surrey.
 const comparePreview = ["newton-family-rasoi", "fleetwood-veg-tiffin", "willoughby-rasoi"]
@@ -75,18 +114,18 @@ export default async function HomePage() {
       <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 pt-8 pb-14 sm:pt-14 lg:grid-cols-[1.1fr_1fr] lg:gap-14">
         <div>
           <h1 className="font-display text-[2.6rem] leading-[1.05] text-balance sm:text-6xl lg:text-[4.1rem]">
-            Home-style Indian tiffin from kitchens near you
+            Tiffin and meal plans from local kitchens near you
           </h1>
           <p className="mt-4 text-xl font-semibold">
-            Dal, sabzi, rotis and rice, cooked fresh and brought to you.
+            Traditional Indian tiffin, balanced meals and high-protein plans, cooked fresh and brought to you.
           </p>
           <p className="mt-3 max-w-xl text-lg leading-snug text-muted">
-            Compare home tiffin kitchens across Metro Vancouver and the Fraser Valley by price, menu and
-            delivery days. We check every kitchen&apos;s food permit before it&apos;s listed. Made for
-            students, open to everyone.
+            Compare local kitchens across Metro Vancouver and the Fraser Valley by price, menu and delivery
+            days. We check every kitchen&apos;s food permit before it&apos;s listed. Made for students, open
+            to everyone.
           </p>
 
-          <form action="/demo" className="mt-8 grid gap-3 sm:grid-cols-[1fr_auto]">
+          <form action="/kitchens" className="mt-8 grid gap-3 sm:grid-cols-[1fr_auto]">
             <div>
               <label htmlFor="hero-city" className="mb-1 block font-semibold">
                 Where should it come?
@@ -103,42 +142,58 @@ export default async function HomePage() {
             </div>
           </form>
           <p className="mt-3 text-sm text-muted">
-            Ordering opens at launch. Until then, browse a preview with sample kitchens.
+            New kitchens show up as they join.{" "}
+            <Link href="/demo" className="font-semibold text-brand underline-offset-4 hover:underline">
+              See a preview with sample kitchens
+            </Link>
+            .
           </p>
         </div>
 
-        <figure className="order-first mx-auto w-full max-w-md lg:order-none lg:max-w-none">
-          {/* A general picture of a thali, made for us; never shown as any kitchen's own food (founder, 2026-12-23). */}
-          {/* eslint-disable-next-line @next/next/no-img-element -- vinext serves local images as plain <img> */}
-          <img
-            src="/images/thali-800.webp"
-            srcSet="/images/thali-480.webp 480w, /images/thali-800.webp 800w, /images/thali-1152.webp 1152w"
-            sizes="(min-width: 1024px) 34rem, 18rem"
-            width={1152}
-            height={768}
-            alt="A home-style Indian thali: dal, paneer, sabzi, rice, rotis, raita and pickle in small steel bowls."
-            fetchPriority="high"
-            className="h-auto w-full rounded-3xl object-cover shadow-sm"
-          />
-          <figcaption className="mt-2 text-sm text-muted">
-            A typical home-style thali (illustration). Each kitchen shows its own food on its page.
+        <figure className="w-full">
+          {/* Four kinds of meal as equal tiles (founder, 2026-12-24: not only Indian, and not a meal-prep company).
+              General pictures made for us, never shown as any kitchen's own food. */}
+          <ul className="grid grid-cols-2 gap-3 sm:gap-4">
+            {mealTiles.map((t, i) => (
+              <li key={t.image}>
+                <Link href={`/kitchens?style=${t.style}`} className="group block">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- vinext serves local images as plain <img> */}
+                  <img
+                    src={`/images/style-${t.image}-320.webp`}
+                    srcSet={`/images/style-${t.image}-320.webp 320w, /images/style-${t.image}-640.webp 640w`}
+                    sizes="(min-width: 1024px) 17rem, 46vw"
+                    width={640}
+                    height={640}
+                    alt={t.alt}
+                    fetchPriority={i === 0 ? "high" : "auto"}
+                    className="aspect-square h-auto w-full rounded-2xl object-cover shadow-sm transition group-hover:shadow-md"
+                  />
+                  <span className="mt-2 block text-center leading-tight font-semibold group-hover:text-brand">
+                    {t.label}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <figcaption className="mt-3 text-sm text-muted">
+            Illustrations. Each kitchen shows its own food on its page.
           </figcaption>
         </figure>
       </section>
 
-      <section aria-labelledby="diet-heading" className="mx-auto max-w-6xl px-4 pt-6">
-        <h2 id="diet-heading" className="text-xl font-bold">
-          What do you eat?
+      <section aria-labelledby="crave-heading" className="mx-auto max-w-6xl px-4 pt-6">
+        <h2 id="crave-heading" className="text-xl font-bold">
+          What do you feel like?
         </h2>
         <ul className="scroll-row -mx-4 mt-4 flex gap-2 overflow-x-auto px-4">
-          {dietLinks.map((d) => (
-            <li key={d.value}>
+          {craveLinks.map((c) => (
+            <li key={c.href}>
               <Link
-                href={`/demo?diet=${d.value}`}
+                href={c.href}
                 className="inline-flex min-h-12 items-center gap-2.5 rounded-full bg-cream px-5 font-semibold whitespace-nowrap hover:bg-line"
               >
-                <DietMark veg={d.value === "veg" || d.value === "jain"} />
-                {d.label}
+                {c.veg !== undefined && <DietMark veg={c.veg} />}
+                {c.label}
               </Link>
             </li>
           ))}
@@ -223,10 +278,12 @@ export default async function HomePage() {
         aria-labelledby="how-heading"
         className="mx-auto mt-20 max-w-6xl scroll-mt-20 px-4"
       >
-        <h2 id="how-heading" className="font-display text-4xl leading-tight">
-          How it works
-        </h2>
-        <ScrollTiffin />
+        <div className="lg:rounded-3xl lg:bg-[#eef1f2] lg:px-12 lg:pt-12 lg:pb-4">
+          <h2 id="how-heading" className="font-display text-4xl leading-tight">
+            How it works
+          </h2>
+          <ScrollTiffin />
+        </div>
         <p className="mt-10 max-w-3xl text-lg">
           {reasons.map((r) => (
             <span key={r.title}>
@@ -244,8 +301,8 @@ export default async function HomePage() {
         <figure className="mt-6">
           <HeroDelivery />
           <figcaption className="mt-2 text-muted">
-            You order, a home kitchen near you cooks it, and the kitchen brings it to your door in its own
-            car. We don&apos;t cook or deliver: we help you find the kitchen.
+            You order, a kitchen near you cooks it, and the kitchen brings it to your door in its own car. We
+            don&apos;t cook or deliver: we help you find the kitchen.
           </figcaption>
         </figure>
       </section>
@@ -275,8 +332,8 @@ export default async function HomePage() {
               Cook tiffin or catering from your kitchen?
             </h2>
             <p className="mt-3 max-w-xl text-lg text-muted">
-              Students and families near you are already asking for home food. See how many are waiting in
-              your cities before you join, set your own menu and prices, and keep delivering your own way.
+              Students and families near you are already asking for home-style food. See how many are waiting
+              in your cities before you join, set your own menu and prices, and keep delivering your own way.
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
               <ButtonLink href="/vendors">Register your interest</ButtonLink>

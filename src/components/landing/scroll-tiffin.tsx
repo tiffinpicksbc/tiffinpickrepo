@@ -14,7 +14,7 @@ const STEPS = [
   },
   {
     title: "The kitchen accepts",
-    body: "It confirms your order and cooks it fresh at home. If it can't take it, you get a full refund.",
+    body: "It confirms your order and cooks it fresh. If it can't take it, you get a full refund.",
   },
   {
     title: "Your meals are scheduled",

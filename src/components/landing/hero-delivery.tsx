@@ -1,6 +1,6 @@
 /**
  * The landing page's first picture, animated with CSS only (styles in globals.css, `.hd-*`): someone taps Order on
- * their phone, the order reaches a home kitchen, the kitchen cooks and packs a steel tiffin, its own car takes it to
+ * their phone, the order reaches a local kitchen, the kitchen cooks and packs a steel tiffin, its own car takes it to
  * the customer's door, the door opens and the phone says Delivered. One 12-second loop; people who ask for reduced
  * motion see the last frame, still. The car is unnamed on purpose: kitchens deliver, Tiffin Picks does not.
  * The rolling-wheel timing is adapted from Depot, a free piece by Code and Chill (codeandchill.store/components/depot).
@@ -42,7 +42,7 @@ export function HeroDelivery() {
     <svg
       viewBox="0 0 480 320"
       role="img"
-      aria-label="Someone orders a tiffin on their phone, a home kitchen cooks and packs it, and the kitchen's car delivers it to their door."
+      aria-label="Someone orders a tiffin on their phone, a local kitchen cooks and packs it, and the kitchen's car delivers it to their door."
       className="hd h-auto w-full"
     >
       {/* sky and ground */}
@@ -55,7 +55,7 @@ export function HeroDelivery() {
         strokeWidth="3"
       />
 
-      {/* the home kitchen, left */}
+      {/* the kitchen, left */}
       <g>
         <path d="M14 168 L74 122 L134 168" fill="#0a5440" />
         <rect x="24" y="166" width="100" height="96" fill="#fff" stroke="#5f6a71" strokeWidth="1.5" />
@@ -76,7 +76,7 @@ export function HeroDelivery() {
           <path d="M60 172 q-5 -8 0 -16 q5 -8 0 -16" />
         </g>
         <text x="74" y="112" textAnchor="middle" className="hd-label">
-          Home kitchen
+          Local kitchen
         </text>
       </g>
 

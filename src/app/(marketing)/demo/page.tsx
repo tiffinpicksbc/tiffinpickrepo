@@ -165,7 +165,7 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
       />
       {avoid.length > 0 && (
         <p className="mt-3 text-sm text-muted">
-          Hides kitchens whose food contains or may contain what you picked. Home kitchens can&apos;t rule out
+          Hides kitchens whose food contains or may contain what you picked. Kitchens can&apos;t rule out
           traces, so if you have a severe allergy, ask the kitchen before you order.
         </p>
       )}

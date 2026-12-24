@@ -70,7 +70,7 @@ export function customerReceipt(order: Order & { kitchen_name: string }): Receip
     items: bought(order),
     total: { label: "Total paid", cents: order.total_cents },
     after: order.refunded_cents > 0 ? [{ label: "Refunded", cents: -order.refunded_cents }] : [],
-    message: "Thank you for ordering from a home kitchen",
+    message: "Thank you for ordering from a local kitchen",
   };
 }
 

@@ -34,6 +34,13 @@ test("customers browse listed kitchens and narrow them down", async ({ page }) =
 
   await page.goto("/kitchens?city=chilliwack");
   await expect(page.getByText("No kitchens match yet")).toBeVisible();
+
+  // Meal styles (founder, 2026-12-24): both sample kitchens cook traditional Indian meals.
+  await page.goto("/kitchens?style=indian");
+  await expect(names(page)).toHaveText([BURNABY, SURREY]);
+  await expect(page.getByText("Traditional Indian").first()).toBeVisible();
+  await page.goto("/kitchens?style=high_protein");
+  await expect(page.getByText("No kitchens match yet")).toBeVisible();
 });
 
 test("the filter form works with chips and selects", async ({ page }) => {
