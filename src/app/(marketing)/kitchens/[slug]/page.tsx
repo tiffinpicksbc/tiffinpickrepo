@@ -1,3 +1,4 @@
+import { SignedInSwitch } from "@/components/account/signed-in-switch";
 import type { Metadata } from "next";
 import { mealStyleLabel } from "@/lib/constants/meal-styles";
 import Link from "next/link";
@@ -285,12 +286,24 @@ export default async function LiveKitchenPage({ params }: { params: Params }) {
             ) : (
               <>
                 <h2 className="text-lg font-bold">Online ordering opens soon</h2>
-                <p className="mt-1 text-sm text-muted">
-                  Sign up and we&apos;ll email you when you can order from {kitchen.business_name}.
-                </p>
-                <ButtonLink href="/signup" className="mt-4 w-full">
-                  Sign up
-                </ButtonLink>
+                {/* Says nothing about an email: we don't send one when ordering opens. */}
+                <SignedInSwitch
+                  signedOut={
+                    <>
+                      <p className="mt-1 text-sm text-muted">
+                        Sign up now so you&apos;re ready to order from {kitchen.business_name} once it opens.
+                      </p>
+                      <ButtonLink href="/signup" className="mt-4 w-full">
+                        Sign up
+                      </ButtonLink>
+                    </>
+                  }
+                  signedIn={
+                    <p className="mt-1 text-sm text-muted">
+                      You&apos;re signed up, so you can order from {kitchen.business_name} here once it opens.
+                    </p>
+                  }
+                />
               </>
             )}
             <div className="mt-4 flex items-center justify-between gap-3 border-t border-line pt-4">

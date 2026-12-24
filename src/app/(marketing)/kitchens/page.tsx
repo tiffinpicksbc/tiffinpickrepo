@@ -1,3 +1,4 @@
+import { SignedInSwitch } from "@/components/account/signed-in-switch";
 import type { Metadata } from "next";
 import { MEAL_STYLES } from "@/lib/constants/meal-styles";
 import Link from "next/link";
@@ -242,11 +243,22 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
         <p role="status" className="mt-6 rounded-2xl border border-line bg-cream p-4">
           <span className="font-semibold">Ordering opens soon in {shortCityLabel(city)}.</span>{" "}
           <span className="text-muted">
-            You can browse and compare kitchens now.{" "}
-            <Link href="/signup" className="font-semibold text-brand underline-offset-4 hover:underline">
-              Sign up
-            </Link>{" "}
-            to hear when it opens.
+            You can browse and compare kitchens now.
+            <SignedInSwitch
+              signedIn={null}
+              signedOut={
+                <>
+                  {" "}
+                  <Link
+                    href="/signup"
+                    className="font-semibold text-brand underline-offset-4 hover:underline"
+                  >
+                    Sign up
+                  </Link>{" "}
+                  so you&apos;re ready to order.
+                </>
+              }
+            />
           </span>
         </p>
       )}
@@ -262,14 +274,13 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
           <div className="mt-4 rounded-2xl border border-dashed border-line p-8 text-center">
             <p className="font-semibold">No kitchens match yet</p>
             <p className="mx-auto mt-1 max-w-md text-muted">
-              Try fewer filters. New kitchens show up here as they join; signing up tells us to bring them to
-              your area.
+              Try fewer filters. New kitchens show up here as they join.
             </p>
             <div className="mt-4 flex flex-wrap justify-center gap-3">
               <ButtonLink href="/kitchens" variant="secondary">
                 Clear filters
               </ButtonLink>
-              <ButtonLink href="/signup">Sign up</ButtonLink>
+              <SignedInSwitch signedIn={null} signedOut={<ButtonLink href="/signup">Sign up</ButtonLink>} />
             </div>
           </div>
         ) : (
