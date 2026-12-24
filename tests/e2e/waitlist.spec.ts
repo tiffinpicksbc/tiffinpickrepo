@@ -24,10 +24,10 @@ test.describe("customer sign-up", () => {
       "aria-pressed",
       "true",
     );
-    await join.getByLabel("Email").fill(email);
+    await join.getByLabel("Email", { exact: true }).fill(email);
     await join.getByRole("button", { name: "Sign up", exact: true }).click();
     await expect(join.locator("#c-city-error")).toHaveText("Please choose your city.");
-    await expect(join.getByLabel("Email")).toHaveValue(email);
+    await expect(join.getByLabel("Email", { exact: true })).toHaveValue(email);
     await join.getByLabel("City").selectOption({ label: "Surrey (incl. Cloverdale, Newton, Fleetwood)" });
     await join.getByLabel(/Student\? Pick your campus/).selectOption({ label: "KPU Surrey" });
     await join.getByRole("checkbox", { name: "Vegetarian", exact: true }).check();
@@ -73,7 +73,7 @@ test.describe("customer sign-up", () => {
 
     await page.goto("/signup");
     const box = page.getByRole("main");
-    await box.getByLabel("Email").fill(email);
+    await box.getByLabel("Email", { exact: true }).fill(email);
     await box.getByLabel("City").selectOption("delta");
     await box.getByRole("button", { name: "Sign up", exact: true }).click();
     const { data, error } = await service().auth.admin.generateLink({ type: "magiclink", email });
@@ -104,14 +104,16 @@ test.describe("customer sign-up", () => {
     await expect(box.getByLabel("City")).toHaveCount(0);
     // An email we don't know: told to sign up instead, and no account is made.
     const stranger = uniqueEmail("nobody");
-    await box.getByLabel("Email").fill(stranger);
+    await box.getByLabel("Email", { exact: true }).fill(stranger);
     await box.getByRole("button", { name: "Email me a code" }).click();
     await expect(box.getByText(/don't have an account for this email yet/)).toBeVisible();
     expect(await sql("select count(*)::int as n from auth.users where email = $1", [stranger])).toEqual([
       { n: 0 },
     ]);
 
-    await box.getByLabel("Email").fill(email);
+    // Supabase refuses a second email to the same address within a second of the first.
+    await page.waitForTimeout(1200);
+    await box.getByLabel("Email", { exact: true }).fill(email);
     await box.getByRole("button", { name: "Email me a code" }).click();
     const { data, error } = await service().auth.admin.generateLink({ type: "magiclink", email });
     if (error) throw error;
@@ -133,7 +135,7 @@ test.describe("customer sign-up", () => {
 
   test("a city page picks its city, and no consent is stored without the box", async ({ page }) => {
     await page.goto("/tiffin/chilliwack");
-    await expect(page.locator("#join").getByRole("button", { name: "Sign up" })).toBeVisible();
+    await expect(page.locator("#join").getByRole("button", { name: "Sign up", exact: true })).toBeVisible();
     const { email } = await signInWithLink(page, { next: "/account/welcome?city=chilliwack" });
     await expect(page.getByLabel("City")).toHaveValue("chilliwack");
     await page.getByRole("button", { name: "See kitchens" }).click();
