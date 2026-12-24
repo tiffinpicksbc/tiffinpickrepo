@@ -91,8 +91,12 @@ pnpm exec supabase migration new <name>
   XL, never anyone's real photos, captioned "Sample picture"): a lead picture that suits the cuisine, picked by the
   kitchen's name so a row doesn't repeat, plus 2 or 3 more on its page; vegetarian-only kitchens never show meat or fish.
   Real kitchens without photos still get `ThaliArt` (an SVG built from the menu).
-  A sample kitchen's plans can be tapped (founder, 2026-12-24, `?plan=trial|0|1`): the page shows "Your sample order"
-  with the price and a "Demo only: nothing is ordered and no payment is taken" notice; nothing is saved.
+  A sample kitchen's plans go through a sample checkout (founder, 2026-12-24: "select and then pay and then sample
+  receipt", `/demo/kitchens/<slug>/order?plan=trial|0|1`, `lib/demo/order.ts`): Plan, Pay, Receipt (`Stepper`); pick
+  the first meal day, see the price with a sample delivery fee, "Pay (demo)", then the real `ReceiptDocument` (`sample`)
+  and the real confirmation email (`planConfirmationEmail()`, `lib/marketplace/order-email.ts`, also what
+  `sendOrderConfirmation` sends), so the demo always matches the real thing. It never asks for a card, address or phone,
+  and nothing is stored, charged or emailed.
   Nobody logged in is asked to sign up (founder, 2026-12-24): every "Sign up" prompt inside a page goes through
   `SignedInSwitch` (`components/account/signed-in-switch.tsx`), which shows logged-in people something else (on a sample
   kitchen, a link to real kitchens in their city). Use it for any new sign-up prompt.

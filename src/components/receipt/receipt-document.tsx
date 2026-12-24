@@ -6,7 +6,16 @@ import { cn } from "@/lib/cn";
 // the same lines that are emailed when the order is paid. `data-print` makes it the only thing on the printed
 // page (globals.css), so "Print" or "Save as PDF" gives just the receipt.
 
-export function ReceiptDocument({ receipt: r, className }: { receipt: Receipt; className?: string }) {
+export function ReceiptDocument({
+  receipt: r,
+  className,
+  sample = false,
+}: {
+  receipt: Receipt;
+  className?: string;
+  /** The demo's receipt: says so on top and in the footer, since nothing was paid. */
+  sample?: boolean;
+}) {
   return (
     <article
       data-print
@@ -17,6 +26,11 @@ export function ReceiptDocument({ receipt: r, className }: { receipt: Receipt; c
       )}
     >
       <header className="border-b border-dashed border-steel pb-4">
+        {sample && (
+          <p className="mb-3 rounded-lg bg-turmeric-soft px-3 py-2 text-sm font-semibold">
+            Sample receipt: nothing was ordered or paid
+          </p>
+        )}
         <p className="text-sm text-muted">Receipt</p>
         <h2 className="mt-1 text-xl font-bold">{r.store}</h2>
         {r.address && <p className="text-sm text-muted">{r.address}</p>}
@@ -55,7 +69,9 @@ export function ReceiptDocument({ receipt: r, className }: { receipt: Receipt; c
       <footer className="mt-5 border-t border-dashed border-steel pt-4 text-xs text-muted">
         <p>{r.message}</p>
         <p className="mt-1">
-          Amounts in Canadian dollars. Paid by card through Tiffin Picks, tiffinpicks.ca.
+          {sample
+            ? "Amounts in Canadian dollars. On a real order you pay by card through Tiffin Picks, tiffinpicks.ca."
+            : "Amounts in Canadian dollars. Paid by card through Tiffin Picks, tiffinpicks.ca."}
         </p>
       </footer>
     </article>

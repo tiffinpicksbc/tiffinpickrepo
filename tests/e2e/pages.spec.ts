@@ -10,6 +10,8 @@ for (const path of [
   "/demo",
   "/demo/kitchen-dashboard",
   "/demo/kitchens/newton-family-rasoi",
+  "/demo/kitchens/newton-family-rasoi/order?plan=0",
+  "/demo/kitchens/newton-family-rasoi/order?plan=0&step=receipt",
   "/demo/compare",
   "/tiffin",
   "/tiffin/surrey",

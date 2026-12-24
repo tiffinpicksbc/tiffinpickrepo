@@ -6,6 +6,8 @@ import { formatCents } from "@/lib/validation/menu";
 import { logError } from "@/lib/log";
 import { customerReceipt, kitchenReceipt, receiptText } from "@/lib/marketplace/receipts";
 import { sendEmail } from "@/server/email";
+import { orderRules } from "@/server/kitchens";
+import { firstDayLabel, planConfirmationEmail } from "@/lib/marketplace/order-email";
 import { stripe } from "@/server/stripe/client";
 import { takeBack } from "@/server/stripe/kitchen-money";
 import { createServiceClient } from "@/server/supabase/service";
@@ -231,14 +233,7 @@ export async function sendOrderConfirmation(orderId: string, to: string) {
     .single();
   if (!order) return;
   const days = (order.deliveries ?? []).map((d) => d.deliver_on).sort();
-  const first = days[0]
-    ? new Date(`${days[0]}T12:00:00Z`).toLocaleDateString("en-CA", {
-        weekday: "long",
-        month: "long",
-        day: "numeric",
-        timeZone: "UTC",
-      })
-    : null;
+  const first = days[0] ? firstDayLabel(days[0]) : null;
   const kitchen = order.vendors?.business_name ?? "the kitchen";
   // The receipt goes out with the confirmation, so nobody has to print or ask for one (founder, 2026-12-24).
   const receipt = receiptText(customerReceipt({ ...order, kitchen_name: kitchen }));
@@ -259,19 +254,18 @@ export async function sendOrderConfirmation(orderId: string, to: string) {
     });
     return;
   }
-  await sendEmail({
-    to,
-    subject: `Order ${order.code}: ${kitchen} has your order`,
-    idempotencyKey: `order-confirmation/${orderId}`,
-    text: [
-      `Thanks for your order. You paid ${formatCents(order.total_cents)} for ${order.plan_name ?? "your plan"} (${order.meals} ${order.meals === 1 ? "meal" : "meals"}) from ${kitchen}.`,
-      `${kitchen} confirms new orders, usually within a day. If it can't take yours, you get a full refund.${first ? ` Your first meal is planned for ${first}.` : ""}`,
-      `Follow your order, and see each meal: ${site.url}/account/orders/${orderId}`,
-      `Your order is with ${kitchen}, which cooks and delivers your meals. If something is wrong with a meal, report it on your order page: ${kitchen} decides what to do under its own policy and answers you. You can change or cancel meals up to 12 hours before their delivery window; cancelling refunds every meal not yet on its way.`,
-      receipt,
-      "Tiffin Picks brings customers and local kitchens together.",
-    ].join("\n\n"),
+  const email = planConfirmationEmail({
+    code: order.code,
+    kitchen,
+    planName: order.plan_name,
+    meals: order.meals,
+    totalCents: order.total_cents,
+    firstDay: first,
+    orderUrl: `${site.url}/account/orders/${orderId}`,
+    changeCutoffHours: (await orderRules()).change_cutoff_hours,
+    receipt,
   });
+  await sendEmail({ to, idempotencyKey: `order-confirmation/${orderId}`, ...email });
 }
 
 /** Tells the kitchen's owner about a new paid order: what was bought, for whom and when, and what it earns. */
