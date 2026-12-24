@@ -656,8 +656,8 @@ html {
 }
 @keyframes ed-away {
   to {
+    /* No fade: text in the hero must stay readable at any scroll position (WCAG contrast). */
     transform: scale(0.9) translateY(6%);
-    opacity: 0.55;
   }
 }
 @keyframes ed-nav {
