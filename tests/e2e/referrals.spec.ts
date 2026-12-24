@@ -13,7 +13,7 @@ test("a customer shares their invite link and sees the friend who joined through
   const inviter = await signInWithLink(page, { next: "/account" });
   const invite = page.getByRole("region", { name: "Invite a friend" });
   await expect(invite).toContainText(
-    "You get $5 once their first meal is delivered, for up to 5 friends a month.",
+    "You get $5 once their first meal from a plan of $100 or more is delivered, for up to 5 friends a month.",
   );
   const link = (await invite.getByText(/\/r\/[A-Z2-9]{8}$/).textContent())!.trim();
   const code = link.split("/r/")[1];

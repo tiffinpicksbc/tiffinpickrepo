@@ -84,7 +84,9 @@ export function referralText(r: CreditRules): string | null {
     r.launch_credit_cents > 0
       ? `Your friend gets ${formatCents(r.launch_credit_cents)} off their first plan${r.credit_min_order_cents > 0 ? ` of ${formatCents(r.credit_min_order_cents)} or more` : ""}. `
       : "";
-  return `${friend}You get ${formatCents(r.referral_credit_cents)} once their first meal is delivered, for up to ${r.referral_monthly_limit} ${r.referral_monthly_limit === 1 ? "friend" : "friends"} a month.`;
+  const plan =
+    r.credit_min_order_cents > 0 ? ` from a plan of ${formatCents(r.credit_min_order_cents)} or more` : "";
+  return `${friend}You get ${formatCents(r.referral_credit_cents)} once their first meal${plan} is delivered, for up to ${r.referral_monthly_limit} ${r.referral_monthly_limit === 1 ? "friend" : "friends"} a month.`;
 }
 
 const dollars = (max: number, message: string) =>
