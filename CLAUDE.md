@@ -524,6 +524,12 @@ eta_to)` (Vancouver times; defaults to the delivery window), `mark_delivered(pho
   (Phase-end review stops still apply: do not start the next phase without founder sign-off.)
 - CI (`.github/workflows/ci.yml`) runs lint, format, types and unit tests, then RLS and E2E tests against a
   local Supabase stack, on every pull request. E2E runs against the built Worker in workerd.
+- CI minutes are limited: read `.claude/skills/save-ci-minutes/SKILL.md` before pushing, opening, updating or
+  landing a pull request, or changing a workflow. Test locally first and push once; docs-only changes skip CI, and
+  pushes to `main` skip RLS and E2E (they ran in the pull request). In December 2026 the free 2,000 minutes ran out
+  and the $0 budget stopped every job, so the founder made the repository public on 2026-12-24 (they may make it
+  private again). Public repository: never commit personal names, personal emails or anything not meant for
+  everyone; history keeps it even after deletion.
 - `.github/workflows/supabase-migrations.yml` applies `supabase/migrations` to the hosted project when they
   change on `main`, gated by the `production` GitHub environment (founder approval).
 - A pull request with a migration must not be merged until the hosted database has that migration:
