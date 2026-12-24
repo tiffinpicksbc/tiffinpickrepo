@@ -564,6 +564,14 @@ eta_to)` (Vancouver times; defaults to the delivery window), `mark_delivered(pho
   `delivery-photos` under `<vendor_id>/`, real image type checked on the server, read through 5-minute signed URLs;
   the owner, admins and that order's customer can read an attached photo. Every change is audited in `audit_log`.
   The customer is emailed (`server/kitchen/customer-emails.ts`, through `sendEmail`) when an order is declined and when a meal goes out.
+- **Delete my account** (founder, 2026-12-24, `20270216000000_delete_my_account`): `/account/delete` (linked at the
+  bottom of My orders). `delete_my_account()` refuses while a plan is awaiting the kitchen, active or paused, and for
+  kitchen owners and admins (they email hello@); otherwise it wipes the customer's name, phone, address, notes and gift
+  details on their orders (orders stay for tax records and payouts), deletes their `waitlist_students` row and referrals
+  naming their email, closes open catering requests, clears problem photos (returned for the server to remove from
+  Storage) and audits it without personal data. `deleteMyAccount` then deletes the login (credits, referral code and
+  waitlist places cascade; orders, problems, reviews and catering requests keep a null `customer_id`), emails a goodbye
+  and signs out. Code that emails a customer must skip a null `customer_id`.
 - Customers (founder, 2026-12-23: "why can't I see customers?", `/admin/customers`): everyone who signed up (and the
   old waitlist), newest first (200 shown), filter by city, with email consent shown; read through RLS like the CSV export.
 - Admin flow: `requireAdmin()` decides what to render. Reads go through RLS (`is_admin()`). Exports are

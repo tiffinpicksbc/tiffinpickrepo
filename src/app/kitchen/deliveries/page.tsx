@@ -136,12 +136,14 @@ async function Deliveries({ searchParams }: { searchParams: SearchParams }) {
                     {clockLabel(d.window_end)}
                   </p>
                   <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold">
-                    <a
-                      href={telHref(o.delivery_phone)}
-                      className="inline-flex min-h-11 items-center text-brand underline"
-                    >
-                      Call {phoneLabel(o.delivery_phone)}
-                    </a>
+                    {o.delivery_phone && (
+                      <a
+                        href={telHref(o.delivery_phone)}
+                        className="inline-flex min-h-11 items-center text-brand underline"
+                      >
+                        Call {phoneLabel(o.delivery_phone)}
+                      </a>
+                    )}
                     <a
                       href={directionsUrl(o.delivery_address, o.delivery_city)}
                       target="_blank"
