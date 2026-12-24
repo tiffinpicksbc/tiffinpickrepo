@@ -1,0 +1,73 @@
+import { Suspense } from "react";
+import { CustomerLoginForm } from "@/components/account/login-form";
+import { ButtonLink } from "@/components/ui/button";
+import type { CityOption } from "@/lib/constants/cities";
+import { CREDIT_OFFER_TERMS, launchCreditText } from "@/lib/marketplace/credits";
+import { creditRules } from "@/server/kitchens";
+import { waitlistAccount } from "@/server/waitlist-account";
+
+type Props = { city?: string; cities: readonly CityOption[] };
+
+/** Where sign-up continues once the email code is entered: pick a city (pre-selected on city pages). */
+export const welcomeHref = (city?: string) => `/account/welcome${city ? `?city=${city}` : ""}`;
+
+/**
+ * Sign up (founder, 2026-12-24: no waitlist, "just sign up"): an email and a code, then the city.
+ * The email box renders straight away and is never swapped out (that would lose what was typed); for someone signed
+ * in, a note streams in before it and hides it with CSS (`peer`).
+ */
+export function SignUp({ city, cities }: Props) {
+  return (
+    <div>
+      <Suspense fallback={null}>
+        <SignedInNote city={city} cities={cities} />
+      </Suspense>
+      <div className="space-y-4 peer-data-[signed-in]:hidden">
+        <Suspense fallback={null}>
+          <Promo />
+        </Suspense>
+        <CustomerLoginForm next={welcomeHref(city)} submitLabel="Sign up" />
+        <p className="text-sm text-muted">
+          Free, no password. Already have an account? The same box signs you in.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+async function Promo() {
+  const promo = launchCreditText(await creditRules());
+  if (!promo) return null;
+  return (
+    <div>
+      <p className="font-semibold text-brand">{promo}</p>
+      <p className="mt-1 text-xs text-muted">{CREDIT_OFFER_TERMS}</p>
+    </div>
+  );
+}
+
+async function SignedInNote({ city, cities }: Props) {
+  const account = await waitlistAccount();
+  if (!account) return null;
+  const home = account.entry?.city;
+  const label = home ? (cities.find((c) => c.value === home)?.label ?? home) : null;
+  return (
+    <div data-signed-in="" className="peer space-y-4">
+      {home ? (
+        <>
+          <p>
+            You&apos;re signed up for <strong>{label}</strong>.
+          </p>
+          <ButtonLink href={`/kitchens?city=${home}`}>See kitchens in {label}</ButtonLink>
+        </>
+      ) : (
+        <>
+          <p>
+            Signed in as <strong>{account.email}</strong>. One more step: tell us your city.
+          </p>
+          <ButtonLink href={welcomeHref(city)}>Pick your city</ButtonLink>
+        </>
+      )}
+    </div>
+  );
+}

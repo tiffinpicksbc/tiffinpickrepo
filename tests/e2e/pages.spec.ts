@@ -64,7 +64,10 @@ test("every service city has a page with its city already chosen, listed in the 
     page.getByRole("heading", { level: 1, name: "Indian tiffin in North Vancouver (District)" }),
   ).toBeVisible();
   await expect(page.getByRole("listitem").filter({ hasText: "Capilano University" })).toBeVisible();
-  await expect(page.getByLabel("City")).toHaveValue("north_vancouver_district");
+  // Sign-up carries the city on to its second step, where it is already picked.
+  await expect(page.locator('#join input[name="next"]')).toHaveValue(
+    "/account/welcome?city=north_vancouver_district",
+  );
   await expect(page).toHaveTitle(/Indian tiffin service in North Vancouver \(District\)/);
   expect((await request.get("/tiffin/seattle")).status()).toBe(404);
   const sitemap = await (await request.get("/sitemap.xml")).text();

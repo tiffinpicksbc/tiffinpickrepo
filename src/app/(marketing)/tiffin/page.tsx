@@ -7,7 +7,7 @@ import { cityOptions } from "@/server/cities";
 export const metadata: Metadata = {
   title: "Cities we serve",
   description:
-    "Indian tiffin service across Metro Vancouver and the Fraser Valley: Vancouver, Surrey, Burnaby, Richmond, Abbotsford and more. Find your city and join the waitlist.",
+    "Indian tiffin service across Metro Vancouver and the Fraser Valley: Vancouver, Surrey, Burnaby, Richmond, Abbotsford and more. Find your city and sign up.",
   alternates: { canonical: "/tiffin" },
 };
 
@@ -17,8 +17,8 @@ export default async function CitiesPage() {
     <div className="mx-auto max-w-6xl px-4 pt-10 pb-6 sm:pt-16">
       <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">Cities we serve</h1>
       <p className="mt-4 max-w-2xl text-lg text-muted">
-        Tiffin Picks is launching across Metro Vancouver and the Fraser Valley. Pick your city to see
-        what&apos;s coming and join its waitlist.
+        Tiffin Picks is launching across Metro Vancouver and the Fraser Valley. Pick your city to see which
+        kitchens deliver there.
       </p>
       {REGIONS.map((r) => (
         <section key={r.value} aria-labelledby={`region-${r.value}`} className="mt-12">

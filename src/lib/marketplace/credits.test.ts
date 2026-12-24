@@ -21,7 +21,7 @@ const credit = {
 describe("customer credits", () => {
   it("says when a credit is ready, used or expired", () => {
     expect(creditLine(credit, now)).toEqual({
-      title: "$10 waitlist welcome credit",
+      title: "$10 welcome credit",
       status: "Comes off your next order, on a plan of $100 or more. Use it by Feb 1, 2027.",
       ready: true,
     });
@@ -56,9 +56,7 @@ describe("customer credits", () => {
       "For every $300 of meals delivered to you, you get $10 off a later order. Credits last 60 days.",
     );
     expect(earnCreditText({ ...rules, credit_every_cents: 0 })).toBeNull();
-    expect(launchCreditText(rules)).toBe(
-      "Join the waitlist and get $10 off your first plan of $100 or more.",
-    );
+    expect(launchCreditText(rules)).toBe("Sign up and get $10 off your first plan of $100 or more.");
     expect(launchCreditText({ ...rules, launch_credit_cents: 0 })).toBeNull();
   });
 });

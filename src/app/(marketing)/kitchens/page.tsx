@@ -241,8 +241,8 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
           <span className="font-semibold">Ordering opens soon in {shortCityLabel(city)}.</span>{" "}
           <span className="text-muted">
             You can browse and compare kitchens now.{" "}
-            <Link href="/#join" className="font-semibold text-brand underline-offset-4 hover:underline">
-              Join the waitlist
+            <Link href="/signup" className="font-semibold text-brand underline-offset-4 hover:underline">
+              Sign up
             </Link>{" "}
             to hear when it opens.
           </span>
@@ -260,13 +260,14 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
           <div className="mt-4 rounded-2xl border border-dashed border-line p-8 text-center">
             <p className="font-semibold">No kitchens match yet</p>
             <p className="mx-auto mt-1 max-w-md text-muted">
-              Try fewer filters, or join the waitlist so we know to bring kitchens to your area.
+              Try fewer filters. New kitchens show up here as they join; signing up tells us to bring them to
+              your area.
             </p>
             <div className="mt-4 flex flex-wrap justify-center gap-3">
               <ButtonLink href="/kitchens" variant="secondary">
                 Clear filters
               </ButtonLink>
-              <ButtonLink href="/#join">Join the waitlist</ButtonLink>
+              <ButtonLink href="/signup">Sign up</ButtonLink>
             </div>
           </div>
         ) : (
@@ -296,15 +297,15 @@ function NoKitchensYet() {
     <section className="mt-8 rounded-2xl border border-line p-6 sm:p-8">
       <h2 className="text-xl font-bold">Our first kitchens are getting ready</h2>
       <p className="mt-2 max-w-2xl text-muted">
-        We list a kitchen only after our team has checked its food permit. Join the waitlist and we&apos;ll
-        tell you when kitchens open in your city. Until then, you can try the{" "}
+        We list a kitchen only after our team has checked its food permit. Sign up and kitchens show up here
+        as they start delivering to your city. Until then, you can try the{" "}
         <Link href="/demo" className="font-semibold text-brand underline-offset-4 hover:underline">
           demo with sample kitchens
         </Link>
         .
       </p>
-      <ButtonLink href="/#join" className="mt-5">
-        Join the waitlist
+      <ButtonLink href="/signup" className="mt-5">
+        Sign up
       </ButtonLink>
     </section>
   );

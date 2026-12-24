@@ -131,12 +131,15 @@ describe("waitlist welcome credit", () => {
     ).toBe(0);
   });
 
-  it("is only for customers on the waitlist, and only once", async () => {
+  it("is for every new customer, signed up or not (founder, 2026-12-24: no waitlist), and only once", async () => {
+    const first = await place();
+    expect((await order(first)).credit_cents).toBe(1000);
+    // A checkout that was never paid gives it back.
+    await db.query("update public.orders set status = 'cancelled' where id = $1", [first]);
+    const second = await place();
+    expect((await order(second)).credit_cents).toBe(1000);
+    await db.query("update public.orders set status = 'active', paid_at = now() where id = $1", [second]);
     expect((await order(await place())).credit_cents).toBe(0);
-    await joinWaitlist();
-    // Never paid an order yet, so the credit is granted now.
-    await db.query("update public.orders set status = 'cancelled' where customer_id = $1", [customerId]);
-    expect((await order(await place())).credit_cents).toBe(1000);
     expect(
       (
         await one("select count(*)::int as n from public.customer_credits where customer_id = $1", [
@@ -184,7 +187,7 @@ describe("thank-you credits", () => {
     await db.query("update public.deliveries set status = 'delivered' where id = $1", [deliveries[4].id]);
     expect(
       await one(
-        "select kind, amount_cents, min_order_cents from public.customer_credits where customer_id = $1",
+        "select kind, amount_cents, min_order_cents from public.customer_credits where kind = 'spend' and customer_id = $1",
         [customerId],
       ),
     ).toEqual({ kind: "spend", amount_cents: 1000, min_order_cents: 10000 });
@@ -294,7 +297,17 @@ describe("referrals", () => {
     expect(await referralCredits(referrerId)).toEqual([{ amount_cents: 500 }]);
   });
 
-  it("stop at the monthly limit and can be switched off", async () => {
+  it("count only new customers: an account over a day old or with a paid order is refused", async () => {
+    const code = (await codeOf(await createUser(db))).code;
+    const old = await createUser(db);
+    await db.query("update auth.users set created_at = now() - interval '2 days' where id = $1", [old]);
+    expect(await record(code, await emailOf(old))).toBe(false);
+    await deliverFirstMeal();
+    expect(await record(code, await emailOf(customerId))).toBe(false);
+    expect(await record(code, "brand-new-friend@example.com")).toBe(true);
+  });
+
+  it("stop at the monthly limit", async () => {
     const referrerId = await createUser(db);
     const code = (await codeOf(referrerId)).code;
     await db.query("update public.platform_settings set referral_monthly_limit = 0 where id");
@@ -302,11 +315,14 @@ describe("referrals", () => {
     await deliverFirstMeal();
     expect(await referralCredits(referrerId)).toEqual([]);
     expect((await one("select status from public.referrals")).status).toBe("over_limit");
+  });
 
+  it("can be switched off", async () => {
+    const referrerId = await createUser(db);
+    const code = (await codeOf(referrerId)).code;
     await db.query(
       "update public.platform_settings set referral_monthly_limit = 5, referral_credit_cents = 0 where id",
     );
-    await db.query("delete from public.referrals");
     await record(code, await emailOf(customerId));
     await deliverFirstMeal();
     expect(await referralCredits(referrerId)).toEqual([]);

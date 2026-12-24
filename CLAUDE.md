@@ -99,13 +99,18 @@ pnpm exec supabase migration new <name>
   `supabase/session.ts` (user session, RLS applies), `rate-limit.ts`, `actions/`, `admin/`.
 - Public form flow: Zod validation, then honeypot, then rate limit (`hit_rate_limit` RPC), then service-role
   insert. `anon` has no table privileges at all.
-  Signed-in customers (founder, 2026-12-23: "double work") get the waitlist form without the email box
-  (`WaitlistSignup`, `components/forms/waitlist-signup.tsx`, streams in over the ordinary form; `waitlistAccount()` in
-  `src/server/waitlist-account.ts`): the action uses the account's email, never a typed one, shows "You're on the
-  waitlist for <city>" when they are, and saves changes to their own place (service role may update only city,
-  campus, diets and consent, `20270205000000`). Anonymous repeats still get the same reply, so the form never reveals
-  who is on the list. Consent still needs its own tick (signing in is not consent to emails). The header's "Join waitlist"
-  button becomes "Kitchens" for someone signed in and on the list (`HeaderAction` in `site-chrome.tsx`, in Suspense).
+  **Sign up, no waitlist** (founder, 2026-12-24: "I'm not liking this waitlist idea ... just sign up. And then as the
+  kitchens join, they will see it", `20270212000000_open_sign_up`). Step 1: email and code (`SignUp`,
+  `components/forms/sign-up.tsx`, on the home page `#join`, city pages and `/signup`; the same box signs existing
+  customers in). The email box is never swapped out by streaming (that lost what was typed): a signed-in note streams in
+  before it and hides it with CSS (`peer-data-[signed-in]:hidden`). Step 2: `/account/welcome` (`?city=` pre-selects,
+  `?edit=1` to change later) asks city, campus, diets, email consent (its own tick; signing in is not consent) and a
+  friend's invite code (`CustomerWaitlistForm`, `joinCustomerWaitlist`: signed-in only, the account's email, never a
+  typed one; service role may update only city, campus, diets and consent, `20270205000000`), then redirects to
+  `/kitchens?city=`. The row still lives in `waitlist_students` (the customer's profile); people who joined the old
+  waitlist sign in with the same email and are already set up. Header: "Sign up" for visitors, "Kitchens" once signed
+  in (`HeaderAction`, in Suspense). Customer pages never say "waitlist" (the capacity waitlist for a full kitchen is a
+  different thing and stays).
 - Commission and payouts (`/admin/terms`): defaults in `platform_settings` (one row; 15% weekly on Monday to
   start), per-kitchen overrides on `vendors` (null = default). `vendor_terms(id)` returns the terms in force.
   Rates are basis points (`src/lib/marketplace/terms.ts`). A trigger keeps status and terms admin-only even
@@ -362,7 +367,9 @@ pnpm exec supabase migration new <name>
   and accounts whose email is an admin's email plus a `+tag`) also see test kitchens in browse
   (`live_test_kitchens()`, read with their session by `testKitchensForMe()`). A test kitchen still matches real catering requests
   in its cities, so turn it off (or make it real) before launch.
-- City switches (`20270105000000_city_switches`): ordering opens one city at a time. `service_cities` has one row
+- City switches (`20270105000000_city_switches`; since `20270212000000` ordering **opens by itself** in a city once a
+  listed kitchen, test kitchens included, delivers there, and `orders_open` is only the admin's pause switch, on by
+  default; the rest of this paragraph describes the switch): ordering opens one city at a time. `service_cities` has one row
   per service city (kept in step with `CITIES` by a database test), all closed to start; admins switch them at
   `/admin/cities` through `set_city_orders_open()` (audited; no one writes the table directly). Anyone can call
   `open_cities()` and `city_orders_open(city)`; **checkout must call `city_orders_open()` for the delivery city**
@@ -427,8 +434,8 @@ pnpm exec supabase migration new <name>
   Brave and keeps Facebook groups, Instagram accounts, subreddits and campus-site pages whose title names our
   customers (`communityFromResult()`), without opening them (`add_found_communities()`, `community_searches`). Both
   finders share `MONTHLY_SEARCH_LIMIT` (`searchesLeft()` in `server/search/brave.ts`), so searching stays free.
-- Tiffin Picks credit (founder, 2026-12-23, `20270208000000_customer_credits`): a waitlist welcome credit
-  (`launch_credit_cents`, for customers on the waitlist with no paid order yet, granted by `grant_launch_credit()`
+- Tiffin Picks credit (founder, 2026-12-23, `20270208000000_customer_credits`): a welcome credit
+  (`launch_credit_cents`, since `20270212000000` for every customer with no paid order yet, granted by `grant_launch_credit()`
   from checkout, `my_credits()` and `my_credit_for_plan()`) and thank-you credits (`credit_amount_cents` for every
   `credit_every_cents` of food delivered, trigger `deliveries_earn_credit`), each lasting `credit_days`, on plans of at
   least `credit_min_order_cents`. Amounts in `platform_settings`, changed at `/admin/terms` (`set_credit_rules()`,
@@ -439,18 +446,19 @@ pnpm exec supabase migration new <name>
   still gets total - commission and every refund, payout and reconciliation keeps working on what was paid. A credit
   is spent by one order (`orders_credit_once`); an order never paid or declined gives it back. Stripe Checkout shows
   the food line less the credit (`orderCreditCents()`), receipts add a "Tiffin Picks credit" line, the order page and
-  My orders ("Your credits") show it, and the waitlist form says what joining is worth.
+  My orders ("Your credits") show it, and sign-up says what signing up is worth.
 - Referrals (founder, 2026-12-24: "yes build referrals with $5", `20270210000000_referrals`): each customer has an
   invite link `/r/<code>` (`my_referrals()` makes the code on first use and returns counts only; "Invite a friend" on
-  `/account` with Share and Copy). The link sets the `tp_ref` cookie for 30 days and opens the waitlist; a **new**
-  waitlist sign-up then calls `record_referral()` (service role; unknown codes, inviting yourself and already-referred
-  emails are refused). The friend gets the usual waitlist welcome credit. When the friend has a meal delivered from a paid
+  `/account` with Share and Copy). The link sets the `tp_ref` cookie for 30 days and opens `/signup`; finishing
+  sign-up's city step for the first time then calls `record_referral()` (service role; unknown codes, inviting yourself,
+  already-referred emails and, since `20270212000000`, accounts over a day old or with a paid order are refused). The
+  friend gets the usual welcome credit. When the friend has a meal delivered from a paid
   plan of at least `credit_min_order_cents` (`20270211000000`, founder: a smaller first plan doesn't count but leaves the
   referral open), trigger `deliveries_reward_referral` gives the inviter a `referral` credit (`referral_credit_cents`, $5,
   same minimum order and expiry as other credits), at most `referral_monthly_limit` (5) a Vancouver month, past which
   the referral closes as `over_limit`. Amounts on `/admin/terms` (`set_referral_rules()`, audited), shown through
   `credit_rules()`. `referrals` holds the friend's email and is admin-only; we never email the friend. The code (8 letters and numbers, unique,
-  shown on `/account`) can also be typed into the waitlist form ("Have an invite code from a friend?", `inviteCode`);
+  shown on `/account`) can also be typed into sign-up's city step ("Have an invite code from a friend?", `inviteCode`);
   a typed code wins over the cookie. Every offer shows `CREDIT_OFFER_TERMS` (founder, 2026-12-24: we can end the offers
   at any time; credits already given still work until they expire). Ending an offer = setting its amount to $0.
 - Kitchen contracts (founder, 2026-12-23, `20270209000000_kitchen_contracts`): at `/admin/kitchens/<id>/contract` an
@@ -495,8 +503,8 @@ eta_to)` (Vancouver times; defaults to the delivery window), `mark_delivered(pho
   `delivery-photos` under `<vendor_id>/`, real image type checked on the server, read through 5-minute signed URLs;
   the owner, admins and that order's customer can read an attached photo. Every change is audited in `audit_log`.
   The customer is emailed (`server/kitchen/customer-emails.ts`, through `sendEmail`) when an order is declined and when a meal goes out.
-- Customers (founder, 2026-12-23: "why can't I see customers?", `/admin/customers`): everyone on the customer
-  waitlist, newest first (200 shown), filter by city, with email consent shown; read through RLS like the CSV export.
+- Customers (founder, 2026-12-23: "why can't I see customers?", `/admin/customers`): everyone who signed up (and the
+  old waitlist), newest first (200 shown), filter by city, with email consent shown; read through RLS like the CSV export.
 - Admin flow: `requireAdmin()` decides what to render. Reads go through RLS (`is_admin()`). Exports are
   logged in `audit_log`.
 

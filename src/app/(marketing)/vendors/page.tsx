@@ -18,7 +18,7 @@ const benefits = [
   },
   {
     title: "See real demand first",
-    body: "We share how many people in the cities you deliver to have joined the waitlist.",
+    body: "We share how many people in the cities you deliver to have signed up.",
   },
   {
     title: "Keep delivering your way",

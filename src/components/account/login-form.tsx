@@ -8,7 +8,7 @@ import { Field, Input } from "@/components/ui/field";
 import { initialFormState } from "@/server/actions/form-state";
 import { sendCustomerMagicLink } from "@/server/actions/account-auth";
 
-export function CustomerLoginForm({ next }: { next: string }) {
+export function CustomerLoginForm({ next, submitLabel }: { next: string; submitLabel?: string }) {
   const [state, action, pending] = useActionState(sendCustomerMagicLink, initialFormState);
   if (state.status === "success" && typeof state.values?.email === "string") {
     return <EmailCodeForm email={state.values.email} next={next} />;
@@ -31,7 +31,7 @@ export function CustomerLoginForm({ next }: { next: string }) {
         )}
       </Field>
       <Button type="submit" disabled={pending} className="w-full sm:w-auto">
-        {pending ? "Sending…" : "Email me a sign-in link and code"}
+        {pending ? "Sending…" : (submitLabel ?? "Email me a sign-in link and code")}
       </Button>
     </form>
   );
