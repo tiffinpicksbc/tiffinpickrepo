@@ -4,7 +4,7 @@ export const site = {
   url: process.env.NEXT_PUBLIC_SITE_URL || "https://tiffinpicks.ca",
   tagline: "Compare and order tiffin and catering from local kitchens",
   description:
-    "Compare Indian tiffin services across Metro Vancouver and the Fraser Valley. Made for students, open to everyone: find permit-checked local kitchens that deliver near you.",
+    "Compare tiffin and meal plans from local kitchens across Metro Vancouver and the Fraser Valley: Indian tiffin, balanced meals and high-protein plans. Permit-checked kitchens, delivered to you.",
   region: "Metro Vancouver and the Fraser Valley",
   // Forwarded to the founder's inbox by Cloudflare Email Routing.
   contactEmail: "hello@tiffinpicks.ca",

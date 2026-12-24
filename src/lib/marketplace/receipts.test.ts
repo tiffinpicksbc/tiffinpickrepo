@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { customerReceipt, kitchenReceipt, receiptDate } from "./receipts";
+import { customerReceipt, kitchenReceipt, receiptDate, receiptText } from "./receipts";
 
 const order = {
   code: "TP-1A2B3C",
@@ -61,5 +61,16 @@ describe("receipts", () => {
 
   it("dates in Vancouver time", () => {
     expect(receiptDate("2026-12-23T03:30:00Z")).toContain("22");
+  });
+});
+
+describe("receiptText", () => {
+  it("lists the same lines as the receipt, with money as dollars", () => {
+    const text = receiptText(
+      kitchenReceipt({ ...order, customer_name: "Sam", commission_cents: 900 }, "Asha's Kitchen"),
+    );
+    expect(text).toContain("Receipt for order TP-1A2B3C");
+    expect(text).toContain("Weekly veg: $60.00\nDelivery: $10.00\nCustomer paid: $70.00");
+    expect(text).toContain("Tiffin Picks commission: -$9.00\nYou earn: $61.00");
   });
 });

@@ -111,21 +111,25 @@ export default async function HomePage() {
       <JsonLd data={websiteJsonLd} />
       <JsonLd data={faqJsonLd(FAQ)} />
 
-      <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 pt-8 pb-14 sm:pt-14 lg:grid-cols-[1.1fr_1fr] lg:gap-14">
-        <div>
-          <h1 className="font-display text-[2.6rem] leading-[1.05] text-balance sm:text-6xl lg:text-[4.1rem]">
+      {/* Phones (founder, 2026-12-24: the first screen was all text): headline, then the meal pictures as a swipe row,
+          then the city box, so food and the button are on the first screen. Desktop: text left, pictures right. */}
+      <section className="mx-auto grid max-w-6xl items-center gap-x-14 gap-y-6 px-4 pt-6 pb-14 sm:pt-14 lg:grid-cols-[1.1fr_1fr] lg:gap-y-8">
+        <div className="lg:col-start-1 lg:row-start-1 lg:self-end">
+          <h1 className="font-display text-[2.15rem] leading-[1.05] text-balance sm:text-6xl lg:text-[4.1rem]">
             Tiffin and meal plans from local kitchens near you
           </h1>
-          <p className="mt-4 text-xl font-semibold">
+          <p className="mt-3 font-semibold sm:mt-4 sm:text-xl">
             Traditional Indian tiffin, balanced meals and high-protein plans, cooked fresh and brought to you.
           </p>
-          <p className="mt-3 max-w-xl text-lg leading-snug text-muted">
+          <p className="mt-3 hidden max-w-xl text-lg leading-snug text-muted sm:block">
             Compare local kitchens across Metro Vancouver and the Fraser Valley by price, menu and delivery
             days. We check every kitchen&apos;s food permit before it&apos;s listed. Made for students, open
             to everyone.
           </p>
+        </div>
 
-          <form action="/kitchens" className="mt-8 grid gap-3 sm:grid-cols-[1fr_auto]">
+        <div className="order-3 lg:order-none lg:col-start-1 lg:row-start-2 lg:self-start">
+          <form action="/kitchens" className="grid gap-3 sm:grid-cols-[1fr_auto]">
             <div>
               <label htmlFor="hero-city" className="mb-1 block font-semibold">
                 Where should it come?
@@ -150,32 +154,32 @@ export default async function HomePage() {
           </p>
         </div>
 
-        <figure className="w-full">
+        <figure className="order-2 w-full min-w-0 lg:order-none lg:col-start-2 lg:row-span-2 lg:row-start-1">
           {/* Four kinds of meal as equal tiles (founder, 2026-12-24: not only Indian, and not a meal-prep company).
               General pictures made for us, never shown as any kitchen's own food. */}
-          <ul className="grid grid-cols-2 gap-3 sm:gap-4">
+          <ul className="scroll-row -mx-4 flex snap-x gap-3 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:px-0">
             {mealTiles.map((t, i) => (
-              <li key={t.image}>
+              <li key={t.image} className="w-[29vw] max-w-36 shrink-0 snap-start sm:w-auto sm:max-w-none">
                 <Link href={`/kitchens?style=${t.style}`} className="group block">
                   {/* eslint-disable-next-line @next/next/no-img-element -- vinext serves local images as plain <img> */}
                   <img
                     src={`/images/style-${t.image}-320.webp`}
                     srcSet={`/images/style-${t.image}-320.webp 320w, /images/style-${t.image}-640.webp 640w`}
-                    sizes="(min-width: 1024px) 17rem, 46vw"
+                    sizes="(min-width: 1024px) 17rem, (min-width: 640px) 46vw, 29vw"
                     width={640}
                     height={640}
                     alt={t.alt}
                     fetchPriority={i === 0 ? "high" : "auto"}
                     className="aspect-square h-auto w-full rounded-2xl object-cover shadow-sm transition group-hover:shadow-md"
                   />
-                  <span className="mt-2 block text-center leading-tight font-semibold group-hover:text-brand">
+                  <span className="mt-1.5 block text-center text-sm leading-tight font-semibold group-hover:text-brand sm:mt-2 sm:text-base">
                     {t.label}
                   </span>
                 </Link>
               </li>
             ))}
           </ul>
-          <figcaption className="mt-3 text-sm text-muted">
+          <figcaption className="mt-2 text-xs text-muted sm:mt-3 sm:text-sm">
             Illustrations. Each kitchen shows its own food on its page.
           </figcaption>
         </figure>

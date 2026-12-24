@@ -63,8 +63,9 @@ async function HeaderAction() {
   const account = await waitlistAccount();
   if (!account) return <JoinLink />;
   return (
-    <Link href="/kitchens" className={buttonClass}>
-      Kitchens
+    // "Kitchens" here repeated "Browse kitchens" beside it, and desktop had no way into the account (testing, 2026-12-24).
+    <Link href="/account" className={buttonClass}>
+      My account
     </Link>
   );
 }

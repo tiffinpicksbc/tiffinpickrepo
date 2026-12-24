@@ -17,7 +17,8 @@ export default async function WelcomePage({ searchParams }: { searchParams: Sear
   const next = `/account/welcome${typeof city === "string" ? `?city=${encodeURIComponent(city)}` : ""}`;
   await requireCustomer(next);
   const [account, cities, rules] = await Promise.all([waitlistAccount(), cityOptions(), creditRules()]);
-  if (account?.entry && edit !== "1") redirect(`/kitchens?city=${account.entry.city}`);
+  // Already registered (founder, 2026-12-24: "if I was already registered say i was registered already").
+  if (account?.entry && edit !== "1") redirect(`/kitchens?city=${account.entry.city}&registered=1`);
   const known = typeof city === "string" && cities.some((c) => c.value === city) ? city : undefined;
   return (
     <div className="mx-auto max-w-xl px-4 pt-10 pb-16">

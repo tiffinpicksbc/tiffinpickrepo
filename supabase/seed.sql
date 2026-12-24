@@ -167,3 +167,16 @@ update public.service_cities set orders_open = (city = 'surrey') where true;
 
 -- Meal styles (SAMPLE): both sample kitchens cook traditional Indian meals.
 update public.plans set styles = '{indian}' where name like 'SAMPLE %';
+
+-- SAMPLE users above are inserted straight into auth.users; Supabase Auth can't read null token columns
+-- ("Database error finding user": null created_at and tokens), so they could never sign in locally. Empty strings, as Auth itself stores.
+update auth.users
+set confirmation_token = coalesce(confirmation_token, ''), recovery_token = coalesce(recovery_token, ''),
+    email_change = coalesce(email_change, ''), email_change_token_new = coalesce(email_change_token_new, ''),
+    email_change_token_current = coalesce(email_change_token_current, ''), reauthentication_token = coalesce(reauthentication_token, ''),
+    phone_change = coalesce(phone_change, ''), phone_change_token = coalesce(phone_change_token, ''),
+    created_at = coalesce(created_at, now()), updated_at = coalesce(updated_at, now()),
+    email_confirmed_at = coalesce(email_confirmed_at, now()),
+    raw_app_meta_data = coalesce(raw_app_meta_data, '{"provider":"email","providers":["email"]}'),
+    raw_user_meta_data = coalesce(raw_user_meta_data, '{}')
+where email like 'sample-%@example.invalid';

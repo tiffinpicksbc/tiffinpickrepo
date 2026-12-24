@@ -4,6 +4,7 @@ import { site } from "@/lib/site";
 import { cancelWindowLabel, eventDateLabel, timeLabel } from "@/lib/validation/catering";
 import { formatCents } from "@/lib/validation/menu";
 import { logError } from "@/lib/log";
+import { customerReceipt, kitchenReceipt, receiptText } from "@/lib/marketplace/receipts";
 import { sendEmail } from "@/server/email";
 import { stripe } from "@/server/stripe/client";
 import { takeBack } from "@/server/stripe/kitchen-money";
@@ -224,7 +225,7 @@ export async function sendOrderConfirmation(orderId: string, to: string) {
   const { data: order } = await db
     .from("orders")
     .select(
-      "code, plan_name, meals, total_cents, catering_quote_id, cancel_cutoff_hours, vendors(business_name), deliveries(deliver_on, window_end)",
+      "code, plan_name, meals, total_cents, catering_quote_id, cancel_cutoff_hours, subtotal_cents, delivery_fee_cents, tax_cents, refunded_cents, paid_at, created_at, vendors(business_name), deliveries(deliver_on, window_end)",
     )
     .eq("id", orderId)
     .single();
@@ -239,6 +240,8 @@ export async function sendOrderConfirmation(orderId: string, to: string) {
       })
     : null;
   const kitchen = order.vendors?.business_name ?? "the kitchen";
+  // The receipt goes out with the confirmation, so nobody has to print or ask for one (founder, 2026-12-24).
+  const receipt = receiptText(customerReceipt({ ...order, kitchen_name: kitchen }));
   if (order.catering_quote_id) {
     const by = order.deliveries?.[0]?.window_end?.slice(0, 5);
     await sendEmail({
@@ -250,6 +253,7 @@ export async function sendOrderConfirmation(orderId: string, to: string) {
         `${kitchen} confirms the booking. If it can't take it, you get a full refund and can pick another quote.`,
         `Follow your booking: ${site.url}/account/orders/${orderId}`,
         `Your booking is with ${kitchen}, which cooks and delivers the food. If something is wrong, report it on your booking page: ${kitchen} decides what to do under its own policy and answers you. You can cancel up to ${cancelWindowLabel(order.cancel_cutoff_hours ?? 24)} before the delivery for a full refund; after that, talk to the kitchen.`,
+        receipt,
         "Tiffin Picks brings customers and local kitchens together.",
       ].join("\n\n"),
     });
@@ -264,6 +268,7 @@ export async function sendOrderConfirmation(orderId: string, to: string) {
       `${kitchen} confirms new orders, usually within a day. If it can't take yours, you get a full refund.${first ? ` Your first meal is planned for ${first}.` : ""}`,
       `Follow your order, and see each meal: ${site.url}/account/orders/${orderId}`,
       `Your order is with ${kitchen}, which cooks and delivers your meals. If something is wrong with a meal, report it on your order page: ${kitchen} decides what to do under its own policy and answers you. You can change or cancel meals up to 12 hours before their delivery window; cancelling refunds every meal not yet on its way.`,
+      receipt,
       "Tiffin Picks brings customers and local kitchens together.",
     ].join("\n\n"),
   });
@@ -275,7 +280,7 @@ export async function sendKitchenNewOrder(orderId: string) {
   const { data: order } = await db
     .from("orders")
     .select(
-      "code, plan_name, meals, total_cents, commission_cents, customer_name, delivery_city, catering_quote_id, vendors(owner_id), deliveries(deliver_on, window_end)",
+      "code, plan_name, meals, total_cents, commission_cents, customer_name, delivery_city, catering_quote_id, subtotal_cents, delivery_fee_cents, tax_cents, refunded_cents, paid_at, created_at, vendors(owner_id, business_name), deliveries(deliver_on, window_end)",
     )
     .eq("id", orderId)
     .single();
@@ -285,6 +290,8 @@ export async function sendKitchenNewOrder(orderId: string) {
   const to = owner?.user?.email;
   if (!to) return;
   const first = (order.deliveries ?? []).map((d) => d.deliver_on).sort()[0];
+  // The kitchen's copy of the receipt: what the customer paid, our commission and what the kitchen earns.
+  const receipt = receiptText(kitchenReceipt(order, order.vendors?.business_name ?? "Your kitchen"));
   if (order.catering_quote_id) {
     const by = order.deliveries?.[0]?.window_end?.slice(0, 5);
     await sendEmail({
@@ -296,6 +303,7 @@ export async function sendKitchenNewOrder(orderId: string) {
         `You earn ${formatCents(order.total_cents - order.commission_cents)} after our commission, paid out once you've delivered it.`,
         `Confirm it (or decline it, which refunds the customer in full), and see the address and phone number: ${site.url}/kitchen/orders`,
         "The booking is between you and the customer: you cook and deliver it, answer any problem under your own policy, and refunds, chargebacks and their fees for it come off your payouts.",
+        receipt,
       ].join("\n\n"),
     });
     return;
@@ -309,6 +317,7 @@ export async function sendKitchenNewOrder(orderId: string) {
       `You earn ${formatCents(order.total_cents - order.commission_cents)} after our commission, paid out for meals you deliver.`,
       `Accept or decline it, and see the delivery details: ${site.url}/kitchen/orders`,
       "The order is between you and the customer: you cook and deliver it, answer any problem with a meal under your own policy, and refunds, chargebacks and their fees for this order come off your payouts.",
+      receipt,
     ].join("\n\n"),
   });
 }

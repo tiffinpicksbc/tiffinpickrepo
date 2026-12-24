@@ -11,7 +11,7 @@ const rozha = Rozha_One({ subsets: ["latin"], weight: "400", variable: "--font-r
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
   title: {
-    default: `${site.name}: Indian tiffin service in Vancouver, Surrey and the Fraser Valley`,
+    default: `${site.name}: Tiffin service and meal plans in Vancouver, Surrey and the Fraser Valley`,
     template: `%s | ${site.name}`,
   },
   description: site.description,

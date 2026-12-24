@@ -48,9 +48,9 @@ test.describe("customer sign-up", () => {
       consent_version: "2026-12-v2",
     });
     expect(row?.consent_at).toBeTruthy();
-    // Signed up: the header offers kitchens, not sign-up.
+    // Signed up: the header offers the account, not sign-up.
     const nav = page.getByRole("navigation", { name: "Main" });
-    await expect(nav.getByRole("link", { name: "Kitchens", exact: true })).toBeVisible();
+    await expect(nav.getByRole("link", { name: "My account" })).toHaveAttribute("href", "/account");
     await expect(nav.getByRole("link", { name: "Sign up" })).toHaveCount(0);
   });
 
@@ -130,7 +130,10 @@ test("a signed-up customer goes straight to their kitchens, and can change their
   await expect(page).toHaveURL(/\/kitchens\?city=surrey$/);
 
   await page.goto("/account/welcome");
-  await expect(page).toHaveURL(/\/kitchens\?city=surrey$/);
+  await expect(page).toHaveURL(/\/kitchens\?city=surrey&registered=1$/);
+  await expect(page.getByRole("status").filter({ hasText: "You were already registered" })).toContainText(
+    "Surrey",
+  );
   await page.goto("/");
   await expect(page.locator("#join")).toContainText("You're signed up for");
   // Signed up: a way to change city, never a loop back to sign-up (founder, 2026-12-24).

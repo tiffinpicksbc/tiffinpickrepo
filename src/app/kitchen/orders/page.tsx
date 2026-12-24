@@ -15,7 +15,8 @@ import { formatCents, isoWeekday } from "@/lib/validation/menu";
 import { todayInVancouver } from "@/lib/validation/kitchen";
 import { requireMyKitchen } from "@/server/kitchen/auth";
 import { kitchenReceipt } from "@/lib/marketplace/receipts";
-import { ReceiptPrinter } from "@/components/ui/receipt-printer";
+import { PrintButton } from "@/components/receipt/print-button";
+import { ReceiptDocument } from "@/components/receipt/receipt-document";
 
 export const metadata: Metadata = { title: "Orders" };
 
@@ -101,20 +102,6 @@ async function Orders() {
         </Link>
       </nav>
 
-      <Panel id="capacity-heading" title="How full the coming days are">
-        <Capacity loads={loads} />
-        {(waitingCount ?? 0) > 0 && (
-          <p className="mt-3 rounded-xl bg-brand-soft p-3 text-sm">
-            {waitingCount === 1 ? "1 customer is" : `${waitingCount} customers are`} waiting for a spot
-            because you were full. If you can cook more, raise your daily limit on the{" "}
-            <Link href="/kitchen/delivery" className="font-semibold text-brand underline">
-              delivery page
-            </Link>
-            ; we email them, oldest first, when a spot opens.
-          </p>
-        )}
-      </Panel>
-
       <Panel id="new-heading" title={`New orders (${waiting.length})`}>
         {waiting.length === 0 ? (
           <p className="text-muted">No new orders. We&apos;ll email you when one comes in.</p>
@@ -149,6 +136,20 @@ async function Orders() {
               );
             })}
           </ul>
+        )}
+      </Panel>
+
+      <Panel id="capacity-heading" title="How full the coming days are">
+        <Capacity loads={loads} />
+        {(waitingCount ?? 0) > 0 && (
+          <p className="mt-3 rounded-xl bg-brand-soft p-3 text-sm">
+            {waitingCount === 1 ? "1 customer is" : `${waitingCount} customers are`} waiting for a spot
+            because you were full. If you can cook more, raise your daily limit on the{" "}
+            <Link href="/kitchen/delivery" className="font-semibold text-brand underline">
+              delivery page
+            </Link>
+            ; we email them, oldest first, when a spot opens.
+          </p>
         )}
       </Panel>
 
@@ -250,8 +251,9 @@ function OrderSummary({ order: o, kitchenName }: { order: OrderRow; kitchenName:
         <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-brand underline-offset-4 hover:underline">
           Receipt<span className="sr-only"> for {o.code}</span>
         </summary>
-        <div className="mt-2 flex justify-center">
-          <ReceiptPrinter {...kitchenReceipt(o, kitchenName)} />
+        <ReceiptDocument receipt={kitchenReceipt(o, kitchenName)} className="mt-2" />
+        <div className="mt-3">
+          <PrintButton />
         </div>
       </details>
     </div>
