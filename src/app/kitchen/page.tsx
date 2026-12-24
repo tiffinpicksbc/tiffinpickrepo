@@ -83,15 +83,23 @@ async function Portal({ searchParams }: { searchParams: SearchParams }) {
     );
   }
 
-  const [{ data: docs }, { data: termsRows }, { data: termsAccepted }] = await Promise.all([
-    supabase
-      .from("vendor_documents")
-      .select("id, kind, file_name, expires_on, status, review_note, storage_path, created_at")
-      .eq("vendor_id", kitchen.id)
-      .order("created_at", { ascending: false }),
-    supabase.rpc("vendor_terms", { p_vendor: kitchen.id }),
-    supabase.rpc("my_terms_accepted"),
-  ]);
+  const [{ data: docs }, { data: termsRows }, { data: termsAccepted }, { data: contracts }] =
+    await Promise.all([
+      supabase
+        .from("vendor_documents")
+        .select("id, kind, file_name, expires_on, status, review_note, storage_path, created_at")
+        .eq("vendor_id", kitchen.id)
+        .order("created_at", { ascending: false }),
+      supabase.rpc("vendor_terms", { p_vendor: kitchen.id }),
+      supabase.rpc("my_terms_accepted"),
+      supabase
+        .from("kitchen_contracts")
+        .select("status")
+        .eq("vendor_id", kitchen.id)
+        .in("status", ["sent", "signed"]),
+    ]);
+  const contractToSign = (contracts ?? []).some((c) => c.status === "sent");
+  const contractSigned = (contracts ?? []).some((c) => c.status === "signed");
   const documents = docs ?? [];
   const terms = termsRows?.[0];
   const links = new Map<string, string>();
@@ -350,6 +358,14 @@ async function Portal({ searchParams }: { searchParams: SearchParams }) {
           </Link>
         </div>
       )}
+      {contractToSign && (
+        <div role="status" className="rounded-2xl bg-brand-soft p-5">
+          <p className="font-semibold">Your agreement with Tiffin Picks is ready to sign.</p>
+          <Link href="/kitchen/contract" className="mt-3 inline-block font-semibold text-brand underline">
+            Read and sign it
+          </Link>
+        </div>
+      )}
       {kitchen.leaving_on && (
         <p role="status" className="rounded-xl border border-line bg-surface p-4">
           You&apos;re leaving Tiffin Picks. Your last delivery day is {eventDateLabel(kitchen.leaving_on)}.{" "}
@@ -359,7 +375,13 @@ async function Portal({ searchParams }: { searchParams: SearchParams }) {
         </p>
       )}
 
-      {terms && <YourTerms terms={terms} acceptedOn={agreed ? kitchen.agreement_accepted_at : null} />}
+      {terms && (
+        <YourTerms
+          terms={terms}
+          acceptedOn={agreed ? kitchen.agreement_accepted_at : null}
+          signed={contractSigned}
+        />
+      )}
 
       {(kitchen.status === "approved" || newOrders !== 0) && (
         <section
@@ -660,7 +682,15 @@ type Terms = {
 };
 
 /** The kitchen's own commission, payout schedule and new-kitchen protections, from vendor_terms(). */
-function YourTerms({ terms, acceptedOn }: { terms: Terms; acceptedOn: string | null }) {
+function YourTerms({
+  terms,
+  acceptedOn,
+  signed,
+}: {
+  terms: Terms;
+  acceptedOn: string | null;
+  signed: boolean;
+}) {
   const today = todayInVancouver();
   const stillNew = terms.new_kitchen_until !== null && terms.new_kitchen_until > today;
   return (
@@ -688,6 +718,14 @@ function YourTerms({ terms, acceptedOn }: { terms: Terms; acceptedOn: string | n
         <Link href="/kitchen?step=terms" className="font-semibold text-brand underline">
           Read your terms
         </Link>
+        {signed && (
+          <>
+            {" · "}
+            <Link href="/kitchen/contract" className="font-semibold text-brand underline">
+              Your signed agreement
+            </Link>
+          </>
+        )}
       </p>
     </section>
   );

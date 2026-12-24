@@ -59,6 +59,11 @@ async function Review({ params }: { params: Params }) {
           {shortCityLabel(k.base_city)} · {k.phone} · {vendorStatusLabel(k.status)}
           {k.is_test && " · Test kitchen"}
         </p>
+        <p className="mt-2">
+          <Link href={`/admin/kitchens/${k.id}/contract`} className="font-semibold text-brand underline">
+            Contract
+          </Link>
+        </p>
         {k.leaving_on && (
           <p role="note" className="mt-2 rounded-xl border border-line p-3 text-sm">
             Leaving Tiffin Picks: last delivery day {k.leaving_on}, asked on{" "}
