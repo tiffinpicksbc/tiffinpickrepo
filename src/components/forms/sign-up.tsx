@@ -1,6 +1,7 @@
 import { shortCityLabel } from "@/lib/constants/cities";
 import { Suspense } from "react";
 import { ButtonLink } from "@/components/ui/button";
+import { GoogleSignIn } from "@/components/account/google-button";
 import { SignUpChoice } from "./sign-up-choice";
 import type { CityOption } from "@/lib/constants/cities";
 import { CREDIT_OFFER_TERMS, launchCreditText } from "@/lib/marketplace/credits";
@@ -27,6 +28,9 @@ export function SignUp({ city, cities }: Props) {
       <div className="space-y-4 peer-data-[signed-in]:hidden">
         <Suspense fallback={null}>
           <Promo />
+        </Suspense>
+        <Suspense fallback={null}>
+          <GoogleSignIn next={`/account/welcome?login=google${city ? `&city=${city}` : ""}`} />
         </Suspense>
         <SignUpChoice city={city} cities={cities} />
         <p className="text-sm text-muted">Free, no password. You stay logged in on this device.</p>

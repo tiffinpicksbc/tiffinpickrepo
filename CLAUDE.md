@@ -121,6 +121,15 @@ pnpm exec supabase migration new <name>
   opens `/kitchens?city=`; an email that already has details keeps them and lands on `?registered=1` ("You were already
   registered"). **"Already signed up? Log in"** asks only the email (`sendCustomerMagicLink` with `mode=login`:
   `shouldCreateUser` false, an unknown email is told to sign up) and lands on `/kitchens?city=&back=1` ("Welcome back").
+  **Continue with Google** (founder asked for Google login): `GoogleSignIn` (`components/account/google-button.tsx`) above
+  the sign-up box and on `/account/login`; `startGoogleSignIn` (`server/actions/account-auth.ts`) sends the browser to
+  Google through Supabase, which returns to `/auth/confirm` with a code; a new customer lands on
+  `/account/welcome?login=google` to pick a city, an existing one goes to their kitchens. The button shows only while
+  Google is switched on in Supabase (`googleSignInOn()` reads Supabase's public auth settings, kept 5 minutes), so it
+  appears by itself once the founder sets it up: a free OAuth client in Google Cloud (redirect URI
+  `https://<project ref>.supabase.co/auth/v1/callback`), its ID and secret pasted into Supabase (Authentication, Sign In
+  / Providers, Google; that is auth configuration, not schema, so not a migration). Customers only; kitchens and admins
+  keep email codes. The CSP `form-action` allows the Supabase origin and accounts.google.com for this redirect.
   Logins stay saved: the Supabase session cookie lasts 400 days and `src/proxy.ts` refreshes it. Asking again inside
   Supabase's resend interval (a minute on the hosted project) shows the code box, not an error, since the code already
   sent still works (`isResendTooSoon()`). The email box is

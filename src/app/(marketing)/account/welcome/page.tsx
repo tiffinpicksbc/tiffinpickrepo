@@ -20,7 +20,9 @@ export default async function WelcomePage({ searchParams }: { searchParams: Sear
   // Already registered (founder, 2026-12-24: "if I was already registered say i was registered already").
   // "Already signed up? Log in" lands here too: straight to their kitchens with a welcome back.
   if (account?.entry && edit !== "1") {
-    redirect(`/kitchens?city=${account.entry.city}&${login === "1" ? "back" : "registered"}=1`);
+    redirect(
+      `/kitchens?city=${account.entry.city}&${login === "1" || login === "google" ? "back" : "registered"}=1`,
+    );
   }
   const known = typeof city === "string" && cities.some((c) => c.value === city) ? city : undefined;
   return (
@@ -33,6 +35,12 @@ export default async function WelcomePage({ searchParams }: { searchParams: Sear
           You&apos;re logged in as <strong>{account?.email}</strong>. This account hasn&apos;t picked a city
           yet (signing in to the kitchen portal or admin doesn&apos;t save one), so we ask once. Next time you
           go straight to your kitchens.
+        </p>
+      )}
+      {login === "google" && !account?.entry && (
+        <p role="status" className="mt-3 rounded-xl bg-brand-soft p-4">
+          You&apos;re signed in with Google as <strong>{account?.email}</strong>. One last step: pick your
+          city.
         </p>
       )}
       <p className="mt-2 mb-6 text-muted">

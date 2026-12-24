@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { GoogleSignIn } from "@/components/account/google-button";
 import { CustomerLoginForm } from "@/components/account/login-form";
 import { safeAccountNext } from "@/lib/marketplace/orders";
 
@@ -23,6 +25,14 @@ export default async function AccountLoginPage({ searchParams }: { searchParams:
             That sign-in link is invalid or has expired. Please request a new one.
           </p>
         )}
+        {error === "google" && (
+          <p role="alert" className="rounded-xl border border-danger p-4 text-danger">
+            Google sign-in didn&apos;t work just now. Please try again, or use your email below.
+          </p>
+        )}
+        <Suspense fallback={null}>
+          <GoogleSignIn next={next ? safeAccountNext(next) : "/account/welcome?login=google"} />
+        </Suspense>
         <CustomerLoginForm next={safeAccountNext(next)} />
       </div>
     </div>
