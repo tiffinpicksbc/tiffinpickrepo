@@ -92,10 +92,11 @@ pnpm exec supabase migration new <name>
   kitchen's name so a row doesn't repeat, plus 2 or 3 more on its page; vegetarian-only kitchens never show meat or fish.
   Real kitchens without photos still get `ThaliArt` (an SVG built from the menu).
   A sample kitchen's plans go through a sample checkout (founder, 2026-12-24: "select and then pay and then sample
-  receipt", `/demo/kitchens/<slug>/order?plan=trial|0|1`, `lib/demo/order.ts`): Plan, Pay, Receipt (`Stepper`); pick
-  the first meal day, see the price with a sample delivery fee, "Pay (demo)", then the real `ReceiptDocument` (`sample`)
-  and the real confirmation email (`planConfirmationEmail()`, `lib/marketplace/order-email.ts`, also what
-  `sendOrderConfirmation` sends), so the demo always matches the real thing. It never asks for a card, address or phone,
+  receipt", `/demo/kitchens/<slug>/order?plan=trial|0|1&step=paid|accepted`, `lib/demo/order.ts`): Plan, Pay, Accepted
+  (`Stepper`); pick the first meal day, see the price with a sample delivery fee, "Pay (demo)", then "Waiting for the
+  kitchen to accept the order" with the printer (`ReceiptSection sample`) and the payment email, then "See the kitchen
+  accept it (demo)" for the confirmation email with the receipt; the emails come from `lib/marketplace/order-email.ts`,
+  so the demo always matches the real thing. It never asks for a card, address or phone,
   and nothing is stored, charged or emailed.
   Nobody logged in is asked to sign up (founder, 2026-12-24): every "Sign up" prompt inside a page goes through
   `SignedInSwitch` (`components/account/signed-in-switch.tsx`), which shows logged-in people something else (on a sample
@@ -254,10 +255,16 @@ pnpm exec supabase migration new <name>
   the Skip button. Days without a menu show nothing extra.
 - Receipts (founder, 2026-12-24: "it should print and sent as digital copy via email ... one copy to the kitchen",
   "the print should be actual receipt not the dummy copy"; replaces the animated printer of 2026-12-22): the real
-  receipt (`ReceiptDocument`, `components/receipt/`) sits on `/account/orders/<id>` and under each order on
-  `/kitchen/orders` ("Receipt"), with "Print or save as PDF" (`PrintButton`, `window.print()`; `data-print` makes the
-  receipt the only thing printed, globals.css). The same lines go out as text (`receiptText()`) in the order
-  confirmation email and the kitchen's new-order email when the order is paid. Lines come from
+  receipt (`ReceiptDocument`, `components/receipt/`) sits under each order on `/kitchen/orders` ("Receipt"), with "Print
+  or save as PDF" (`PrintButton`, `window.print()`; `data-print` makes the receipt the only thing printed, globals.css).
+  On `/account/orders/<id>` and the demo's paid step it is `ReceiptSection`: the founder's animated printer
+  (`ReceiptPrinter`, framer-motion, founder 2026-12-24: "this one", brought back) prints the real lines on screen, and
+  the real `ReceiptDocument` (shown only on paper) is what "Print or save as PDF" prints. It shows from payment on.
+  **Emails** (founder, 2026-12-24: the receipt goes out when the kitchen accepts): when paid, the customer gets a short
+  "payment received, waiting for <kitchen> to accept" note without the receipt (`paymentReceivedEmail()`); when the
+  kitchen accepts, `acceptOrder` sends the confirmation with the receipt as text (`emailOrderAccepted`,
+  `orderConfirmedEmail()`, key `order-accepted/<id>`). Both live in `lib/marketplace/order-email.ts` so the demo shows
+  the same emails. The kitchen's new-order email still carries its copy when the order is paid. Lines come from
   `lib/marketplace/receipts.ts`: customer = plan food, delivery, credit, total paid, refunds; kitchen = the same plus our
   commission and what it earns. No tip (not part of the model) and a tax line only if an order has tax.
 - Gifts and renewals (milestone 4, `20270106000000_gifts_and_renewals`): at checkout a customer can mark the

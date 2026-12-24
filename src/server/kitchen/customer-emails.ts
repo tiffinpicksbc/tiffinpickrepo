@@ -1,11 +1,15 @@
 import "server-only";
 import { phoneLabel } from "@/lib/marketplace/kitchen-orders";
+import { firstDayLabel, orderConfirmedEmail } from "@/lib/marketplace/order-email";
+import { customerReceipt, receiptText } from "@/lib/marketplace/receipts";
+import { cancelWindowLabel, timeLabel } from "@/lib/validation/catering";
+import { orderRules } from "@/server/kitchens";
 import { formatCents } from "@/lib/validation/menu";
 import { site } from "@/lib/site";
 import { sendEmail } from "@/server/email";
 import { createServiceClient } from "@/server/supabase/service";
 
-// Emails to the customer when the kitchen declines an order or sends a meal out. Called only after the signed-in
+// Emails to the customer when the kitchen accepts or declines an order or sends a meal out. Called only after the signed-in
 // owner's database function succeeded. sendEmail never throws, and each email has its own idempotency key, so a
 // retried action never emails twice.
 
@@ -23,6 +27,38 @@ const time = (iso: string) =>
     minute: "2-digit",
     timeZone: "America/Vancouver",
   });
+
+/** Once the kitchen accepts: the confirmation with the receipt (founder, 2026-12-24: the receipt goes out then). */
+export async function emailOrderAccepted(orderId: string) {
+  const db = createServiceClient();
+  const { data: order } = await db
+    .from("orders")
+    .select(
+      "code, customer_id, status, plan_name, meals, total_cents, catering_quote_id, cancel_cutoff_hours, subtotal_cents, delivery_fee_cents, tax_cents, credit_cents, refunded_cents, paid_at, created_at, vendors(business_name), deliveries(deliver_on, window_end)",
+    )
+    .eq("id", orderId)
+    .single();
+  if (!order || order.status !== "active") return;
+  const to = await customerEmail(db, order.customer_id);
+  if (!to) return;
+  const kitchen = order.vendors?.business_name ?? "The kitchen";
+  const days = (order.deliveries ?? []).map((d) => d.deliver_on).sort();
+  const by = order.deliveries?.[0]?.window_end?.slice(0, 5);
+  const email = orderConfirmedEmail({
+    code: order.code,
+    kitchen,
+    planName: order.plan_name,
+    meals: order.meals,
+    firstDay: days[0] ? firstDayLabel(days[0]) : null,
+    orderUrl: `${site.url}/account/orders/${orderId}`,
+    changeCutoffHours: (await orderRules()).change_cutoff_hours,
+    catering: order.catering_quote_id
+      ? { by: by ? timeLabel(by) : null, cancelWindow: cancelWindowLabel(order.cancel_cutoff_hours ?? 24) }
+      : null,
+    receipt: receiptText(customerReceipt({ ...order, kitchen_name: kitchen })),
+  });
+  await sendEmail({ to, idempotencyKey: `order-accepted/${orderId}`, ...email });
+}
 
 export async function emailOrderDeclined(orderId: string) {
   const db = createServiceClient();

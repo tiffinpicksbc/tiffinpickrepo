@@ -21,8 +21,7 @@ import { cancelWindowLabel, eventDateLabel } from "@/lib/validation/catering";
 import { ISSUE_STATUS_LABELS, issueKindLabel } from "@/lib/validation/issues";
 import { formatCents } from "@/lib/validation/menu";
 import { customerReceipt } from "@/lib/marketplace/receipts";
-import { PrintButton } from "@/components/receipt/print-button";
-import { ReceiptDocument } from "@/components/receipt/receipt-document";
+import { ReceiptSection } from "@/components/receipt/receipt-section";
 import { requireCustomer } from "@/server/account/auth";
 import { liveKitchen, orderRules } from "@/server/kitchens";
 
@@ -204,8 +203,9 @@ export default async function OrderPage({
       )}
       {order.status === "awaiting_kitchen" && (
         <p className="mt-1 text-muted">
-          You&apos;ve paid. The kitchen confirms new orders, usually within a day. If it can&apos;t take
-          yours, you get a full refund.
+          You&apos;ve paid. Waiting for the kitchen to accept the order; kitchens usually answer within a day.
+          Once it accepts, we email you the confirmation and your receipt. If it can&apos;t take yours, you
+          get a full refund.
         </p>
       )}
 
@@ -400,11 +400,15 @@ export default async function OrderPage({
         <h2 id="receipt-heading" className="text-xl font-bold">
           Receipt
         </h2>
-        <p className="mt-1 text-sm text-muted">We emailed you this receipt when you paid.</p>
-        <ReceiptDocument receipt={customerReceipt(order)} className="mt-4" />
-        <div className="mt-4">
-          <PrintButton />
-        </div>
+        {/* On screen from payment on; the email with it goes out when the kitchen accepts (founder, 2026-12-24). */}
+        <p className="mt-1 text-sm text-muted">
+          {order.status === "awaiting_kitchen"
+            ? "We also email it to you once the kitchen accepts your order."
+            : order.status === "declined"
+              ? "The kitchen declined this order, so the payment is refunded."
+              : "We emailed you this receipt when the kitchen accepted your order."}
+        </p>
+        <ReceiptSection receipt={customerReceipt(order)} />
       </section>
     </div>
   );

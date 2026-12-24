@@ -2,7 +2,7 @@
 
 export const ORDER_STATUS_LABELS: Record<string, string> = {
   pending_payment: "Waiting for payment",
-  awaiting_kitchen: "Waiting for the kitchen to confirm",
+  awaiting_kitchen: "Waiting for the kitchen to accept the order",
   active: "Active",
   paused: "Paused",
   completed: "Completed",

@@ -6,7 +6,7 @@ import { logError } from "@/lib/log";
 import { fieldErrors, formDataToObject } from "@/lib/validation/waitlist";
 import type { FormState } from "@/server/actions/form-state";
 import { kitchenOrNull } from "@/server/kitchen/auth";
-import { emailOrderDeclined } from "@/server/kitchen/customer-emails";
+import { emailOrderAccepted, emailOrderDeclined } from "@/server/kitchen/customer-emails";
 import { refundDeclinedOrder } from "@/server/kitchen/decline-refund";
 
 // Accepting and declining orders. The status changes run as the signed-in owner through accept_order() and
@@ -42,7 +42,10 @@ export async function acceptOrder(_prev: FormState, form: FormData): Promise<For
   if (!s) return SIGNED_OUT;
   const { error } = await s.supabase.rpc("accept_order", { p_order: parsed.data.orderId });
   if (error) return refusal(error);
-  return done("Accepted. The meals are on your prep sheet and delivery list.");
+  await emailOrderAccepted(parsed.data.orderId);
+  return done(
+    "Accepted. The customer gets the confirmation and receipt by email, and the meals are on your prep sheet and delivery list.",
+  );
 }
 
 const REFUND_MESSAGES = {

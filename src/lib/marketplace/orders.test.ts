@@ -26,7 +26,7 @@ describe("orders", () => {
   });
 
   it("describes statuses and phone numbers in plain words", () => {
-    expect(orderStatusLabel("awaiting_kitchen")).toBe("Waiting for the kitchen to confirm");
+    expect(orderStatusLabel("awaiting_kitchen")).toBe("Waiting for the kitchen to accept the order");
     expect(phoneLabel("+16045550199")).toBe("604-555-0199");
   });
 });
