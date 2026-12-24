@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { waitlistAccount } from "@/server/waitlist-account";
 import { Wordmark } from "@/components/brand/logo";
 import { site } from "@/lib/site";
 
@@ -34,17 +36,36 @@ export function SiteHeader() {
               </li>
             ))}
             <li>
-              <Link
-                href="/#join"
-                className="ml-1 inline-flex min-h-10 items-center rounded-lg bg-brand px-3.5 text-white hover:bg-brand-dark"
-              >
-                Join<span className="hidden sm:inline">&nbsp;waitlist</span>
-              </Link>
+              <Suspense fallback={<JoinLink />}>
+                <HeaderAction />
+              </Suspense>
             </li>
           </ul>
         </nav>
       </div>
     </header>
+  );
+}
+
+const buttonClass =
+  "ml-1 inline-flex min-h-10 items-center rounded-lg bg-brand px-3.5 text-white hover:bg-brand-dark";
+
+function JoinLink() {
+  return (
+    <Link href="/#join" className={buttonClass}>
+      Join<span className="hidden sm:inline">&nbsp;waitlist</span>
+    </Link>
+  );
+}
+
+/** Someone signed in and already on the waitlist isn't asked to join again (founder, 2026-12-23). */
+async function HeaderAction() {
+  const account = await waitlistAccount();
+  if (!account?.entry) return <JoinLink />;
+  return (
+    <Link href="/kitchens" className={buttonClass}>
+      Kitchens
+    </Link>
   );
 }
 
