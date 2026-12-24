@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/server/env", () => ({
-  serverEnv: { supabaseUrl: () => "https://example.supabase.co", supabasePublishableKey: () => "sb_publishable_x" },
+  serverEnv: {
+    supabaseUrl: () => "https://example.supabase.co",
+    supabasePublishableKey: () => "sb_publishable_x",
+  },
 }));
 
 const settings = (google: boolean) => new Response(JSON.stringify({ external: { google, email: true } }));
