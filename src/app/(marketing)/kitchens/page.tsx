@@ -1,4 +1,5 @@
 import { SignedInSwitch } from "@/components/account/signed-in-switch";
+import { TIFFY } from "@/lib/tiffy/answer";
 import type { Metadata } from "next";
 import { MEAL_STYLES } from "@/lib/constants/meal-styles";
 import Link from "next/link";
@@ -43,6 +44,13 @@ export async function generateMetadata(): Promise<Metadata> {
 const pick = (value: unknown, allowed: (v: string) => boolean) =>
   typeof value === "string" && allowed(value) ? value : "";
 const many = (value: unknown) => [value].flat().filter((v): v is string => typeof v === "string");
+
+/** What the home page's "tell Tiffy" box did (`findMeals`). */
+const FINDER_NOTES: Record<string, string> = {
+  tiffy: `${TIFFY} set these filters from what you wrote. Change any of them below.`,
+  words: "We set these filters from what you wrote. Change any of them below.",
+  none: "We couldn't tell what you're after from that. Pick what you want below.",
+};
 
 export default async function KitchensPage({ searchParams }: { searchParams: SearchParams }) {
   return (
@@ -128,8 +136,15 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
     .filter(Boolean)
     .join(" ");
 
+  const asked = FINDER_NOTES[String(params.asked ?? "")];
+
   return (
     <>
+      {asked && (
+        <p role="status" className="mt-4 rounded-xl bg-brand-soft px-4 py-3 text-sm">
+          {asked}
+        </p>
+      )}
       {/* Keyed on the filters so the fields show the new choice after each in-app navigation. */}
       <form
         key={filterKey}

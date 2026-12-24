@@ -77,3 +77,29 @@ test("kitchens and customers can't open the Tiffy admin page", async ({ page }) 
   await signInWithLink(page, { next: "/admin/tiffy" });
   await expect(page).toHaveURL(/\/admin\/login/);
 });
+
+test("a visitor tells Tiffy what they want and lands on matching filters", async ({ page }) => {
+  await page.goto("/");
+  await page
+    .getByLabel("Or tell Tiffy what you want")
+    .fill("Vegetarian tiffin in Surrey, no nuts, under $16");
+  await page.getByRole("button", { name: "Ask Tiffy" }).click();
+  await expect(page).toHaveURL(/\/kitchens\?/);
+  const url = new URL(page.url());
+  expect(url.searchParams.get("city")).toBe("surrey");
+  expect(url.searchParams.getAll("diet")).toEqual(["veg"]);
+  expect(url.searchParams.getAll("avoid")).toEqual(["peanuts", "tree_nuts"]);
+  expect(url.searchParams.get("max")).toBe("1500");
+  // Locally there is no Workers AI, so plain word matching answers.
+  await expect(
+    page.getByRole("status").filter({ hasText: "We set these filters from what you wrote." }),
+  ).toBeVisible();
+  await expectAccessible(page);
+
+  await page.goto("/");
+  await page.getByLabel("Or tell Tiffy what you want").fill("something nice please");
+  await page.getByRole("button", { name: "Ask Tiffy" }).click();
+  await expect(
+    page.getByRole("status").filter({ hasText: "We couldn't tell what you're after" }),
+  ).toBeVisible();
+});
