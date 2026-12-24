@@ -76,9 +76,9 @@ test.describe("customer sign-up", () => {
     const box = page.getByRole("main");
     await box.getByLabel("Email", { exact: true }).fill(email);
     await box.getByLabel("City").selectOption("delta");
-    // Supabase refuses a second email to the same address within a second (rounded) of the first.
-    await page.waitForTimeout(2500);
     await box.getByRole("button", { name: "Sign up", exact: true }).click();
+    // Only once the site has sent its email: a code made before it would make Supabase refuse the site's email.
+    await expect(box.getByText(/We've emailed .* a code/)).toBeVisible();
     const { data, error } = await service().auth.admin.generateLink({ type: "magiclink", email });
     if (error) throw error;
     await box.getByLabel("Code from the email").fill(data.properties.email_otp);
@@ -99,6 +99,7 @@ test.describe("customer sign-up", () => {
     const { email } = await signInWithLink(page, { next: "/account/welcome" });
     await page.getByLabel("City").selectOption("surrey");
     await page.getByRole("button", { name: "See kitchens" }).click();
+    await expect(page).toHaveURL(/\/kitchens\?city=surrey$/);
     await context.clearCookies();
 
     await page.goto("/signup");
@@ -114,10 +115,10 @@ test.describe("customer sign-up", () => {
       { n: 0 },
     ]);
 
-    // Supabase refuses a second email to the same address within a second (rounded) of the first.
-    await page.waitForTimeout(2500);
     await box.getByLabel("Email", { exact: true }).fill(email);
     await box.getByRole("button", { name: "Email me a code" }).click();
+    // Only once the site has sent its email (see above).
+    await expect(box.getByText(/We've emailed .* a sign-in link and a code/)).toBeVisible();
     const { data, error } = await service().auth.admin.generateLink({ type: "magiclink", email });
     if (error) throw error;
     await box.getByLabel("Code from the email").fill(data.properties.email_otp);

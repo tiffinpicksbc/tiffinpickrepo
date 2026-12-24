@@ -5,7 +5,7 @@ import { CustomerLoginForm } from "@/components/account/login-form";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
 import type { CityOption } from "@/lib/constants/cities";
-import { initialFormState, type FormState } from "@/server/actions/form-state";
+import { HONEYPOT_FIELD, initialFormState, type FormState } from "@/server/actions/form-state";
 import { finishSignUp, startSignUp } from "@/server/actions/waitlist";
 import { CustomerDetailsFields } from "./customer-waitlist-form";
 import { FormMessage, Honeypot, PrivacyNotice, trackEvent } from "./form-parts";
@@ -94,7 +94,9 @@ function NewCustomer({ city, cities }: { city?: string; cities: readonly CityOpt
 function SignUpCode({ details }: { details: FormState }) {
   const [state, action, pending] = useActionState(finishSignUp, initialFormState);
   const values = state.values ?? details.values ?? {};
-  const hidden = Object.entries(values).flatMap(([name, v]) =>
+  // The details only: a code typed earlier must never ride along (the server would read it instead of the new one).
+  const detailFields = Object.entries(values).filter(([name]) => name !== "code" && name !== HONEYPOT_FIELD);
+  const hidden = detailFields.flatMap(([name, v]) =>
     (Array.isArray(v) ? v : [v]).map((one, i) => (
       <input key={`${name}-${i}`} type="hidden" name={name} value={String(one)} />
     )),

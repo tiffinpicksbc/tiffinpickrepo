@@ -138,9 +138,11 @@ const codeSchema = z
 
 /** The code from the sign-up email: signs in, then saves the details, or says the email was already registered. */
 export async function finishSignUp(_prev: FormState, form: FormData): Promise<FormState> {
+  // the details to carry into the next try, without the code (a wrong one must not come back as a hidden field)
   const raw = formDataToObject(form, ["diets"]) as Record<string, string | string[]>;
+  const code = codeSchema.safeParse(raw.code ?? "");
+  delete raw.code;
   const parsed = customerWaitlistSchema.safeParse(raw);
-  const code = codeSchema.safeParse(form.get("code") ?? "");
   if (!code.success)
     return { status: "error", errors: { code: "Enter the code from the email." }, values: raw };
   if (!parsed.success) return { status: "error", message: FAILED, values: raw };
