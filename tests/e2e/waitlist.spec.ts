@@ -184,6 +184,14 @@ test("a signed-in customer joins without typing their email, then sees and chang
   await expectAccessible(page);
   await form.getByRole("button", { name: "Join the waitlist" }).click();
   await expect(form.getByText("You're on the list!")).toBeVisible();
+  await page.reload();
+  // On the list: the header no longer asks them to join.
+  await expect(
+    page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Kitchens", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: /^Join/ }),
+  ).toHaveCount(0);
   expect(
     await sql("select city, consent_email from public.waitlist_students where email = $1", [email]),
   ).toEqual([{ city: "surrey", consent_email: false }]);
