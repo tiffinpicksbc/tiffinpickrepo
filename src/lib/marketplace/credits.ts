@@ -51,6 +51,29 @@ export function creditLine(c: MyCredit, now = new Date()): { title: string; stat
   };
 }
 
+/**
+ * Why a credit the customer holds isn't used at checkout (testing, 2026-12-24: the order summary just left it out).
+ * `foodCents` is the plan's food price, which credit minimums are measured against. Null when nothing is waiting.
+ */
+export function unusedCreditNote(
+  credits: readonly MyCredit[],
+  foodCents: number,
+  now = new Date(),
+): string | null {
+  const ready = credits
+    .filter((c) => !c.used_on && new Date(c.expires_at) > now)
+    .sort((a, b) => a.expires_at.localeCompare(b.expires_at));
+  const c = ready[0];
+  if (!c) return null;
+  const what = `Your ${formatCents(c.amount_cents)} ${KIND_LABEL[c.kind] ?? "credit"}`;
+  const until = `It stays in your account until ${dateLabel(c.expires_at)}.`;
+  if (c.min_order_cents > foodCents) {
+    return `${what} works on plans of ${formatCents(c.min_order_cents)} or more, so it isn't used on this one. ${until}`;
+  }
+  // The credit comes out of our commission only, so a small plan can't take a big credit.
+  return `${what} is more than this plan can take, so it isn't used here. It works on a bigger plan. ${until}`;
+}
+
 /** How customers earn credit, from the rules in force; null when spend credits are switched off. */
 export function earnCreditText(r: CreditRules): string | null {
   if (r.credit_every_cents === 0 || r.credit_amount_cents === 0) return null;

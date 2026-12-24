@@ -458,7 +458,7 @@ pnpm exec supabase migration new <name>
   still gets total - commission and every refund, payout and reconciliation keeps working on what was paid. A credit
   is spent by one order (`orders_credit_once`); an order never paid or declined gives it back. Stripe Checkout shows
   the food line less the credit (`orderCreditCents()`), receipts add a "Tiffin Picks credit" line, the order page and
-  My orders ("Your credits") show it, and sign-up says what signing up is worth.
+  My orders ("Your credits") show it (when a credit isn't used, the order summary says why: `unusedCreditNote()`), and sign-up says what signing up is worth.
 - Referrals (founder, 2026-12-24: "yes build referrals with $5", `20270210000000_referrals`): each customer has an
   invite link `/r/<code>` (`my_referrals()` makes the code on first use and returns counts only; "Invite a friend" on
   `/account` with Share and Copy). The link sets the `tp_ref` cookie for 30 days and opens `/signup`; finishing

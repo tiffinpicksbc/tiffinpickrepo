@@ -5,6 +5,7 @@ import { z } from "zod";
 import { JoinKitchenWaitlist } from "@/components/account/kitchen-waitlist-form";
 import { OrderForm } from "@/components/account/order-form";
 import { Button } from "@/components/ui/button";
+import { unusedCreditNote } from "@/lib/marketplace/credits";
 import { formatCents } from "@/lib/validation/menu";
 import { requireCustomer } from "@/server/account/auth";
 import { leaveKitchenWaitlist } from "@/server/actions/kitchen-waitlist";
@@ -52,15 +53,18 @@ export default async function OrderPage({
   if (!plan) notFound();
   const { supabase, user } = await requireCustomer(`/kitchens/${slug}/order?plan=${plan.id}`);
 
-  const [{ data }, { data: creditData }] = await Promise.all([
+  const [{ data }, { data: creditData }, { data: myCredits }] = await Promise.all([
     supabase.rpc("checkout_preview", { p_plan: plan.id, p_starts_on: vancouverDate() }),
     // The Tiffin Picks credit this order would use (the database applies it when the order is placed).
     supabase.rpc("my_credit_for_plan", { p_plan: plan.id }),
+    // ...and the customer's credits, to say why one isn't used on this plan
+    supabase.rpc("my_credits"),
   ]);
   const credit = typeof creditData === "number" ? creditData : 0;
   const preview = previewSchema.safeParse(data);
   if (!preview.success) notFound();
   const p = preview.data;
+  const creditNote = credit > 0 ? null : unusedCreditNote(myCredits ?? [], p.subtotal_cents);
   const path = `/kitchens/${slug}/order?plan=${plan.id}`;
   const { data: waiting } = p.can_schedule
     ? { data: null }
@@ -164,6 +168,7 @@ export default async function OrderPage({
                 <dd>{formatCents(p.total_cents - credit)}</dd>
               </div>
             </dl>
+            {creditNote && <p className="mt-3 rounded-xl bg-brand-soft p-3 text-sm">{creditNote}</p>}
             {p.can_schedule && (
               <p className="mt-4 text-sm text-muted">
                 Earliest meals: {p.days.slice(0, 3).map(dayLabel).join(", ")}
