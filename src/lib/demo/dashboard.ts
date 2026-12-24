@@ -41,3 +41,30 @@ export const DEMO_WEEK_MENU = [
 
 /** People on the waitlist in this kitchen's cities, for the demo only. */
 export const DEMO_WAITLIST_NEARBY = 148;
+
+/** New orders waiting for the sample kitchen to accept, for the demo only. */
+export const DEMO_NEW_ORDERS = [
+  {
+    customer: "Ishaan V.",
+    area: "Near SFU Surrey",
+    plan: "1-week trial",
+    meals: 5,
+    starts: "Monday",
+    paidCents: 6499,
+  },
+  {
+    customer: "Gurleen K.",
+    area: "Newton",
+    plan: "20 meals a month",
+    meals: 20,
+    starts: "Monday",
+    paidCents: 22999,
+  },
+] as const;
+
+/** Sample payouts to the kitchen's bank, for the demo only. */
+export const DEMO_PAYOUTS = [
+  { date: "Monday, Jan 11", amountCents: 41285 },
+  { date: "Monday, Jan 4", amountCents: 38420 },
+  { date: "Monday, Dec 28", amountCents: 29875 },
+] as const;
