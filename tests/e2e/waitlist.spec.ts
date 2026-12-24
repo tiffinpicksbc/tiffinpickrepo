@@ -44,7 +44,8 @@ test.describe("customer sign-up", () => {
     if (error) throw error;
     await join.getByLabel("Code from the email").fill(data.properties.email_otp);
     await join.getByRole("button", { name: "Finish signing up" }).click();
-    await expect(page).toHaveURL(/\/kitchens\?city=surrey$/);
+    // checks the code, saves the details and opens the kitchens: slower than one page load on CI
+    await expect(page).toHaveURL(/\/kitchens\?city=surrey$/, { timeout: 15_000 });
 
     const { data: row } = await service().from("waitlist_students").select("*").eq("email", email).single();
     expect(row).toMatchObject({
@@ -75,12 +76,14 @@ test.describe("customer sign-up", () => {
     const box = page.getByRole("main");
     await box.getByLabel("Email", { exact: true }).fill(email);
     await box.getByLabel("City").selectOption("delta");
+    // Supabase refuses a second email to the same address within a second (rounded) of the first.
+    await page.waitForTimeout(2500);
     await box.getByRole("button", { name: "Sign up", exact: true }).click();
     const { data, error } = await service().auth.admin.generateLink({ type: "magiclink", email });
     if (error) throw error;
     await box.getByLabel("Code from the email").fill(data.properties.email_otp);
     await box.getByRole("button", { name: "Finish signing up" }).click();
-    await expect(page).toHaveURL(/\/kitchens\?city=surrey&registered=1$/);
+    await expect(page).toHaveURL(/\/kitchens\?city=surrey&registered=1$/, { timeout: 15_000 });
     await expect(page.getByRole("status").filter({ hasText: "You were already registered" })).toContainText(
       "Surrey",
     );
@@ -111,15 +114,15 @@ test.describe("customer sign-up", () => {
       { n: 0 },
     ]);
 
-    // Supabase refuses a second email to the same address within a second of the first.
-    await page.waitForTimeout(1200);
+    // Supabase refuses a second email to the same address within a second (rounded) of the first.
+    await page.waitForTimeout(2500);
     await box.getByLabel("Email", { exact: true }).fill(email);
     await box.getByRole("button", { name: "Email me a code" }).click();
     const { data, error } = await service().auth.admin.generateLink({ type: "magiclink", email });
     if (error) throw error;
     await box.getByLabel("Code from the email").fill(data.properties.email_otp);
     await box.getByRole("button", { name: "Sign in" }).click();
-    await expect(page).toHaveURL(/\/kitchens\?city=surrey&back=1$/);
+    await expect(page).toHaveURL(/\/kitchens\?city=surrey&back=1$/, { timeout: 15_000 });
     await expect(page.getByRole("status").filter({ hasText: "Welcome back" })).toContainText("Surrey");
   });
 
