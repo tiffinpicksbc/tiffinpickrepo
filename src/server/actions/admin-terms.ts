@@ -2,6 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { kitchenTermsSchema, orderRulesSchema, platformTermsSchema } from "@/lib/marketplace/terms";
+import { creditRulesSchema } from "@/lib/marketplace/credits";
+import { logError } from "@/lib/log";
 import { fieldErrors, formDataToObject } from "@/lib/validation/waitlist";
 import { adminOrNull } from "@/server/admin/auth";
 import type { FormState } from "@/server/actions/form-state";
@@ -148,4 +150,28 @@ export async function updateOrderRules(_prev: FormState, form: FormData): Promis
   });
   revalidatePath("/admin/terms");
   return { status: "success", message: "Order rules saved. They apply from now on." };
+}
+
+/** Tiffin Picks credit amounts (set_credit_rules(), admin, audited). Credits already given keep their amounts. */
+export async function updateCreditRules(_prev: FormState, form: FormData): Promise<FormState> {
+  const raw = formDataToObject(form) as Record<string, string>;
+  const parsed = creditRulesSchema.safeParse(raw);
+  if (!parsed.success) return { status: "error", errors: fieldErrors(parsed.error), values: raw };
+  const admin = await adminOrNull();
+  if (!admin) return NOT_ADMIN;
+  const d = parsed.data;
+  const { error } = await admin.supabase.rpc("set_credit_rules", {
+    p_launch_credit_cents: d.launchCredit,
+    p_credit_amount_cents: d.creditAmount,
+    p_credit_every_cents: d.creditEvery,
+    p_credit_min_order_cents: d.creditMinOrder,
+    p_credit_days: d.creditDays,
+  });
+  if (error) {
+    logError("set_credit_rules failed", { code: error.code });
+    return SAVE_FAILED;
+  }
+  revalidatePath("/admin/terms");
+  revalidatePath("/", "layout");
+  return { status: "success", message: "Credit rules saved. They apply from now on." };
 }

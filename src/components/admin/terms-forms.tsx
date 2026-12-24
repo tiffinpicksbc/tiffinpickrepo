@@ -5,7 +5,12 @@ import { FormMessage, value } from "@/components/forms/form-parts";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { PAYOUT_FREQUENCIES, WEEKDAYS } from "@/lib/marketplace/terms";
-import { updateKitchenTerms, updateOrderRules, updatePlatformTerms } from "@/server/actions/admin-terms";
+import {
+  updateKitchenTerms,
+  updateCreditRules,
+  updateOrderRules,
+  updatePlatformTerms,
+} from "@/server/actions/admin-terms";
 import { initialFormState, type FormState } from "@/server/actions/form-state";
 
 function Saved({ state }: { state: FormState }) {
@@ -345,6 +350,57 @@ export function OrderRulesForm({ current }: { current: OrderRules }) {
       </div>
       <Button type="submit" disabled={pending}>
         {pending ? "Saving…" : "Save order rules"}
+      </Button>
+      <Saved state={state} />
+    </form>
+  );
+}
+
+const CREDIT_FIELDS = [
+  {
+    name: "launchCredit",
+    label: "Waitlist welcome credit ($)",
+    hint: "Off a customer's first plan. 0 = off.",
+  },
+  { name: "creditAmount", label: "Thank-you credit ($)", hint: "Given for every amount below. 0 = off." },
+  { name: "creditEvery", label: "For every ($ of meals delivered)", hint: "0 = no thank-you credits." },
+  {
+    name: "creditMinOrder",
+    label: "Smallest plan a credit works on ($)",
+    hint: "Keeps credits off tiny orders.",
+  },
+  { name: "creditDays", label: "Credits last (days)", hint: "7 to 365." },
+] as const;
+
+export type CreditRuleValues = Record<(typeof CREDIT_FIELDS)[number]["name"], string>;
+
+/** Tiffin Picks credit amounts. A credit is only used where our commission covers it, so it never costs the kitchen. */
+export function CreditRulesForm({ current }: { current: CreditRuleValues }) {
+  const [state, action, pending] = useActionState(updateCreditRules, initialFormState);
+  const e = state.errors ?? {};
+  return (
+    <form action={action} noValidate className="space-y-4">
+      <FormMessage state={state} />
+      <div className="grid gap-4 sm:grid-cols-2">
+        {CREDIT_FIELDS.map((f) => (
+          <Field key={f.name} id={`credit-${f.name}`} label={f.label} hint={f.hint} error={e[f.name]}>
+            {(d) => (
+              <Input
+                id={`credit-${f.name}`}
+                name={f.name}
+                inputMode="numeric"
+                required
+                className="w-32"
+                defaultValue={value(state, f.name) ?? current[f.name]}
+                aria-invalid={!!e[f.name]}
+                aria-describedby={d}
+              />
+            )}
+          </Field>
+        ))}
+      </div>
+      <Button type="submit" disabled={pending}>
+        {pending ? "Saving…" : "Save credit rules"}
       </Button>
       <Saved state={state} />
     </form>

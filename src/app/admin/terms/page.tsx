@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { OrderRulesForm, PlatformTermsForm } from "@/components/admin/terms-forms";
+import { CreditRulesForm, OrderRulesForm, PlatformTermsForm } from "@/components/admin/terms-forms";
 import { shortCityLabel } from "@/lib/constants/cities";
 import {
   describePayouts,
@@ -108,6 +108,28 @@ async function Terms() {
             cateringMinDaysAhead: String(settings.catering_min_days_ahead),
             cateringCancelHours: String(settings.default_catering_cancel_hours),
             leavingNoticeDays: String(settings.leaving_notice_days),
+          }}
+        />
+      </section>
+
+      <section
+        aria-labelledby="credits-heading"
+        className="rounded-2xl border border-line bg-surface p-5 sm:p-6"
+      >
+        <h2 id="credits-heading" className="text-xl font-bold">
+          Tiffin Picks credit
+        </h2>
+        <p className="mt-1 mb-5 text-sm text-muted">
+          Credits come off the food price and out of our commission, so kitchens always earn the same. A
+          credit is only used on an order whose commission covers it, so we never lose money on an order.
+        </p>
+        <CreditRulesForm
+          current={{
+            launchCredit: String(settings.launch_credit_cents / 100),
+            creditAmount: String(settings.credit_amount_cents / 100),
+            creditEvery: String(settings.credit_every_cents / 100),
+            creditMinOrder: String(settings.credit_min_order_cents / 100),
+            creditDays: String(settings.credit_days),
           }}
         />
       </section>

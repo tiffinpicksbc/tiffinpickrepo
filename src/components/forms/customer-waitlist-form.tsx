@@ -22,10 +22,13 @@ export function CustomerWaitlistForm({
   defaultCity,
   cities,
   account,
+  promo,
 }: {
   defaultCity?: string;
   cities: readonly CityOption[];
   account?: WaitlistAccount | null;
+  /** "Join the waitlist and get $10 off your first plan…", from the credit rules in force. */
+  promo?: string | null;
 }) {
   const entry = account?.entry ?? null;
   const onList = entry?.city ? cities.find((c) => c.value === entry.city)?.label : undefined;
@@ -77,6 +80,8 @@ export function CustomerWaitlistForm({
           )}
         </p>
       )}
+
+      {promo && !account?.entry && <p className="font-semibold text-brand">{promo}</p>}
 
       <div className="grid gap-5 sm:grid-cols-2">
         {!account && (

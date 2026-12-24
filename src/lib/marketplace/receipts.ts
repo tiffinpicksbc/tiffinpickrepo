@@ -1,3 +1,4 @@
+import { orderCreditCents } from "@/lib/stripe/checkout";
 import { kitchenEarnsCents } from "./kitchen-orders";
 
 // What the order receipts print (founder, 2026-12-22). No tip (not part of Tiffin Picks) and no tax line: tax_cents
@@ -52,6 +53,9 @@ function bought(order: Order): ReceiptLine[] {
     { label: "Delivery", cents: order.delivery_fee_cents },
   ];
   if (order.tax_cents) lines.push({ label: "Tax", cents: order.tax_cents });
+  const credit = orderCreditCents(order);
+  // Paid by Tiffin Picks out of its commission, never by the kitchen.
+  if (credit > 0) lines.push({ label: "Tiffin Picks credit", cents: -credit });
   return lines;
 }
 

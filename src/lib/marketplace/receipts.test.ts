@@ -28,7 +28,13 @@ describe("receipts", () => {
   });
 
   it("shows refunds, and a tax line only when an order has tax", () => {
-    const r = customerReceipt({ ...order, kitchen_name: "K", refunded_cents: 1400, tax_cents: 350 });
+    const r = customerReceipt({
+      ...order,
+      kitchen_name: "K",
+      refunded_cents: 1400,
+      tax_cents: 350,
+      total_cents: 7350,
+    });
     expect(r.items.at(-1)).toEqual({ label: "Tax", cents: 350 });
     expect(r.after).toEqual([{ label: "Refunded", cents: -1400 }]);
   });
@@ -40,6 +46,17 @@ describe("receipts", () => {
       { label: "Tiffin Picks commission", cents: -900 },
       { label: "You earn", cents: 6100, strong: true },
     ]);
+  });
+
+  it("shows a Tiffin Picks credit; the kitchen still earns the same", () => {
+    // A $5 credit: the customer pays $65 and our commission drops from $9 to $4.
+    const credited = { ...order, total_cents: 6500 };
+    expect(customerReceipt({ ...credited, kitchen_name: "K" }).items.at(-1)).toEqual({
+      label: "Tiffin Picks credit",
+      cents: -500,
+    });
+    const k = kitchenReceipt({ ...credited, customer_name: "B", commission_cents: 400 }, "K");
+    expect(k.after.at(-1)).toEqual({ label: "You earn", cents: 6100, strong: true });
   });
 
   it("dates in Vancouver time", () => {

@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Button, ButtonLink } from "@/components/ui/button";
+import { creditLine, earnCreditText } from "@/lib/marketplace/credits";
 import { orderStatusLabel } from "@/lib/marketplace/orders";
 import { CATERING_REQUEST_STATUS_LABELS } from "@/lib/validation/catering";
 import { formatCents } from "@/lib/validation/menu";
 import { requireCustomer } from "@/server/account/auth";
 import { signOutCustomer } from "@/server/actions/account-auth";
+import { creditRules } from "@/server/kitchens";
 
 export const metadata: Metadata = { title: "My orders", robots: { index: false, follow: false } };
 
@@ -21,6 +23,8 @@ export default async function AccountPage() {
   const { supabase, user } = await requireCustomer();
   const { data } = await supabase.rpc("my_orders");
   const orders = data ?? [];
+  const [{ data: credits }, rules] = await Promise.all([supabase.rpc("my_credits"), creditRules()]);
+  const earnText = earnCreditText(rules);
   const { data: catering } = await supabase
     .from("catering_requests")
     .select("id, code, guests, event_on, status")
@@ -73,6 +77,34 @@ export default async function AccountPage() {
             </li>
           ))}
         </ul>
+      )}
+
+      {((credits ?? []).length > 0 || earnText) && (
+        <section aria-labelledby="credits-heading" className="mt-12 border-t border-line pt-8">
+          <h2 id="credits-heading" className="text-xl font-bold">
+            Your credits
+          </h2>
+          {earnText && <p className="mt-2 text-muted">{earnText}</p>}
+          {(credits ?? []).length > 0 && (
+            <ul className="mt-4 space-y-3">
+              {(credits ?? []).map((c) => {
+                const line = creditLine(c);
+                return (
+                  <li
+                    key={c.id}
+                    className={`rounded-xl border p-4 ${line.ready ? "border-brand bg-brand-soft" : "border-line"}`}
+                  >
+                    <span className="block font-semibold">{line.title}</span>
+                    <span className="mt-1 block text-sm text-muted">{line.status}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          <p className="mt-3 text-sm text-muted">
+            Credits come off automatically at checkout and are paid by Tiffin Picks, not the kitchen.
+          </p>
+        </section>
       )}
 
       <section aria-labelledby="catering-heading" className="mt-12 border-t border-line pt-8">

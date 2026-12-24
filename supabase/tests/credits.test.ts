@@ -1,0 +1,207 @@
+import type pg from "pg";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { actAs, connect, createUser, errorCode, INSUFFICIENT_PRIVILEGE } from "./helpers";
+
+// Tiffin Picks credit (founder, 2026-12-23): a waitlist welcome credit and thank-you credits for meals delivered.
+// A credit comes off the food and out of our commission, so the kitchen earns the same; it is only used where our
+// commission covers it.
+
+let db: pg.Client;
+let customerId: string;
+let ownerId: string;
+let adminId: string;
+let kitchenId: string;
+let planId: string;
+
+beforeAll(async () => {
+  db = await connect();
+});
+afterAll(async () => {
+  await db.end();
+});
+afterEach(async () => {
+  await db.query("rollback");
+});
+
+const one = async (sql: string, params: unknown[] = []) => (await db.query(sql, params)).rows[0];
+async function as<T>(userId: string, fn: () => Promise<T>): Promise<T> {
+  await actAs(db, { userId });
+  try {
+    return await fn();
+  } finally {
+    await db.query("reset role");
+  }
+}
+const START = "(now() at time zone 'America/Vancouver')::date + 3";
+const place = (plan = planId) =>
+  as(
+    customerId,
+    async () =>
+      (
+        await one(
+          `select public.place_order($1, 'Asha Test', '+16045550123', 'surrey', '12 Test Ave', '', ${START}) as id`,
+          [plan],
+        )
+      ).id as string,
+  );
+const order = (id: string) =>
+  one(
+    "select subtotal_cents, delivery_fee_cents, total_cents, commission_cents, credit_cents from public.orders where id = $1",
+    [id],
+  );
+const joinWaitlist = () =>
+  db.query(
+    "insert into public.waitlist_students (email, city) select email, 'surrey' from auth.users where id = $1",
+    [customerId],
+  );
+const addPlan = async (price: number) =>
+  (
+    await one(
+      `insert into public.plans (vendor_id, kind, name, what_is_in_a_meal, meals, price_cents)
+       values ($1, 'weekly', 'Plan', 'Dal', 5, $2) returning id`,
+      [kitchenId, price],
+    )
+  ).id as string;
+
+beforeEach(async () => {
+  await db.query("begin");
+  customerId = await createUser(db);
+  ownerId = await createUser(db, "vendor");
+  adminId = await createUser(db, "admin");
+  kitchenId = (
+    await one(
+      `insert into public.vendors (owner_id, business_name, base_city, phone, status, permit_checked_at,
+         permit_expires_on, payouts_enabled, delivery_fee_cents, stripe_account_id)
+       values ($1, 'Credit Kitchen', 'surrey', '+16045550166', 'approved', now(), current_date + 90, true, 250,
+         'acct_test_credit')
+       returning id`,
+      [ownerId],
+    )
+  ).id;
+  await db.query("insert into public.vendor_zones (vendor_id, city) values ($1, 'surrey')", [kitchenId]);
+  await db.query(
+    "update public.service_cities set orders_open = true, opened_at = now() where city = 'surrey'",
+  );
+  await db.query(
+    "insert into public.vendor_delivery_days select $1, d, '11:30', '13:30' from generate_series(1, 7) d",
+    [kitchenId],
+  );
+  await db.query("insert into public.menu_items (vendor_id, name, diets) values ($1, 'Dal', '{veg}')", [
+    kitchenId,
+  ]);
+  planId = await addPlan(12000);
+});
+
+describe("waitlist welcome credit", () => {
+  it("comes off the first plan and out of our commission; the kitchen earns the same", async () => {
+    await joinWaitlist();
+    expect(
+      await as(customerId, async () => (await one("select public.my_credit_for_plan($1) as c", [planId])).c),
+    ).toBe(1000);
+    const id = await place();
+    // Food $120, delivery 5 x $2.50, credit $10. Commission 15% = $18, less the $10 credit.
+    expect(await order(id)).toEqual({
+      subtotal_cents: 12000,
+      delivery_fee_cents: 1250,
+      total_cents: 12250,
+      commission_cents: 800,
+      credit_cents: 1000,
+    });
+    const o = await order(id);
+    expect(o.total_cents - o.commission_cents).toBe(12000 + 1250 - 1800);
+    const credits = await as(
+      customerId,
+      async () => (await db.query("select kind, used_on from public.my_credits()")).rows,
+    );
+    expect(credits).toEqual([{ kind: "launch", used_on: expect.stringMatching(/^TP-/) }]);
+  });
+
+  it("is only for customers on the waitlist, and only once", async () => {
+    expect((await order(await place())).credit_cents).toBe(0);
+    await joinWaitlist();
+    // Never paid an order yet, so the credit is granted now.
+    await db.query("update public.orders set status = 'cancelled' where customer_id = $1", [customerId]);
+    expect((await order(await place())).credit_cents).toBe(1000);
+    expect(
+      (
+        await one("select count(*)::int as n from public.customer_credits where customer_id = $1", [
+          customerId,
+        ])
+      ).n,
+    ).toBe(1);
+  });
+
+  it("comes back if the order is never paid or the kitchen declines it", async () => {
+    await joinWaitlist();
+    const first = await place();
+    expect((await order(await place())).credit_cents).toBe(0); // already in use by the unpaid checkout
+    await db.query("update public.orders set status = 'cancelled' where id = $1", [first]); // checkout expired
+    expect((await order(await place())).credit_cents).toBe(1000);
+  });
+
+  it("isn't used on small plans or where our commission wouldn't cover it", async () => {
+    await joinWaitlist();
+    expect((await order(await place(await addPlan(6000)))).credit_cents).toBe(0); // under the $100 minimum
+    await db.query("update public.vendors set commission_bps = 500 where id = $1", [kitchenId]); // 5% of $120 = $6
+    expect((await order(await place())).credit_cents).toBe(0);
+  });
+});
+
+describe("thank-you credits", () => {
+  it("are earned for every amount of food delivered", async () => {
+    await db.query("update public.platform_settings set credit_every_cents = 10000 where id");
+    const id = await place();
+    await db.query("update public.orders set status = 'active', paid_at = now() where id = $1", [id]);
+    const deliveries = (
+      await db.query("select id from public.deliveries where order_id = $1 order by deliver_on", [id])
+    ).rows;
+    // $24 of food per meal: the fifth delivered meal passes $100.
+    for (const d of deliveries.slice(0, 4))
+      await db.query("update public.deliveries set status = 'delivered' where id = $1", [d.id]);
+    expect(
+      (
+        await one(
+          "select count(*)::int as n from public.customer_credits where kind = 'spend' and customer_id = $1",
+          [customerId],
+        )
+      ).n,
+    ).toBe(0);
+    await db.query("update public.deliveries set status = 'delivered' where id = $1", [deliveries[4].id]);
+    expect(
+      await one(
+        "select kind, amount_cents, min_order_cents from public.customer_credits where customer_id = $1",
+        [customerId],
+      ),
+    ).toEqual({ kind: "spend", amount_cents: 1000, min_order_cents: 10000 });
+  });
+});
+
+describe("credit rules", () => {
+  it("are public to read and changed by admins only, audited", async () => {
+    await actAs(db, "anon");
+    expect((await one("select launch_credit_cents from public.credit_rules()")).launch_credit_cents).toBe(
+      1000,
+    );
+    await db.query("reset role");
+    await as(adminId, () => db.query("select public.set_credit_rules(500, 1000, 20000, 5000, 30)"));
+    expect(await one("select launch_credit_cents, credit_days from public.platform_settings")).toEqual({
+      launch_credit_cents: 500,
+      credit_days: 30,
+    });
+    expect(
+      (await one("select count(*)::int as n from public.audit_log where action = 'set_credit_rules'")).n,
+    ).toBe(1);
+    await actAs(db, { userId: customerId });
+    expect(await errorCode(db, "select public.set_credit_rules(5000, 5000, 0, 0, 30)")).toBe(
+      INSUFFICIENT_PRIVILEGE,
+    );
+    expect(
+      await errorCode(
+        db,
+        "insert into public.customer_credits (customer_id, kind, amount_cents, min_order_cents, expires_at) values ($1, 'launch', 5000, 0, now() + interval '1 day')",
+        [customerId],
+      ),
+    ).toBe(INSUFFICIENT_PRIVILEGE);
+    await db.query("reset role");
+  });
+});

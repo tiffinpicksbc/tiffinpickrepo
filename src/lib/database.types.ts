@@ -123,6 +123,20 @@ isOneToOne: false
       referencedColumns: ["city"]
     }
                   ]
+                },"customer_credits": {
+                  Row: {
+                    "amount_cents": number,"created_at": string,"currency": string,"customer_id": string,"expires_at": string,"id": string,"kind": string,"min_order_cents": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_cents": number,"created_at"?: string,"currency"?: string,"customer_id": string,"expires_at": string,"id"?: string,"kind": string,"min_order_cents": number
+                  }
+                  Update: {
+                    "amount_cents"?: number,"created_at"?: string,"currency"?: string,"customer_id"?: string,"expires_at"?: string,"id"?: string,"kind"?: string,"min_order_cents"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"deliveries": {
                   Row: {
                     "courier_name": string | null,"created_at": string,"deliver_on": string,"delivered_at": string | null,"delivered_photo_path": string | null,"dispatched_at": string | null,"eta_from": string | null,"eta_to": string | null,"failure_reason": string | null,"id": string,"kitchen_closed": boolean,"order_id": string,"status": Database["public"]['Enums']["delivery_status"],"updated_at": string,"vendor_id": string,"window_end": string,"window_start": string,"meal_changeable": boolean | null
@@ -289,14 +303,14 @@ isOneToOne: false
                   ]
                 },"orders": {
                   Row: {
-                    "accepted_at": string | null,"cancel_cutoff_hours": number | null,"cancel_refund_cents": number | null,"cancel_refund_id": string | null,"cancelled_at": string | null,"catering_quote_id": string | null,"code": string,"commission_bps": number,"commission_cents": number,"created_at": string,"currency": string,"customer_id": string,"customer_name": string,"decline_reason": string | null,"decline_refund_id": string | null,"decline_refund_status": string | null,"declined_at": string | null,"delivery_address": string,"delivery_city": string,"delivery_fee_cents": number,"delivery_notes": string | null,"delivery_phone": string,"exit_cancelled_meals": number,"exit_notified_at": string | null,"exit_refund_cents": number,"exit_refund_id": string | null,"gift_email": string | null,"gift_from": string | null,"gift_message": string | null,"gift_notified_at": string | null,"id": string,"is_gift": boolean,"meals": number,"paid_at": string | null,"plan_id": string | null,"plan_kind": Database["public"]['Enums']["plan_kind"] | null,"plan_name": string | null,"refunded_cents": number,"renewal_reminded_at": string | null,"starts_on": string,"status": Database["public"]['Enums']["order_status"],"stripe_checkout_session_id": string | null,"stripe_payment_intent_id": string | null,"subtotal_cents": number,"tax_cents": number,"total_cents": number,"updated_at": string,"vendor_id": string,"what_is_in_a_meal": string | null,"order_cancellable": boolean | null
+                    "accepted_at": string | null,"cancel_cutoff_hours": number | null,"cancel_refund_cents": number | null,"cancel_refund_id": string | null,"cancelled_at": string | null,"catering_quote_id": string | null,"code": string,"commission_bps": number,"commission_cents": number,"created_at": string,"credit_cents": number,"credit_id": string | null,"currency": string,"customer_id": string,"customer_name": string,"decline_reason": string | null,"decline_refund_id": string | null,"decline_refund_status": string | null,"declined_at": string | null,"delivery_address": string,"delivery_city": string,"delivery_fee_cents": number,"delivery_notes": string | null,"delivery_phone": string,"exit_cancelled_meals": number,"exit_notified_at": string | null,"exit_refund_cents": number,"exit_refund_id": string | null,"gift_email": string | null,"gift_from": string | null,"gift_message": string | null,"gift_notified_at": string | null,"id": string,"is_gift": boolean,"meals": number,"paid_at": string | null,"plan_id": string | null,"plan_kind": Database["public"]['Enums']["plan_kind"] | null,"plan_name": string | null,"refunded_cents": number,"renewal_reminded_at": string | null,"starts_on": string,"status": Database["public"]['Enums']["order_status"],"stripe_checkout_session_id": string | null,"stripe_payment_intent_id": string | null,"subtotal_cents": number,"tax_cents": number,"total_cents": number,"updated_at": string,"vendor_id": string,"what_is_in_a_meal": string | null,"order_cancellable": boolean | null
                   }
                   ComputedFields: "order_cancellable"
                   Insert: {
-                    "accepted_at"?: string | null,"cancel_cutoff_hours"?: number | null,"cancel_refund_cents"?: number | null,"cancel_refund_id"?: string | null,"cancelled_at"?: string | null,"catering_quote_id"?: string | null,"code"?: string,"commission_bps": number,"commission_cents": number,"created_at"?: string,"currency"?: string,"customer_id": string,"customer_name": string,"decline_reason"?: string | null,"decline_refund_id"?: string | null,"decline_refund_status"?: string | null,"declined_at"?: string | null,"delivery_address": string,"delivery_city": string,"delivery_fee_cents": number,"delivery_notes"?: string | null,"delivery_phone": string,"exit_cancelled_meals"?: number,"exit_notified_at"?: string | null,"exit_refund_cents"?: number,"exit_refund_id"?: string | null,"gift_email"?: string | null,"gift_from"?: string | null,"gift_message"?: string | null,"gift_notified_at"?: string | null,"id"?: string,"is_gift"?: boolean,"meals": number,"paid_at"?: string | null,"plan_id"?: string | null,"plan_kind"?: Database["public"]['Enums']["plan_kind"] | null,"plan_name"?: string | null,"refunded_cents"?: number,"renewal_reminded_at"?: string | null,"starts_on": string,"status"?: Database["public"]['Enums']["order_status"],"stripe_checkout_session_id"?: string | null,"stripe_payment_intent_id"?: string | null,"subtotal_cents": number,"tax_cents"?: number,"total_cents": number,"updated_at"?: string,"vendor_id": string,"what_is_in_a_meal"?: string | null
+                    "accepted_at"?: string | null,"cancel_cutoff_hours"?: number | null,"cancel_refund_cents"?: number | null,"cancel_refund_id"?: string | null,"cancelled_at"?: string | null,"catering_quote_id"?: string | null,"code"?: string,"commission_bps": number,"commission_cents": number,"created_at"?: string,"credit_cents"?: number,"credit_id"?: string | null,"currency"?: string,"customer_id": string,"customer_name": string,"decline_reason"?: string | null,"decline_refund_id"?: string | null,"decline_refund_status"?: string | null,"declined_at"?: string | null,"delivery_address": string,"delivery_city": string,"delivery_fee_cents": number,"delivery_notes"?: string | null,"delivery_phone": string,"exit_cancelled_meals"?: number,"exit_notified_at"?: string | null,"exit_refund_cents"?: number,"exit_refund_id"?: string | null,"gift_email"?: string | null,"gift_from"?: string | null,"gift_message"?: string | null,"gift_notified_at"?: string | null,"id"?: string,"is_gift"?: boolean,"meals": number,"paid_at"?: string | null,"plan_id"?: string | null,"plan_kind"?: Database["public"]['Enums']["plan_kind"] | null,"plan_name"?: string | null,"refunded_cents"?: number,"renewal_reminded_at"?: string | null,"starts_on": string,"status"?: Database["public"]['Enums']["order_status"],"stripe_checkout_session_id"?: string | null,"stripe_payment_intent_id"?: string | null,"subtotal_cents": number,"tax_cents"?: number,"total_cents": number,"updated_at"?: string,"vendor_id": string,"what_is_in_a_meal"?: string | null
                   }
                   Update: {
-                    "accepted_at"?: string | null,"cancel_cutoff_hours"?: number | null,"cancel_refund_cents"?: number | null,"cancel_refund_id"?: string | null,"cancelled_at"?: string | null,"catering_quote_id"?: string | null,"code"?: string,"commission_bps"?: number,"commission_cents"?: number,"created_at"?: string,"currency"?: string,"customer_id"?: string,"customer_name"?: string,"decline_reason"?: string | null,"decline_refund_id"?: string | null,"decline_refund_status"?: string | null,"declined_at"?: string | null,"delivery_address"?: string,"delivery_city"?: string,"delivery_fee_cents"?: number,"delivery_notes"?: string | null,"delivery_phone"?: string,"exit_cancelled_meals"?: number,"exit_notified_at"?: string | null,"exit_refund_cents"?: number,"exit_refund_id"?: string | null,"gift_email"?: string | null,"gift_from"?: string | null,"gift_message"?: string | null,"gift_notified_at"?: string | null,"id"?: string,"is_gift"?: boolean,"meals"?: number,"paid_at"?: string | null,"plan_id"?: string | null,"plan_kind"?: Database["public"]['Enums']["plan_kind"] | null,"plan_name"?: string | null,"refunded_cents"?: number,"renewal_reminded_at"?: string | null,"starts_on"?: string,"status"?: Database["public"]['Enums']["order_status"],"stripe_checkout_session_id"?: string | null,"stripe_payment_intent_id"?: string | null,"subtotal_cents"?: number,"tax_cents"?: number,"total_cents"?: number,"updated_at"?: string,"vendor_id"?: string,"what_is_in_a_meal"?: string | null
+                    "accepted_at"?: string | null,"cancel_cutoff_hours"?: number | null,"cancel_refund_cents"?: number | null,"cancel_refund_id"?: string | null,"cancelled_at"?: string | null,"catering_quote_id"?: string | null,"code"?: string,"commission_bps"?: number,"commission_cents"?: number,"created_at"?: string,"credit_cents"?: number,"credit_id"?: string | null,"currency"?: string,"customer_id"?: string,"customer_name"?: string,"decline_reason"?: string | null,"decline_refund_id"?: string | null,"decline_refund_status"?: string | null,"declined_at"?: string | null,"delivery_address"?: string,"delivery_city"?: string,"delivery_fee_cents"?: number,"delivery_notes"?: string | null,"delivery_phone"?: string,"exit_cancelled_meals"?: number,"exit_notified_at"?: string | null,"exit_refund_cents"?: number,"exit_refund_id"?: string | null,"gift_email"?: string | null,"gift_from"?: string | null,"gift_message"?: string | null,"gift_notified_at"?: string | null,"id"?: string,"is_gift"?: boolean,"meals"?: number,"paid_at"?: string | null,"plan_id"?: string | null,"plan_kind"?: Database["public"]['Enums']["plan_kind"] | null,"plan_name"?: string | null,"refunded_cents"?: number,"renewal_reminded_at"?: string | null,"starts_on"?: string,"status"?: Database["public"]['Enums']["order_status"],"stripe_checkout_session_id"?: string | null,"stripe_payment_intent_id"?: string | null,"subtotal_cents"?: number,"tax_cents"?: number,"total_cents"?: number,"updated_at"?: string,"vendor_id"?: string,"what_is_in_a_meal"?: string | null
                   }
                   Relationships: [
                     {
@@ -304,6 +318,12 @@ isOneToOne: false
       columns: ["catering_quote_id"]
 isOneToOne: false
       referencedRelation: "catering_quotes"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "orders_credit_id_fkey"
+      columns: ["credit_id"]
+isOneToOne: false
+      referencedRelation: "customer_credits"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "orders_delivery_city_fkey"
@@ -387,14 +407,14 @@ isOneToOne: false
                   ]
                 },"platform_settings": {
                   Row: {
-                    "business_mailing_address": string | null,"catering_min_days_ahead": number,"change_cutoff_hours": number,"checkout_hold_minutes": number,"default_catering_cancel_hours": number,"default_commission_bps": number,"default_first_payout_delay_days": number,"default_new_kitchen_daily_order_limit": number | null,"default_new_kitchen_days": number,"default_payout_frequency": Database["public"]['Enums']["payout_frequency"],"default_payout_weekday": number,"default_reserve_bps": number,"id": boolean,"leaving_notice_days": number,"updated_at": string,"updated_by": string | null
+                    "business_mailing_address": string | null,"catering_min_days_ahead": number,"change_cutoff_hours": number,"checkout_hold_minutes": number,"credit_amount_cents": number,"credit_days": number,"credit_every_cents": number,"credit_min_order_cents": number,"default_catering_cancel_hours": number,"default_commission_bps": number,"default_first_payout_delay_days": number,"default_new_kitchen_daily_order_limit": number | null,"default_new_kitchen_days": number,"default_payout_frequency": Database["public"]['Enums']["payout_frequency"],"default_payout_weekday": number,"default_reserve_bps": number,"id": boolean,"launch_credit_cents": number,"leaving_notice_days": number,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "business_mailing_address"?: string | null,"catering_min_days_ahead"?: number,"change_cutoff_hours"?: number,"checkout_hold_minutes"?: number,"default_catering_cancel_hours"?: number,"default_commission_bps"?: number,"default_first_payout_delay_days"?: number,"default_new_kitchen_daily_order_limit"?: number | null,"default_new_kitchen_days"?: number,"default_payout_frequency"?: Database["public"]['Enums']["payout_frequency"],"default_payout_weekday"?: number,"default_reserve_bps"?: number,"id"?: boolean,"leaving_notice_days"?: number,"updated_at"?: string,"updated_by"?: string | null
+                    "business_mailing_address"?: string | null,"catering_min_days_ahead"?: number,"change_cutoff_hours"?: number,"checkout_hold_minutes"?: number,"credit_amount_cents"?: number,"credit_days"?: number,"credit_every_cents"?: number,"credit_min_order_cents"?: number,"default_catering_cancel_hours"?: number,"default_commission_bps"?: number,"default_first_payout_delay_days"?: number,"default_new_kitchen_daily_order_limit"?: number | null,"default_new_kitchen_days"?: number,"default_payout_frequency"?: Database["public"]['Enums']["payout_frequency"],"default_payout_weekday"?: number,"default_reserve_bps"?: number,"id"?: boolean,"launch_credit_cents"?: number,"leaving_notice_days"?: number,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "business_mailing_address"?: string | null,"catering_min_days_ahead"?: number,"change_cutoff_hours"?: number,"checkout_hold_minutes"?: number,"default_catering_cancel_hours"?: number,"default_commission_bps"?: number,"default_first_payout_delay_days"?: number,"default_new_kitchen_daily_order_limit"?: number | null,"default_new_kitchen_days"?: number,"default_payout_frequency"?: Database["public"]['Enums']["payout_frequency"],"default_payout_weekday"?: number,"default_reserve_bps"?: number,"id"?: boolean,"leaving_notice_days"?: number,"updated_at"?: string,"updated_by"?: string | null
+                    "business_mailing_address"?: string | null,"catering_min_days_ahead"?: number,"change_cutoff_hours"?: number,"checkout_hold_minutes"?: number,"credit_amount_cents"?: number,"credit_days"?: number,"credit_every_cents"?: number,"credit_min_order_cents"?: number,"default_catering_cancel_hours"?: number,"default_commission_bps"?: number,"default_first_payout_delay_days"?: number,"default_new_kitchen_daily_order_limit"?: number | null,"default_new_kitchen_days"?: number,"default_payout_frequency"?: Database["public"]['Enums']["payout_frequency"],"default_payout_weekday"?: number,"default_reserve_bps"?: number,"id"?: boolean,"launch_credit_cents"?: number,"leaving_notice_days"?: number,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     
@@ -859,6 +879,11 @@ isOneToOne: false
 "create_my_kitchen":
 { Args: { "p_base_city": string,"p_business_name": string,"p_phone": string }; Returns: string
                            },
+"credit_rules":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "credit_amount_cents": number,"credit_days": number,"credit_every_cents": number,"credit_min_order_cents": number,"launch_credit_cents": number
+            }[]
+                           },
 "decline_order":
 { Args: { "p_order": string,"p_reason": string }; Returns: undefined
                            },
@@ -893,6 +918,9 @@ isOneToOne: false
       } },
 "finish_job_run":
 { Args: { "p_error": string,"p_id": number,"p_ok": boolean,"p_result": Json }; Returns: undefined
+                           },
+"grant_launch_credit":
+{ Args: { "p_customer": string }; Returns: undefined
                            },
 "hit_rate_limit":
 { Args: { "p_key": string,"p_max": number,"p_window_seconds": number }; Returns: boolean
@@ -999,6 +1027,14 @@ isOneToOne: false
                            },
 "my_catering_request":
 { Args: { "p_request": string }; Returns: Json
+                           },
+"my_credit_for_plan":
+{ Args: { "p_plan": string }; Returns: number
+                           },
+"my_credits":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "amount_cents": number,"expires_at": string,"id": string,"kind": string,"min_order_cents": number,"used_on": string
+            }[]
                            },
 "my_order":
 { Args: { "p_order": string }; Returns: Json
@@ -1119,6 +1155,9 @@ isOneToOne: false
 "set_community_status":
 { Args: { "p_id": string,"p_notes"?: string,"p_status": string }; Returns: undefined
                            },
+"set_credit_rules":
+{ Args: { "p_credit_amount_cents": number,"p_credit_days": number,"p_credit_every_cents": number,"p_credit_min_order_cents": number,"p_launch_credit_cents": number }; Returns: undefined
+                           },
 "set_kitchen_test":
 { Args: { "p_test": boolean,"p_vendor": string }; Returns: undefined
                            },
@@ -1146,6 +1185,23 @@ isOneToOne: false
 "top_up_meals":
 { Args: { "p_from": string,"p_order": string }; Returns: number
                            },
+"usable_credit":
+{ Args: { "p_commission": number,"p_customer": string,"p_subtotal": number }; Returns: {
+              "amount_cents": number,
+"created_at": string,
+"currency": string,
+"customer_id": string,
+"expires_at": string,
+"id": string,
+"kind": string,
+"min_order_cents": number
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "customer_credits"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "vancouver_today":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
