@@ -121,21 +121,34 @@ export default async function HomePage() {
           </p>
         </div>
 
-        <figure className="order-first mx-auto w-full max-w-md lg:order-none lg:max-w-none">
-          {/* A general picture of a thali, made for us; never shown as any kitchen's own food (founder, 2026-12-23). */}
-          {/* eslint-disable-next-line @next/next/no-img-element -- vinext serves local images as plain <img> */}
-          <img
-            src="/images/thali-800.webp"
-            srcSet="/images/thali-480.webp 480w, /images/thali-800.webp 800w, /images/thali-1152.webp 1152w"
-            sizes="(min-width: 1024px) 34rem, 18rem"
-            width={1152}
-            height={768}
-            alt="A home-style Indian thali: dal, paneer, sabzi, rice, rotis, raita and pickle in small steel bowls."
-            fetchPriority="high"
-            className="h-auto w-full rounded-3xl object-cover shadow-sm"
-          />
+        <figure className="mx-auto w-full max-w-md lg:max-w-none">
+          {/* General pictures made for us (founder, 2026-12-23 and 2026-12-24: not only Indian; protein and balanced
+              meals too). Never shown as any kitchen's own food. */}
+          <div className="relative pb-10 sm:pb-14">
+            {/* eslint-disable-next-line @next/next/no-img-element -- vinext serves local images as plain <img> */}
+            <img
+              src="/images/meals-800.webp"
+              srcSet="/images/meals-480.webp 480w, /images/meals-800.webp 800w, /images/meals-1152.webp 1152w"
+              sizes="(min-width: 1024px) 34rem, 28rem"
+              width={1152}
+              height={768}
+              alt="Steel meal-prep boxes with grilled chicken, rice, broccoli, roasted vegetables and chickpeas."
+              fetchPriority="high"
+              className="h-auto w-full rounded-3xl object-cover shadow-sm"
+            />
+            {/* eslint-disable-next-line @next/next/no-img-element -- vinext serves local images as plain <img> */}
+            <img
+              src="/images/thali-480.webp"
+              width={480}
+              height={320}
+              alt="A home-style Indian thali: dal, paneer, sabzi, rice, rotis, raita and pickle in small steel bowls."
+              fetchPriority="low"
+              className="absolute right-3 bottom-0 h-auto w-[46%] rounded-2xl border-4 border-white object-cover shadow-lg"
+            />
+          </div>
           <figcaption className="mt-2 text-sm text-muted">
-            A typical home-style thali (illustration). Each kitchen shows its own food on its page.
+            Meal-prep boxes and a home-style thali (illustrations). Each kitchen shows its own food on its
+            page.
           </figcaption>
         </figure>
       </section>
