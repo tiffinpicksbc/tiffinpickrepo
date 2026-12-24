@@ -9,7 +9,7 @@ import { ChoiceGroup, Field, Input, Select } from "@/components/ui/field";
 import { CAMPUSES } from "@/lib/constants/campuses";
 import { PICKABLE_DIETS } from "@/lib/constants/options";
 import { CUSTOMER_CONSENT_TEXT } from "@/lib/validation/consent";
-import { initialFormState } from "@/server/actions/form-state";
+import { initialFormState, type FormState } from "@/server/actions/form-state";
 import type { WaitlistAccount } from "@/server/waitlist-account";
 import { joinCustomerWaitlist } from "@/server/actions/waitlist";
 import { CityOptions, FormMessage, Honeypot, PrivacyNotice, trackEvent, value, values } from "./form-parts";
@@ -33,7 +33,6 @@ export function CustomerWaitlistForm({
   const entry = account?.entry ?? null;
   const onList = entry?.city ? cities.find((c) => c.value === entry.city)?.label : undefined;
   const [state, action, pending] = useActionState(joinCustomerWaitlist, initialFormState);
-  const e = state.errors ?? {};
 
   return (
     // key: re-mount after each attempt so defaultValues reflect what was submitted.
@@ -70,6 +69,35 @@ export function CustomerWaitlistForm({
         </div>
       )}
 
+      <CustomerDetailsFields state={state} entry={entry} defaultCity={defaultCity} cities={cities} />
+
+      <PrivacyNotice>
+        We use your city to show you kitchens that deliver there and to bring more kitchens to it, and, if you
+        tick the box, to email you. We keep your data in Canada and never sell it.
+      </PrivacyNotice>
+
+      <Button type="submit" disabled={pending} className="w-full sm:w-auto">
+        {pending ? "Saving…" : onList ? "Save changes" : "See kitchens"}
+      </Button>
+    </form>
+  );
+}
+
+/** City, campus, diets, invite code and email consent: the sign-up box and the details page share them. */
+export function CustomerDetailsFields({
+  state,
+  entry = null,
+  defaultCity,
+  cities,
+}: {
+  state: FormState;
+  entry?: WaitlistAccount["entry"] | null;
+  defaultCity?: string;
+  cities: readonly CityOption[];
+}) {
+  const e = state.errors ?? {};
+  return (
+    <>
       <div className="grid gap-5 sm:grid-cols-2">
         <Field id="c-city" label="City" error={e.city}>
           {(d) => (
@@ -154,15 +182,6 @@ export function CustomerWaitlistForm({
           <span>{CUSTOMER_CONSENT_TEXT}</span>
         </label>
       )}
-
-      <PrivacyNotice>
-        We use your city to show you kitchens that deliver there and to bring more kitchens to it, and, if you
-        tick the box, to email you. We keep your data in Canada and never sell it.
-      </PrivacyNotice>
-
-      <Button type="submit" disabled={pending} className="w-full sm:w-auto">
-        {pending ? "Saving…" : onList ? "Save changes" : "See kitchens"}
-      </Button>
-    </form>
+    </>
   );
 }

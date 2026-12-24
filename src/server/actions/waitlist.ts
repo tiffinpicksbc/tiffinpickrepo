@@ -16,6 +16,11 @@ import { createServiceClient } from "@/server/supabase/service";
 import { logError } from "@/lib/log";
 import { signedInEmail } from "@/server/waitlist-account";
 import { cookies } from "next/headers";
+import { z } from "zod";
+import { isResendTooSoon } from "@/lib/auth-errors";
+import { exactEmailPattern } from "@/lib/email-match";
+import { site } from "@/lib/site";
+import { createSessionClient } from "@/server/supabase/session";
 import { redirect } from "next/navigation";
 import { REFERRAL_COOKIE, isReferralCode } from "@/lib/marketplace/credits";
 
@@ -76,7 +81,7 @@ export async function joinCustomerWaitlist(_prev: FormState, form: FormData): Pr
         diets: d.diets,
         ...(d.consentEmail ? consent(true, CUSTOMER_CONSENT_TEXT) : {}),
       })
-      .eq("email", accountEmail)
+      .ilike("email", exactEmailPattern(accountEmail))
       .is("deleted_at", null);
     if (updateError) {
       logError("customer waitlist update failed", { code: updateError.code });
@@ -89,6 +94,100 @@ export async function joinCustomerWaitlist(_prev: FormState, form: FormData): Pr
     return { status: "error", message: FAILED, values: raw };
   }
   await recordReferral(d.email, d.inviteCode);
+  redirect(`/kitchens?city=${d.city}`);
+}
+
+/**
+ * Sign up in one go (founder, 2026-12-24: "If not already signed up then show details to enter right there"): email,
+ * city, campus, diets, consent and invite code on one screen. This checks them and emails the code; `finishSignUp`
+ * checks the code and saves them. The email's link still works and opens the details step (`/account/welcome`).
+ */
+export async function startSignUp(_prev: FormState, form: FormData): Promise<FormState> {
+  const raw = formDataToObject(form, ["diets"]) as Record<string, string | string[]>;
+  if (raw[HONEYPOT_FIELD]) return { status: "success", values: raw };
+  const parsed = customerWaitlistSchema.safeParse(raw);
+  if (!parsed.success) return { status: "error", errors: fieldErrors(parsed.error), values: raw };
+  if (!(await isServiceCity(parsed.data.city))) {
+    return { status: "error", errors: { city: "Please choose your city from the list." }, values: raw };
+  }
+  if (!(await allowRequest("account-login", 5, 900))) {
+    return { status: "error", message: RATE_LIMITED, values: raw };
+  }
+  const supabase = await createSessionClient();
+  const { error } = await supabase.auth.signInWithOtp({
+    email: parsed.data.email,
+    options: {
+      shouldCreateUser: true,
+      emailRedirectTo: `${site.url}/auth/confirm?next=${encodeURIComponent(`/account/welcome?city=${parsed.data.city}`)}`,
+    },
+  });
+  if (error && !isResendTooSoon(error)) {
+    logError("sign-up code failed", { message: error.message });
+    return {
+      status: "error",
+      message: "We could not send the email. Please try again in a few minutes.",
+      values: raw,
+    };
+  }
+  return { status: "success", values: { ...raw, email: parsed.data.email } };
+}
+
+const codeSchema = z
+  .string()
+  .transform((v) => v.replace(/\s/g, ""))
+  .pipe(z.string().regex(/^\d{6,10}$/));
+
+/** The code from the sign-up email: signs in, then saves the details, or says the email was already registered. */
+export async function finishSignUp(_prev: FormState, form: FormData): Promise<FormState> {
+  // the details to carry into the next try, without the code (a wrong one must not come back as a hidden field)
+  const raw = formDataToObject(form, ["diets"]) as Record<string, string | string[]>;
+  const code = codeSchema.safeParse(raw.code ?? "");
+  delete raw.code;
+  const parsed = customerWaitlistSchema.safeParse(raw);
+  if (!code.success)
+    return { status: "error", errors: { code: "Enter the code from the email." }, values: raw };
+  if (!parsed.success) return { status: "error", message: FAILED, values: raw };
+  if (!(await allowRequest("email-code", 10, 900))) {
+    return { status: "error", message: RATE_LIMITED, values: raw };
+  }
+  const supabase = await createSessionClient();
+  const { data, error } = await supabase.auth.verifyOtp({
+    email: parsed.data.email,
+    token: code.data,
+    type: "email",
+  });
+  const accountEmail = data.user?.email;
+  if (error || !accountEmail) {
+    return {
+      status: "error",
+      errors: { code: "That code didn't work. Check it, or use the newest email (each code works once)." },
+      values: raw,
+    };
+  }
+  const db = createServiceClient();
+  const { data: existing } = await db
+    .from("waitlist_students")
+    .select("city")
+    .ilike("email", exactEmailPattern(accountEmail))
+    .is("deleted_at", null)
+    .maybeSingle();
+  // Already registered (founder: "if I was already registered say i was registered already"): keep their details.
+  if (existing?.city) redirect(`/kitchens?city=${existing.city}&registered=1`);
+
+  const d = parsed.data;
+  const { error: insertError } = await db.from("waitlist_students").insert({
+    email: accountEmail,
+    city: d.city,
+    campus: d.campus ?? null,
+    diets: d.diets,
+    ...consent(d.consentEmail, CUSTOMER_CONSENT_TEXT),
+  });
+  if (insertError && insertError.code !== UNIQUE_VIOLATION) {
+    logError("sign-up insert failed", { code: insertError.code });
+    // Signed in already: the details step lets them finish.
+    redirect(`/account/welcome?city=${d.city}`);
+  }
+  await recordReferral(accountEmail, d.inviteCode);
   redirect(`/kitchens?city=${d.city}`);
 }
 

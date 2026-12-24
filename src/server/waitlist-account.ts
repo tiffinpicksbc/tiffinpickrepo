@@ -1,4 +1,5 @@
 import "server-only";
+import { exactEmailPattern } from "@/lib/email-match";
 import { createServiceClient } from "@/server/supabase/service";
 import { createSessionClient } from "@/server/supabase/session";
 
@@ -26,7 +27,7 @@ export async function waitlistAccount(): Promise<WaitlistAccount | null> {
   const { data } = await createServiceClient()
     .from("waitlist_students")
     .select("city, campus, diets, consent_email")
-    .eq("email", email)
+    .ilike("email", exactEmailPattern(email))
     .is("deleted_at", null)
     .maybeSingle();
   return {
