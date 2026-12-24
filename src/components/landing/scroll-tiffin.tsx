@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { Tiffin3D } from "./tiffin-3d";
 
 /**
  * "How it works" as a scroll story (founder, 2026-12-23): a steel tiffin stays in view while the four steps scroll
@@ -32,6 +33,7 @@ export function ScrollTiffin() {
       <div aria-hidden="true" className="st-stage">
         <div>
           <TiffinArt />
+          <Tiffin3D />
           {/* how far through the four steps you are */}
           <div className="st-progress mx-auto mt-2 h-1.5 w-40 overflow-hidden rounded-full bg-line">
             <div className="st-progress-bar h-full origin-left rounded-full bg-brand" />
@@ -72,7 +74,7 @@ function Tier({ y, food, className }: { y: number; food: React.ReactNode; classN
 
 function TiffinArt() {
   return (
-    <svg viewBox="-24 -80 288 350" className="st-art h-64 w-auto sm:h-72 lg:h-[26rem]">
+    <svg viewBox="-24 -80 288 350" className="st-art h-64 w-auto sm:h-72 lg:hidden">
       <defs>
         <linearGradient id="st-steel" x1="0" x2="1">
           <stop offset="0" stopColor="#aab4ba" />

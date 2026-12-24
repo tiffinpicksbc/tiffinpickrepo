@@ -6,6 +6,8 @@ import {
   isReferralCode,
   launchCreditText,
   referralText,
+  unusedCreditNote,
+  type MyCredit,
 } from "./credits";
 
 const now = new Date("2027-01-10T20:00:00Z");
@@ -104,5 +106,40 @@ describe("creditRulesSchema", () => {
     expect(isReferralCode("abcd2345")).toBe(true);
     expect(isReferralCode("ABCD1O45")).toBe(false);
     expect(isReferralCode("../admin")).toBe(false);
+  });
+});
+
+describe("unusedCreditNote", () => {
+  const now = new Date("2026-12-24T12:00:00Z");
+  const credit = (over: Partial<MyCredit>): MyCredit => ({
+    id: "c1",
+    kind: "launch",
+    amount_cents: 1000,
+    min_order_cents: 5000,
+    expires_at: "2027-01-23T12:00:00Z",
+    used_on: null,
+    ...over,
+  });
+
+  it("says a plan under the minimum doesn't use the credit, and until when it keeps", () => {
+    expect(unusedCreditNote([credit({})], 2500, now)).toBe(
+      "Your $10 welcome credit works on plans of $50 or more, so it isn't used on this one. It stays in your account until Jan 23, 2027.",
+    );
+  });
+
+  it("explains a credit bigger than the plan can take", () => {
+    expect(unusedCreditNote([credit({ min_order_cents: 0 })], 2500, now)).toMatch(
+      /is more than this plan can take, so it isn't used here\. It works on a bigger plan\./,
+    );
+  });
+
+  it("ignores used and expired credits", () => {
+    expect(
+      unusedCreditNote(
+        [credit({ used_on: "TP-1" }), credit({ id: "c2", expires_at: "2026-12-01T00:00:00Z" })],
+        2500,
+        now,
+      ),
+    ).toBeNull();
   });
 });

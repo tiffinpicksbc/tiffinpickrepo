@@ -66,3 +66,21 @@ test("unknown plans and kitchens are not found", async ({ page, request }) => {
   // Without Stripe on this deployment, the kitchen page offers sign-up instead.
   await expect(page.getByRole("heading", { name: "Online ordering opens soon" })).toBeVisible();
 });
+
+test("a credit the plan can't use is explained on the order summary", async ({ page }) => {
+  const plan = await weeklyPlanId();
+  const { id } = await signInWithLink(page, { next: "/kitchens" });
+  // A welcome credit that needs a bigger plan than this one.
+  await sql(
+    `insert into public.customer_credits (customer_id, kind, amount_cents, min_order_cents, expires_at)
+     values ($1, 'launch', 1000, 0, now() + interval '30 days') on conflict do nothing`,
+    [id],
+  );
+  await sql("update public.customer_credits set min_order_cents = 50000 where customer_id = $1", [id]);
+  await page.goto(`${KITCHEN}/order?plan=${plan}`);
+  const summary = page.getByRole("complementary");
+  await expect(summary).not.toContainText("Tiffin Picks credit");
+  await expect(summary).toContainText(
+    "Your $10 welcome credit works on plans of $500 or more, so it isn't used on this one.",
+  );
+});

@@ -458,7 +458,7 @@ pnpm exec supabase migration new <name>
   still gets total - commission and every refund, payout and reconciliation keeps working on what was paid. A credit
   is spent by one order (`orders_credit_once`); an order never paid or declined gives it back. Stripe Checkout shows
   the food line less the credit (`orderCreditCents()`), receipts add a "Tiffin Picks credit" line, the order page and
-  My orders ("Your credits") show it, and sign-up says what signing up is worth.
+  My orders ("Your credits") show it (when a credit isn't used, the order summary says why: `unusedCreditNote()`), and sign-up says what signing up is worth.
 - Referrals (founder, 2026-12-24: "yes build referrals with $5", `20270210000000_referrals`): each customer has an
   invite link `/r/<code>` (`my_referrals()` makes the code on first use and returns counts only; "Invite a friend" on
   `/account` with Share and Copy). The link sets the `tp_ref` cookie for 30 days and opens `/signup`; finishing
@@ -550,7 +550,11 @@ eta_to)` (Vancouver times; defaults to the delivery window), `mark_delivered(pho
   are tied to the scroll too, never to a clock (an always-running animation pushed the phone's blocking time past
   budget). No JavaScript;
   without scroll-driven animations or with reduced motion it shows open and still. Step text only slides, never
-  fades (contrast). The phone version is this; a richer 3D version for desktop is planned. Keep its wording true to the real order flow. Avoid the template tells: cream backgrounds,
+  fades (contrast). Phones see this SVG; desktops (`lg`) see `Tiffin3D` (`components/landing/tiffin-3d.tsx`, `.t3-*`,
+  founder 2026-12-24): the same story in CSS 3D, no library. Each tier is a cylinder of 24 faces lit from the front left
+  (the light is baked per face, so the steel never turns); the handle, clamps and food make one full turn on the same
+  `--st` timeline while the lid lifts and tips back and the tiers open. Open and still without scroll-driven animations
+  or with reduced motion. Keep its wording true to the real order flow. Avoid the template tells: cream backgrounds,
   numbered circles (except the founder's `Stepper`, `components/ui/stepper.tsx`, for anything with steps: ticked
   circles done, filled current, grey upcoming, joined by lines, labels under), decorative pills, all-caps labels, eyebrow labels above headings, "A · B · C" strings in customer
   pages (write a phrase instead), big-number stat tiles, and icons in tinted squares.
