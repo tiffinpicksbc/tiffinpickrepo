@@ -388,8 +388,8 @@ pnpm exec supabase migration new <name>
   button calls `prospect_unsubscribe()`, anon, sets do_not_contact) plus a `List-Unsubscribe` header. Never emailed:
   do-not-contact, declined, not-a-fit (`prospect_emailable()`). Each email is stored as sent (`prospect_emails`,
   `record_prospect_email()`, audited; not-contacted becomes contacted).
-  **Secrets:** neither `RESEND_API_KEY` nor `BRAVE_SEARCH_API_KEY` was set on the Worker on 2026-12-23 (so no site
-  email was going out). A declared secret that isn't set fails the deploy, so the founder sets them in Cloudflare
+  **Secrets:** `RESEND_API_KEY` was set in Cloudflare by the founder on 2026-12-23 and is declared in
+  `cloudflare.config.ts`, so site emails go out. `BRAVE_SEARCH_API_KEY` is not set yet. A declared secret that isn't set fails the deploy, so the founder sets them in Cloudflare
   first, then both get declared in `cloudflare.config.ts` straight away (an undeclared one is dropped by the next
   deploy).
   **Free path** (founder, 2026-12-23: "I can't spend additional money", `20270204000000_add_prospect_by_link`): "Add

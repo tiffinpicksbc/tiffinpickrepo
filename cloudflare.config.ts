@@ -34,6 +34,8 @@ export default defineConfig({
       STRIPE_WEBHOOK_SECRET: bindings.secret(),
       STRIPE_CONNECT_WEBHOOK_SECRET: bindings.secret(),
       STRIPE_THIN_WEBHOOK_SECRET: bindings.secret(),
+      // Site emails (Resend, from hello@tiffinpicks.ca). Set in Cloudflare by the founder on 2026-12-23.
+      RESEND_API_KEY: bindings.secret(),
     },
   }),
 });
