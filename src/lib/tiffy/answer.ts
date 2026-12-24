@@ -6,6 +6,7 @@ export const TIFFY_FEATURES: Record<string, string> = {
   menu_photo: "Reading kitchens' menu photos",
   dish_english: "Writing dishes in clear English",
   meal_finder: "\u201cWhat should I eat?\u201d search",
+  translate: "Translating kitchen pages",
   review_summary: "Review summaries",
   admin_draft: "Admin drafts",
 };

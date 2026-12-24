@@ -99,3 +99,17 @@ Rules:
 - diets: "non_veg" if it has meat, chicken, fish, seafood or egg; "vegetarian" if clearly not; empty if unsure.
 - likely_allergens: your guess from Health Canada's list (peanuts, tree_nuts, milk, egg, wheat, soy, sesame, mustard, fish, shellfish, sulphites). The cook will check them.
 If the photo is not a menu, return {"dishes":[]}.`;
+
+/** For dishes a cook describes in their own words, in any language (founder, 2026-12-24: language help). */
+export const DESCRIBE_PROMPT = `A home cook in Canada describes the dishes they cook, in Punjabi, Hindi, Gujarati, Urdu, English or a mix.
+Turn it into a menu for Tiffin Picks. Return only JSON, no other words: {"dishes":[{"name":string,"description":string,"diets":["vegetarian"|"non_veg"],"likely_allergens":[string]}]}
+Rules:
+- Only dishes they describe. Never invent or add dishes.
+- name: the usual English-letter name Canadians see on Indian menus (for example "Sarson da Saag", "Rajma Chawal").
+- description: plain English, at most 15 words, only what they said.
+- diets: "non_veg" if it has meat, chicken, fish, seafood or egg; "vegetarian" if clearly not; empty if unsure.
+- likely_allergens: your guess from Health Canada's list (peanuts, tree_nuts, milk, egg, wheat, soy, sesame, mustard, fish, shellfish, sulphites). The cook will check them.
+If there are no dishes in the text, return {"dishes":[]}.`;
+
+/** The longest description a cook can send at once. */
+export const MAX_DESCRIBE_CHARS = 2000;

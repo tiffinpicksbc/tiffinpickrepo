@@ -89,7 +89,8 @@ describe("Tiffy settings and usage", () => {
     const { rows } = await db.query("select tiffy_on, tiffy_daily_neurons from public.platform_settings");
     expect(rows[0]).toEqual({ tiffy_on: false, tiffy_daily_neurons: 4000 });
     const audit = await db.query(
-      "select count(*)::int as n from public.audit_log where action = 'set_tiffy_settings'",
+      "select count(*)::int as n from public.audit_log where action = 'set_tiffy_settings' and actor_id = $1",
+      [adminId],
     );
     expect(audit.rows[0].n).toBe(1);
   });
@@ -104,5 +105,33 @@ describe("Tiffy settings and usage", () => {
     await db.query("reset role");
     await actAs(db, { userId: adminId });
     expect((await db.query("select * from public.tiffy_usage")).rows).toHaveLength(1);
+  });
+});
+
+describe("Tiffy's translations", () => {
+  it("are kept for the server only: kitchens, admins and visitors can't read or write them", async () => {
+    await db.query(
+      "insert into public.tiffy_translations (key, lang, translation) values (repeat('a', 64), 'pa', 'ਮੀਨੂ')",
+    );
+    for (const who of [{ userId: ownerId }, { userId: adminId }, "anon" as const]) {
+      await actAs(db, who);
+      expect(await errorCode(db, "select * from public.tiffy_translations")).toBe(INSUFFICIENT_PRIVILEGE);
+      await db.query("reset role");
+    }
+  });
+
+  it("accept only Punjabi, Hindi and Gujarati, keyed by a hash", async () => {
+    expect(
+      await errorCode(
+        db,
+        "insert into public.tiffy_translations (key, lang, translation) values (repeat('b', 64), 'fr', 'x')",
+      ),
+    ).toBe("23514");
+    expect(
+      await errorCode(
+        db,
+        "insert into public.tiffy_translations (key, lang, translation) values ('nothash', 'pa', 'x')",
+      ),
+    ).toBe("23514");
   });
 });

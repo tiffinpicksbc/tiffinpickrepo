@@ -32,6 +32,23 @@ test("a kitchen sees Tiffy on its menu page and is told plainly when Tiffy can't
   // Nothing was booked against the free allowance, and the kitchen can still add dishes by hand.
   expect(await sql("select count(*)::int as n from public.tiffy_usage")).toEqual([{ n: 0 }]);
   await expect(page.getByRole("button", { name: "Add dish" })).toBeVisible();
+
+  // Describing dishes in their own language goes the same way.
+  await page.getByText(/No printed menu\? Tell Tiffy about your dishes/).click();
+  await page.getByLabel(/Write in Punjabi, Hindi, Gujarati/).fill("ਰਾਜਮਾਹ ਚੌਲ, ਘਰ ਵਰਗੇ");
+  await page.getByRole("button", { name: "Write my dishes in English" }).click();
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Tiffy isn't available here right now." }),
+  ).toBeVisible();
+
+  // The page can be read in Punjabi, Hindi or Gujarati; the orders page, with customers' details, can't.
+  await page.getByRole("button", { name: /ਪੰਜਾਬੀ/ }).click();
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Tiffy isn't available here right now." }),
+  ).toBeVisible();
+  await page.goto("/kitchen/orders");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByText("Read this page in")).toHaveCount(0);
 });
 
 test("an admin switches Tiffy off and sets its daily limit, and it is logged", async ({ page }) => {

@@ -108,3 +108,17 @@ end;
 $$;
 revoke execute on function public.set_tiffy_settings(boolean, integer) from public, anon;
 grant execute on function public.set_tiffy_settings(boolean, integer) to authenticated;
+
+-- Translations of kitchen-portal pages (founder, 2026-12-24: Punjabi, Hindi and Gujarati help for kitchens). The
+-- same page text in the same language is translated once and reused, so it costs nothing the second time. Keyed by
+-- a hash of the language and the text; only the server reads or writes it. Pages with customers' details are never
+-- translated (src/lib/tiffy/translate.ts).
+create table public.tiffy_translations (
+  key text primary key check (key ~ '^[a-f0-9]{64}$'),
+  lang text not null check (lang in ('pa', 'hi', 'gu')),
+  translation text not null check (char_length(translation) <= 20000),
+  created_at timestamptz not null default now()
+);
+alter table public.tiffy_translations enable row level security;
+grant select, insert, update on public.tiffy_translations to service_role;
+-- No policies: signed-in users and visitors can't read or write it; the server uses the service role.

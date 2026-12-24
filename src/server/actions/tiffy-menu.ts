@@ -2,7 +2,13 @@
 
 import { logError } from "@/lib/log";
 import { extractJson, TIFFY, TIFFY_REFUSAL_TEXT } from "@/lib/tiffy/answer";
-import { MENU_PROMPT, parseMenuDraft, type MenuDraftDish } from "@/lib/tiffy/menu";
+import {
+  DESCRIBE_PROMPT,
+  MAX_DESCRIBE_CHARS,
+  MENU_PROMPT,
+  parseMenuDraft,
+  type MenuDraftDish,
+} from "@/lib/tiffy/menu";
 import { detectDocumentType } from "@/lib/validation/kitchen";
 import { kitchenOrNull } from "@/server/kitchen/auth";
 import { allowRequest } from "@/server/rate-limit";
@@ -64,6 +70,52 @@ export async function readMenuPhoto(_prev: MenuReadState, form: FormData): Promi
     return {
       status: "error",
       message: `${TIFFY} couldn't find any dishes in that photo. Try a closer, brighter photo of the menu.`,
+    };
+  }
+  return { status: "done", dishes };
+}
+
+/** Describes per kitchen a day: text is cheap, but one kitchen still can't use up everyone's allowance. */
+const DESCRIBES_PER_DAY = 20;
+
+/**
+ * Turns dishes a kitchen describes in its own words and language into draft dishes in clear English, for the owner
+ * to check and add one by one (the same cards as a menu photo). Saves nothing.
+ */
+export async function describeDishes(_prev: MenuReadState, form: FormData): Promise<MenuReadState> {
+  const session = await kitchenOrNull();
+  if (!session?.kitchen) return { status: "error", message: "Your session has ended. Please sign in again." };
+  const text = String(form.get("text") ?? "").trim();
+  if (text.length < 3) return { status: "error", message: "Write a few words about your dishes first." };
+  if (text.length > MAX_DESCRIBE_CHARS) {
+    return {
+      status: "error",
+      message: `Please keep it under ${MAX_DESCRIBE_CHARS.toLocaleString("en-CA")} letters.`,
+    };
+  }
+  if (!(await allowRequest(`tiffy-describe:${session.kitchen.id}`, DESCRIBES_PER_DAY, 86_400))) {
+    return {
+      status: "error",
+      message: `${TIFFY} has done this ${DESCRIBES_PER_DAY} times for you today. Please try again tomorrow.`,
+    };
+  }
+  const answer = await askTiffy({
+    feature: "dish_english",
+    estimate: 80,
+    maxTokens: 1500,
+    system: DESCRIBE_PROMPT,
+    user: text,
+  });
+  if (!answer.ok) return { status: "error", message: TIFFY_REFUSAL_TEXT[answer.reason] };
+  const dishes = parseMenuDraft(extractJson(answer.text));
+  if (!dishes) {
+    logError("tiffy describe unreadable answer", { length: answer.text.length });
+    return { status: "error", message: TIFFY_REFUSAL_TEXT.failed };
+  }
+  if (dishes.length === 0) {
+    return {
+      status: "error",
+      message: `${TIFFY} couldn't find any dishes in that. Try naming each dish and what's in it.`,
     };
   }
   return { status: "done", dishes };

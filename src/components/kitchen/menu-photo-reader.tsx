@@ -4,7 +4,8 @@ import { startTransition, useActionState, useRef, useState } from "react";
 import { DishForm } from "@/components/kitchen/menu-forms";
 import { Button } from "@/components/ui/button";
 import { TIFFY } from "@/lib/tiffy/answer";
-import { readMenuPhoto, type MenuReadState } from "@/server/actions/tiffy-menu";
+import { MAX_DESCRIBE_CHARS } from "@/lib/tiffy/menu";
+import { describeDishes, readMenuPhoto, type MenuReadState } from "@/server/actions/tiffy-menu";
 
 /** Longest side of the photo sent to Tiffy: enough to read a menu, small enough to stay fast and cheap. */
 const MAX_SIDE = 1280;
@@ -24,19 +25,27 @@ async function shrink(file: File): Promise<Blob> {
 }
 
 /**
- * "Read my menu with Tiffy" on /kitchen/menu: the owner picks or takes a photo of their menu, Tiffy drafts the dishes,
- * and each draft opens as a dish form the owner checks and adds one by one. Nothing is saved until they do.
+ * Tiffy on /kitchen/menu: the owner takes a photo of their menu, or describes their dishes in their own words and
+ * language, and Tiffy drafts the dishes in clear English. Each draft opens as a dish form the owner checks and adds
+ * one by one. Nothing is saved until they do.
  */
 export function MenuPhotoReader() {
-  const [state, formAction, pending] = useActionState<MenuReadState, FormData>(readMenuPhoto, {
+  const [photoState, photoAction, photoPending] = useActionState<MenuReadState, FormData>(readMenuPhoto, {
+    status: "idle",
+  });
+  const [textState, textAction, textPending] = useActionState<MenuReadState, FormData>(describeDishes, {
     status: "idle",
   });
   const [shrinking, setShrinking] = useState(false);
+  /** Which way the owner used last, so its drafts or error show. */
+  const [last, setLast] = useState<"photo" | "text">("photo");
   const input = useRef<HTMLInputElement>(null);
-  const reading = shrinking || pending;
+  const reading = shrinking || photoPending || textPending;
+  const state = last === "photo" ? photoState : textState;
 
   async function read(file: File | undefined) {
     if (!file) return;
+    setLast("photo");
     setShrinking(true);
     let blob: Blob = file;
     try {
@@ -48,7 +57,7 @@ export function MenuPhotoReader() {
     }
     const form = new FormData();
     form.set("photo", new File([blob], "menu.jpg", { type: blob.type || "image/jpeg" }));
-    startTransition(() => formAction(form));
+    startTransition(() => photoAction(form));
     if (input.current) input.current.value = "";
   }
 
@@ -75,9 +84,38 @@ export function MenuPhotoReader() {
           A photo or screenshot of your menu
         </label>
       </div>
+      <details className="rounded-xl border border-line p-4" open={last === "text" ? true : undefined}>
+        <summary className="cursor-pointer font-semibold">
+          No printed menu? Tell {TIFFY} about your dishes, in any language
+        </summary>
+        <form
+          action={(form) => {
+            setLast("text");
+            textAction(form);
+          }}
+          className="mt-3 space-y-3"
+        >
+          <label htmlFor="describe-dishes" className="block text-sm text-muted">
+            Write in Punjabi, Hindi, Gujarati, Urdu or English, like you would tell a customer. {TIFFY} writes
+            each dish in clear English for you to check.
+          </label>
+          <textarea
+            id="describe-dishes"
+            name="text"
+            rows={4}
+            maxLength={MAX_DESCRIBE_CHARS}
+            required
+            placeholder="ਸਰ੍ਹੋਂ ਦਾ ਸਾਗ ਤੇ ਮੱਕੀ ਦੀ ਰੋਟੀ, ਘਰ ਦੇ ਮੱਖਣ ਨਾਲ। Rajma chawal…"
+            className="w-full rounded-lg border border-line px-3 py-2"
+          />
+          <Button type="submit" variant="secondary" disabled={reading}>
+            {textPending ? `${TIFFY} is writing…` : `Write my dishes in English`}
+          </Button>
+        </form>
+      </details>
       <p role="status" aria-live="polite" className="sr-only">
         {reading
-          ? `${TIFFY} is reading your menu.`
+          ? `${TIFFY} is working on your dishes.`
           : state.status === "done"
             ? `${TIFFY} found ${state.dishes.length} dishes.`
             : ""}

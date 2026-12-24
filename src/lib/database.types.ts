@@ -635,6 +635,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"tiffy_translations": {
+                  Row: {
+                    "created_at": string,"key": string,"lang": string,"translation": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"key": string,"lang": string,"translation": string
+                  }
+                  Update: {
+                    "created_at"?: string,"key"?: string,"lang"?: string,"translation"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"tiffy_usage": {
                   Row: {
                     "calls": number,"day": string,"feature": string,"neurons": number
