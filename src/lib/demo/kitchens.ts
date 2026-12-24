@@ -257,6 +257,23 @@ export const DEMO_KITCHENS: readonly DemoKitchen[] = [
     sampleMenu: ["Chole", "Jeera aloo", "3 rotis", "Rice", "Raita"],
     allergens: { contains: ["milk", "wheat"], mayContain: [] },
   },
+  {
+    // Not every kitchen cooks Indian food (founder, 2026-12-24): a meal-prep kitchen with high-protein plans.
+    slug: "brentwood-fuel-kitchen",
+    name: "Brentwood Fuel Kitchen",
+    city: "burnaby",
+    deliversTo: ["burnaby", "vancouver", "new_westminster"],
+    cuisine: "Meal prep",
+    diets: ["veg", "non_veg"],
+    about:
+      "High-protein meal prep for students who train: chicken, salmon and paneer bowls with the macros on the lid.",
+    days: "Mon–Fri",
+    orderBy: "6 pm the day before",
+    trialPriceCents: 1499,
+    plans: [weekly(6999), monthly(25999)],
+    sampleMenu: ["Chicken pasta", "Steamed broccoli", "Salmon rice bowl", "Black bean salad"],
+    allergens: { contains: ["wheat", "fish", "milk"], mayContain: ["sesame", "soy"] },
+  },
 ];
 
 /** The kitchen shown in the kitchen-owner dashboard demo. */

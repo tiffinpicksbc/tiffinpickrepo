@@ -1,0 +1,64 @@
+// Sample pictures for the made-up kitchens on /demo (founder, 2026-12-24: "on sample kitchens update the photos too").
+// Illustrations made for us with Stable Diffusion XL, in the style of what real kitchens post (meal-prep bowls,
+// Punjabi spreads, protein bowls), never anyone's real photos. Every page that shows them says they are samples.
+
+import type { DemoKitchen } from "./kitchens";
+
+export type SamplePhoto = { src: string; alt: string };
+
+const photo = (name: string, alt: string): SamplePhoto => ({ src: `/images/samples/${name}.webp`, alt });
+
+const VEG = {
+  thali: photo("thali", "Small steel bowls of dal, sabzi, rice, raita and chutney."),
+  punjabi: photo("punjabi", "A tray of steel bowls: paneer curry, dal, rice, pulao, salad and lime."),
+  vegProtein: photo(
+    "veg-protein",
+    "A bowl of roasted chickpeas, paneer, black lentils, avocado, greens and rice.",
+  ),
+  paneerBowl: photo("paneer-bowl", "Grilled paneer with spiced chickpeas, greens and lemon."),
+  lunchBox: photo("lunch-box", "A steel lunch tray of spinach, rice, roasted vegetables and chickpeas."),
+  paneerTikka: photo("paneer-tikka", "Bowls of paneer tikka, rice, raita and chutney."),
+} as const;
+
+const NON_VEG = {
+  tandoori: photo("tandoori", "A steel plate of tandoori chicken, rice, cucumber and greens, with chutney."),
+  mealPrep: photo("meal-prep", "Steel meal-prep boxes of grilled chicken, rice, broccoli and chickpeas."),
+  tikkaBowls: photo("tikka-bowls", "Bowls of chicken tikka over rice with tomato, cucumber and yogurt."),
+  bowls: photo("bowls", "Steel bowls of grilled chicken and broccoli, chickpeas, rice and salad."),
+  trays: photo("trays", "Grilled chicken with pasta, green beans and broccoli."),
+  salmon: photo("salmon", "A salmon fillet over rice and spinach, with lemon."),
+} as const;
+
+/** Pictures that suit a cuisine, to lead with (the kitchen's name picks one, so a row of cards doesn't repeat). */
+const LEADS: Record<string, readonly SamplePhoto[]> = {
+  Punjabi: [VEG.punjabi, VEG.paneerTikka, NON_VEG.tandoori, VEG.thali],
+  Gujarati: [VEG.thali, VEG.lunchBox],
+  "North Indian": [VEG.thali, VEG.paneerTikka, VEG.lunchBox, NON_VEG.tikkaBowls],
+  "South Indian": [VEG.lunchBox, VEG.thali],
+  Hyderabadi: [NON_VEG.tandoori, NON_VEG.tikkaBowls],
+  Bengali: [VEG.thali, NON_VEG.salmon],
+  "Meal prep": [NON_VEG.mealPrep, NON_VEG.trays, NON_VEG.bowls, VEG.vegProtein],
+};
+
+const hash = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+
+/** 3 or 4 sample pictures for a made-up kitchen, led by one that suits its cuisine, the same every time.
+ * Vegetarian-only kitchens never show meat or fish. */
+export function samplePhotos(kitchen: Pick<DemoKitchen, "slug" | "cuisine" | "diets">): SamplePhoto[] {
+  const vegOnly = !kitchen.diets.includes("non_veg");
+  const pool: SamplePhoto[] = [...Object.values(VEG), ...(vegOnly ? [] : Object.values(NON_VEG))];
+  const h = hash(kitchen.slug);
+  const leads = (LEADS[kitchen.cuisine] ?? []).filter((p) => pool.includes(p));
+  const first = leads.length > 0 ? leads[h % leads.length] : pool[h % pool.length];
+  const rest = pool.filter((p) => p !== first);
+  const count = 2 + (h % 2);
+  const picked: SamplePhoto[] = [];
+  for (let i = 0; picked.length < count; i++) {
+    const p = rest[(h + i * 7) % rest.length];
+    if (!picked.includes(p)) picked.push(p);
+  }
+  return [first, ...picked];
+}
+
+/** Every sample picture's file, for the test that checks they all exist. */
+export const ALL_SAMPLE_PHOTOS = [...Object.values(VEG), ...Object.values(NON_VEG)];
