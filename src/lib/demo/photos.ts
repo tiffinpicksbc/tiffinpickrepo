@@ -87,12 +87,20 @@ const PLATE_LEADS: Record<string, readonly SamplePhoto[]> = {
   Bengali: [MEAT_PLATES.fish, VEG_PLATES.thali],
 };
 
-/** One plate picture for a made-up kitchen, suited to its cuisine and diets, the same every time. */
-export function samplePlate(kitchen: Pick<DemoKitchen, "slug" | "cuisine" | "diets">): SamplePhoto {
+/**
+ * One plate picture for a made-up kitchen, suited to its cuisine and diets, the same every time. Pass `used` (the
+ * plates already shown in a row) to avoid repeats: a suitable unused plate first, then any unused one the kitchen's
+ * diets allow, and only then a repeat. Vegetarian-only kitchens never get meat or fish.
+ */
+export function samplePlate(
+  kitchen: Pick<DemoKitchen, "slug" | "cuisine" | "diets">,
+  used: ReadonlySet<string> = new Set(),
+): SamplePhoto {
   const meat = kitchen.diets.includes("non_veg");
-  const options = (PLATE_LEADS[kitchen.cuisine] ?? [VEG_PLATES.thali]).filter(
-    (p) => meat || !Object.values(MEAT_PLATES).includes(p as (typeof MEAT_PLATES)[keyof typeof MEAT_PLATES]),
-  );
-  const list = options.length ? options : [VEG_PLATES.thali];
-  return list[hash(kitchen.slug) % list.length];
+  const allowed = [...Object.values(VEG_PLATES), ...(meat ? Object.values(MEAT_PLATES) : [])];
+  const suited = (PLATE_LEADS[kitchen.cuisine] ?? []).filter((p) => allowed.includes(p));
+  const start = hash(kitchen.slug);
+  const rotate = (list: readonly SamplePhoto[]) => list.map((_, k) => list[(start + k) % list.length]);
+  const fresh = (list: readonly SamplePhoto[]) => rotate(list).find((p) => !used.has(p.src));
+  return fresh(suited) ?? fresh(allowed) ?? rotate(suited.length ? suited : allowed)[0];
 }

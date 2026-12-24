@@ -41,7 +41,10 @@ describe("home page design", () => {
     const audit = await db.query(
       "select actor_id, metadata from public.audit_log where action = 'set_home_design' order by created_at desc limit 1",
     );
-    expect(audit.rows[0]).toMatchObject({ actor_id: adminId, metadata: { from: "editorial", to: "original" } });
+    expect(audit.rows[0]).toMatchObject({
+      actor_id: adminId,
+      metadata: { from: "editorial", to: "original" },
+    });
   });
 
   it("refuses unknown designs", async () => {
@@ -53,9 +56,9 @@ describe("home page design", () => {
     for (const userId of [customerId, ownerId]) {
       await actAs(db, { userId });
       expect(await errorCode(db, "select public.set_home_design('original')")).toBe(INSUFFICIENT_PRIVILEGE);
-      expect(await errorCode(db, "update public.platform_settings set home_design = 'original' where id")).toBe(
-        INSUFFICIENT_PRIVILEGE,
-      );
+      expect(
+        await errorCode(db, "update public.platform_settings set home_design = 'original' where id"),
+      ).toBe(INSUFFICIENT_PRIVILEGE);
       await db.query("reset role");
     }
     await actAs(db, "anon");

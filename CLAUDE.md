@@ -606,7 +606,7 @@ eta_to)` (Vancouver times; defaults to the delivery window), `mark_delivered(pho
   pages (write a phrase instead), big-number stat tiles, and icons in tinted squares.
 - **Two desktop home pages** (founder, 2026-12-24: "Can we make desktop version like this?", after the 21st.dev
   "meal-planning app landing page" template): admins pick one at `/admin/site` ("Home page", `set_home_design()`,
-  audited; `platform_settings.home_design`, read by `home_design()` / `homeDesign()`, `20270215000000_home_design`); it
+  audited; `platform_settings.home_design`, read by `home_design()` / `homeDesign()`, `20270217000000_home_design`); it
   changes the live site at once, no deploy. **Phones are the same with either.** `original` is the page as it was at
   commit eac0964. `editorial` (the default) changes only screens 1024 px and wider (`[data-home=editorial]`, `.ed-*` in
   globals.css): a full-screen food photo that opens out (`EditorialHero`, `public/images/hero-desktop-*.webp`, loaded
@@ -618,7 +618,7 @@ eta_to)` (Vancouver times; defaults to the delivery window), `mark_delivered(pho
   (`samplePlate()`, `public/images/plates/`, Stable Diffusion XL; vegetarian-only kitchens never get meat or fish) and
   links to the kitchen and to compare; a rating shows only for real reviews. Real kitchens join it only with their own
   photos. **"Revert to original"** (founder's words): switch `/admin/site` to Original (or `update
-  platform_settings set home_design = 'original'` through a migration if the admin page is unreachable); remove the
+platform_settings set home_design = 'original'` through a migration if the admin page is unreachable); remove the
   new design's code only if the founder asks.
 - App feel on phones (founder, 2026-12-23: "it should look like an app"): below `md` the marketing pages have a bottom
   tab bar (`components/landing/bottom-tabs.tsx`: Home, Kitchens, Catering, My orders; current tab `aria-current`),

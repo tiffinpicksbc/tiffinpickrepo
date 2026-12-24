@@ -7,11 +7,15 @@ import { expectAccessible, signInWithLink, sql } from "./support";
 const setDesign = (design: "original" | "editorial") =>
   sql("update public.platform_settings set home_design = $1 where id", [design]);
 
-test("the new design on a computer: photo hero, kitchen carousel, every link works", async ({ page }, testInfo) => {
+test("the new design on a computer: photo hero, kitchen carousel, every link works", async ({
+  page,
+}, testInfo) => {
   test.skip(testInfo.project.name !== "desktop", "The new design is for computers");
   await page.goto("/");
   const hero = page.locator(".ed-hero");
-  await expect(hero.getByRole("heading", { level: 1 })).toHaveText(/Tiffin and meal plans from local kitchens/);
+  await expect(hero.getByRole("heading", { level: 1 })).toHaveText(
+    /Tiffin and meal plans from local kitchens/,
+  );
   // The old hero is hidden on computers, so there is only one h1 to read.
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
   // The big photo loads on computers.
@@ -29,7 +33,7 @@ test("the new design on a computer: photo hero, kitchen carousel, every link wor
   await expect(page.getByRole("navigation", { name: "Meal styles" }).getByRole("link")).toHaveCount(4);
 
   // The kitchen carousel: sample kitchens, marked as samples, with real links.
-  const carousel = page.getByRole("region", { name: "Kitchens" });
+  const carousel = page.getByRole("region", { name: "Kitchens", exact: true });
   await carousel.scrollIntoViewIfNeeded();
   await expect(carousel).toBeVisible();
   await expect(carousel.getByText("Sample", { exact: true }).first()).toBeVisible();
@@ -48,7 +52,7 @@ test("phones keep their own layout with the new design on", async ({ page }, tes
   test.skip(testInfo.project.name !== "mobile", "Phone check");
   await page.goto("/");
   await expect(page.locator(".ed-hero")).toBeHidden();
-  await expect(page.getByRole("region", { name: "Kitchens" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Kitchens", exact: true })).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   // Phones never download the large hero photo or the carousel's code.
   const big: string[] = [];

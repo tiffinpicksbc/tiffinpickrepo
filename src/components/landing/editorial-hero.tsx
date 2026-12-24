@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Fragment } from "react";
 import { LocationButton } from "@/components/demo/location-button";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/field";
@@ -51,9 +52,11 @@ export function EditorialHero({ cities }: { cities: CityOption[] }) {
               className="ed-title max-w-5xl font-editorial text-[5.75rem] leading-[0.95] text-balance"
             >
               {HEADLINE.split(" ").map((w, i) => (
-                <span key={i} className="ed-w" style={{ "--i": i } as React.CSSProperties}>
-                  {w}{" "}
-                </span>
+                <Fragment key={i}>
+                  <span className="ed-w" style={{ "--i": i } as React.CSSProperties}>
+                    {w}
+                  </span>{" "}
+                </Fragment>
               ))}
             </h1>
             <p className="ed-sub mt-5 max-w-2xl text-xl text-white/85">

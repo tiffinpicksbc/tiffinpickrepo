@@ -99,10 +99,12 @@ const websiteJsonLd = {
 // for now, marked "Sample", with their sample pictures; real kitchens join it once they have their own photos (never
 // a sample picture for a real kitchen).
 const ACCENTS = ["#e7b9a5", "#b9d4c0", "#efd29a", "#c9c3e6", "#f2b8b8", "#b7d3e3", "#d9c7a7", "#cfe0a8"];
-const orbitKitchens = (kitchens: readonly DemoKitchen[]): Dish[] =>
-  kitchens.map((k, i) => {
+const orbitKitchens = (kitchens: readonly DemoKitchen[]): Dish[] => {
+  const used = new Set<string>();
+  return kitchens.map((k, i) => {
     const words = k.name.split(" ");
-    const photo = samplePlate(k);
+    const photo = samplePlate(k, used);
+    used.add(photo.src);
     return {
       title: words.slice(0, -1).join(" ") || k.name,
       subtitle: words.length > 1 ? words[words.length - 1] : "",
@@ -120,6 +122,7 @@ const orbitKitchens = (kitchens: readonly DemoKitchen[]): Dish[] =>
       accent: ACCENTS[i % ACCENTS.length],
     };
   });
+};
 
 export default async function HomePage() {
   const [cities, design] = await Promise.all([cityOptions(), homeDesign()]);
