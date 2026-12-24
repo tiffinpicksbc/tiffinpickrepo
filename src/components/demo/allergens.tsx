@@ -29,7 +29,7 @@ export function AllergenList({
 export function AllergenNotice({ className }: { className?: string }) {
   return (
     <p className={cn("text-sm text-muted", className)}>
-      Made in a home kitchen that also handles other allergens, so traces are possible. If you have a severe
+      Made in a kitchen that also handles other allergens, so traces are possible. If you have a severe
       allergy, ask the kitchen before you order.
     </p>
   );

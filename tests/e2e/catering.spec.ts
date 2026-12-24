@@ -114,7 +114,7 @@ test("a customer asks for catering, a kitchen quotes without seeing who asked, t
 test("the public catering page explains the flow and leads to the request form", async ({ page }) => {
   await page.goto("/catering");
   await expect(
-    page.getByRole("heading", { level: 1, name: "Catering from home kitchens near you" }),
+    page.getByRole("heading", { level: 1, name: "Catering from kitchens near you" }),
   ).toBeVisible();
   await expectAccessible(page);
   await page.getByRole("link", { name: "Ask for quotes" }).click();

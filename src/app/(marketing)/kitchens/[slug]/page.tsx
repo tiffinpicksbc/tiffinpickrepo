@@ -121,7 +121,7 @@ export default async function LiveKitchenPage({ params }: { params: Params }) {
           <header className="space-y-3">
             <h1 className="font-display text-4xl leading-tight sm:text-5xl">{kitchen.business_name}</h1>
             <p className="text-muted">
-              Home cooking from {shortCityLabel(kitchen.base_city)}, from{" "}
+              Cooking in {shortCityLabel(kitchen.base_city)}, from{" "}
               <span className="font-semibold text-ink">{formatCents(lowest)}</span> per meal
             </p>
             <DietTags diets={dietLabels([...new Set(kitchen.dishes.flatMap((d) => d.diets))])} />

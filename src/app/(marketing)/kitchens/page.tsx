@@ -31,7 +31,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: "Tiffin kitchens that deliver to you",
     description:
-      "Compare home tiffin kitchens in Metro Vancouver and the Fraser Valley: plans, prices per meal, diets, allergens and delivery days.",
+      "Compare local tiffin and meal-plan kitchens in Metro Vancouver and the Fraser Valley: plans, prices per meal, diets, allergens and delivery days.",
     alternates: { canonical: "/kitchens" },
     // Indexed once there is something to find.
     robots: { index: any, follow: true },

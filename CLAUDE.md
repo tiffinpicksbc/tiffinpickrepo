@@ -518,14 +518,15 @@ eta_to)` (Vancouver times; defaults to the delivery window), `mark_delivered(pho
 - Mobile-first: design and test at 360px wide first. WCAG 2.1 AA basics on every page.
 - Look and feel (design pass, 2026-12-22): white pages, one brand green (`brand`), turmeric only in the logo and
   notices, tiffin steel (`steel`, `steel-dark`) for rules and outlines. Type: Mukta for text (`font-sans`) and Rozha One
-  for big headings (`font-display`), both from Indian type foundries. The landing hero shows a general thali photo (founder, 2026-12-23: `public/images/thali-*.webp`, made with Stable
-  Diffusion XL, open licence that allows commercial use; captioned as an illustration and never shown as any kitchen's own food; phones get the 800px file so
+  for big headings (`font-display`), both from Indian type foundries. The landing hero shows four meal tiles (founder, 2026-12-24: Indian thali, gym meal prep, veg protein bowl, Punjabi tiffin; `public/images/style-*.webp`, each linking to `/kitchens?style=`; made with Stable
+  Diffusion XL, open licence that allows commercial use; captioned as an illustration and never shown as any kitchen's own food; tiles come in 320 and 640 px so
   the page stays within the LCP budget). `HeroDelivery` (`components/landing/hero-delivery.tsx`, founder 2026-12-22) now
-  has its own large section, "From their kitchen to your door": someone orders on a phone, a home kitchen cooks, the
+  has its own large section, "From their kitchen to your door": someone orders on a phone, a local kitchen cooks, the
   kitchen's own unnamed side-view sedan brings a steel tiffin to the door; CSS only (`.hd-*` in globals.css), last
   frame shown still for reduced motion. Never put our name or a car brand on the car: kitchens deliver, we don't.
   "How it works" is `ScrollTiffin` (`components/landing/scroll-tiffin.tsx`, `.st-*`): a steel tiffin stays in view
-  while the four steps scroll past; CSS scroll-driven animations open it, lift the tiers apart with labels (sabzi,
+  while the four steps scroll past (on desktop on a soft grey panel, steps as white cards starting at the top, founder
+  2026-12-24: no empty screen); CSS scroll-driven animations open it, lift the tiers apart with labels (sabzi,
   dal, rice), float rotis out with the steam, then pack it shut (anticipation, eased arcs, settle); a calendar tag
   ("Mon–Fri") for step 3, a "delivered" tick that pops in for step 4, and a progress bar. Steam drift and food bob
   are tied to the scroll too, never to a clock (an always-running animation pushed the phone's blocking time past
