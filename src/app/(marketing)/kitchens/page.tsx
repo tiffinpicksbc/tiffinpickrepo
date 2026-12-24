@@ -22,6 +22,7 @@ import {
 import { ISO_WEEKDAYS } from "@/lib/validation/menu";
 import { kitchenRatings, liveKitchens, openCities, testKitchensForMe } from "@/server/kitchens";
 import { cityOptions } from "@/server/cities";
+import { waitlistAccount } from "@/server/waitlist-account";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -66,7 +67,7 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
   const cityValues = new Set(cities.map((c) => c.value));
   // Testers (admins and their +tag aliases) also see test kitchens; no one else does.
   const all = [...listed, ...testing];
-  if (all.length === 0) return <NoKitchensYet />;
+  if (all.length === 0) return <NoKitchensYet cities={cities} />;
 
   const city = pick(params.city, (v) => cityValues.has(v));
   const diets = PICKABLE_DIETS.map((d) => d.value).filter((v) => many(params.diet).includes(v));
@@ -273,7 +274,30 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
 const names = (kitchens: readonly LiveKitchen[]) =>
   Object.fromEntries(kitchens.map((k) => [k.slug, k.business_name]));
 
-function NoKitchensYet() {
+/** Before any kitchen is listed. Signed-up customers are told they're set, never sent back to sign up (founder,
+ * 2026-12-24: signing up and pressing "See kitchens" went round in a loop). */
+async function NoKitchensYet({ cities }: { cities: readonly { value: string; label: string }[] }) {
+  const account = await waitlistAccount();
+  const home = account?.entry?.city;
+  const label = home ? (cities.find((c) => c.value === home)?.label ?? home) : null;
+  if (account) {
+    return (
+      <section className="mt-8 rounded-2xl border border-line p-6 sm:p-8">
+        <h2 className="text-xl font-bold">{label ? `You're signed up for ${label}` : "You're signed in"}</h2>
+        <p className="mt-2 max-w-2xl text-muted">
+          Our first kitchens are getting ready. We list a kitchen only after our team has checked its food
+          permit, and kitchens show up here as they start delivering
+          {label ? ` to ${label}` : " to your city"}. Nothing more to do for now.
+        </p>
+        <div className="mt-5 flex flex-wrap gap-3">
+          <ButtonLink href="/demo">See the sample kitchens</ButtonLink>
+          <ButtonLink href={label ? "/account/welcome?edit=1" : "/account/welcome"} variant="secondary">
+            {label ? "Change city" : "Pick your city"}
+          </ButtonLink>
+        </div>
+      </section>
+    );
+  }
   return (
     <section className="mt-8 rounded-2xl border border-line p-6 sm:p-8">
       <h2 className="text-xl font-bold">Our first kitchens are getting ready</h2>
