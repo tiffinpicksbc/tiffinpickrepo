@@ -205,3 +205,112 @@ describe("credit rules", () => {
     await db.query("reset role");
   });
 });
+
+describe("referrals", () => {
+  const codeOf = async (userId: string) =>
+    (await as(userId, () => one("select code, joined, rewarded from public.my_referrals()"))) as {
+      code: string;
+      joined: number;
+      rewarded: number;
+    };
+  const emailOf = async (userId: string) =>
+    (await one("select email from auth.users where id = $1", [userId])).email;
+  const record = async (code: string, email: string) =>
+    (await one("select public.record_referral($1, $2) as ok", [code, email])).ok as boolean;
+  const referralCredits = async (userId: string) =>
+    (
+      await db.query(
+        "select amount_cents from public.customer_credits where kind = 'referral' and customer_id = $1",
+        [userId],
+      )
+    ).rows;
+  const deliverFirstMeal = async () => {
+    const id = await place();
+    await db.query("update public.orders set status = 'active', paid_at = now() where id = $1", [id]);
+    const [first, second] = (
+      await db.query("select id from public.deliveries where order_id = $1 order by deliver_on", [id])
+    ).rows;
+    await db.query("update public.deliveries set status = 'delivered' where id = $1", [first.id]);
+    await db.query("update public.deliveries set status = 'delivered' where id = $1", [second.id]);
+  };
+
+  it("give each customer one code, and record friends who join through it, once", async () => {
+    const referrerId = await createUser(db);
+    const { code, joined } = await codeOf(referrerId);
+    expect(code).toMatch(/^[A-HJ-NP-Z2-9]{8}$/);
+    expect(joined).toBe(0);
+    expect((await codeOf(referrerId)).code).toBe(code);
+
+    const friend = await emailOf(customerId);
+    expect(await record(code.toLowerCase(), friend.toUpperCase())).toBe(true);
+    expect(await record(code, friend)).toBe(false); // already referred
+    expect(await record("ZZZZZZZZ", "someone@test.invalid")).toBe(false); // unknown code
+    expect(await record(code, await emailOf(referrerId))).toBe(false); // inviting yourself
+    expect(await codeOf(referrerId)).toMatchObject({ joined: 1, rewarded: 0 });
+    // Only the server records referrals; the referrer can't read who joined.
+    expect(await as(referrerId, () => errorCode(db, "select public.record_referral('X', 'y')"))).toBe(
+      INSUFFICIENT_PRIVILEGE,
+    );
+    expect(await as(referrerId, async () => (await db.query("select * from public.referrals")).rows)).toEqual(
+      [],
+    );
+  });
+
+  it("give the referrer their credit once the friend's first plan meal is delivered", async () => {
+    const referrerId = await createUser(db);
+    await record((await codeOf(referrerId)).code, await emailOf(customerId));
+    await deliverFirstMeal();
+    expect(await referralCredits(referrerId)).toEqual([{ amount_cents: 500 }]);
+    expect(await codeOf(referrerId)).toMatchObject({ joined: 1, rewarded: 1 });
+    // The credit follows the usual rules: the minimum order and the expiry.
+    const credit = await one(
+      "select min_order_cents, expires_at > now() + interval '59 days' as lasts from public.customer_credits where kind = 'referral'",
+    );
+    expect(credit).toEqual({ min_order_cents: 10000, lasts: true });
+  });
+
+  it("stop at the monthly limit and can be switched off", async () => {
+    const referrerId = await createUser(db);
+    const code = (await codeOf(referrerId)).code;
+    await db.query("update public.platform_settings set referral_monthly_limit = 0 where id");
+    await record(code, await emailOf(customerId));
+    await deliverFirstMeal();
+    expect(await referralCredits(referrerId)).toEqual([]);
+    expect((await one("select status from public.referrals")).status).toBe("over_limit");
+
+    await db.query(
+      "update public.platform_settings set referral_monthly_limit = 5, referral_credit_cents = 0 where id",
+    );
+    await db.query("delete from public.referrals");
+    await record(code, await emailOf(customerId));
+    await deliverFirstMeal();
+    expect(await referralCredits(referrerId)).toEqual([]);
+    expect((await one("select status from public.referrals")).status).toBe("joined");
+  });
+
+  it("rules are public to read and changed by admins only, audited", async () => {
+    await actAs(db, "anon");
+    expect(
+      await one("select referral_credit_cents, referral_monthly_limit from public.credit_rules()"),
+    ).toEqual({
+      referral_credit_cents: 500,
+      referral_monthly_limit: 5,
+    });
+    await db.query("reset role");
+    expect(await as(customerId, () => errorCode(db, "select public.set_referral_rules(1000, 3)"))).toBe(
+      INSUFFICIENT_PRIVILEGE,
+    );
+    await as(adminId, () => db.query("select public.set_referral_rules(1000, 3)"));
+    expect(
+      await one(
+        "select referral_credit_cents, referral_monthly_limit from public.platform_settings where id",
+      ),
+    ).toEqual({
+      referral_credit_cents: 1000,
+      referral_monthly_limit: 3,
+    });
+    expect(
+      (await one("select action from public.audit_log where action = 'set_referral_rules'")).action,
+    ).toBe("set_referral_rules");
+  });
+});

@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Button, ButtonLink } from "@/components/ui/button";
-import { creditLine, earnCreditText } from "@/lib/marketplace/credits";
+import { InviteLink } from "@/components/account/invite-link";
+import { creditLine, earnCreditText, referralText } from "@/lib/marketplace/credits";
+import { site } from "@/lib/site";
 import { orderStatusLabel } from "@/lib/marketplace/orders";
 import { CATERING_REQUEST_STATUS_LABELS } from "@/lib/validation/catering";
 import { formatCents } from "@/lib/validation/menu";
@@ -23,8 +25,13 @@ export default async function AccountPage() {
   const { supabase, user } = await requireCustomer();
   const { data } = await supabase.rpc("my_orders");
   const orders = data ?? [];
-  const [{ data: credits }, rules] = await Promise.all([supabase.rpc("my_credits"), creditRules()]);
+  const [{ data: credits }, rules, { data: referral }] = await Promise.all([
+    supabase.rpc("my_credits"),
+    creditRules(),
+    supabase.rpc("my_referrals").maybeSingle(),
+  ]);
   const earnText = earnCreditText(rules);
+  const inviteText = referralText(rules);
   const { data: catering } = await supabase
     .from("catering_requests")
     .select("id, code, guests, event_on, status")
@@ -104,6 +111,25 @@ export default async function AccountPage() {
           <p className="mt-3 text-sm text-muted">
             Credits come off automatically at checkout and are paid by Tiffin Picks, not the kitchen.
           </p>
+        </section>
+      )}
+
+      {inviteText && referral && (
+        <section aria-labelledby="invite-heading" className="mt-12 border-t border-line pt-8">
+          <h2 id="invite-heading" className="text-xl font-bold">
+            Invite a friend
+          </h2>
+          <p className="mt-2 text-muted">
+            Send your link to a friend. When they join the waitlist through it: {inviteText}
+          </p>
+          <InviteLink url={`${site.url}/r/${referral.code}`} />
+          {referral.joined > 0 && (
+            <p className="mt-1 text-sm">
+              {referral.joined} {referral.joined === 1 ? "friend has" : "friends have"} joined through your
+              link
+              {referral.rewarded > 0 && `, ${referral.rewarded} earned you a credit`}.
+            </p>
+          )}
         </section>
       )}
 

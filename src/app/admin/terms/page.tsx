@@ -130,6 +130,8 @@ async function Terms() {
             creditEvery: String(settings.credit_every_cents / 100),
             creditMinOrder: String(settings.credit_min_order_cents / 100),
             creditDays: String(settings.credit_days),
+            referralCredit: String(settings.referral_credit_cents / 100),
+            referralLimit: String(settings.referral_monthly_limit),
           }}
         />
       </section>

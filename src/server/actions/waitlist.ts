@@ -15,6 +15,8 @@ import { allowRequest } from "@/server/rate-limit";
 import { createServiceClient } from "@/server/supabase/service";
 import { logError } from "@/lib/log";
 import { signedInEmail } from "@/server/waitlist-account";
+import { cookies } from "next/headers";
+import { REFERRAL_COOKIE, isReferralCode } from "@/lib/marketplace/credits";
 
 const UNIQUE_VIOLATION = "23505";
 const RATE_LIMITED = "Too many attempts from your connection. Please try again in a few minutes.";
@@ -85,7 +87,19 @@ export async function joinCustomerWaitlist(_prev: FormState, form: FormData): Pr
     logError("customer waitlist insert failed", { code: error.code });
     return { status: "error", message: FAILED, values: raw };
   }
+  if (!error) await recordReferral(d.email);
   return { status: "success" };
+}
+
+/** A new sign-up through a friend's invite link (cookie set by /r/<code>). Never blocks joining. */
+async function recordReferral(email: string) {
+  const jar = await cookies();
+  const code = jar.get(REFERRAL_COOKIE)?.value;
+  if (!code) return;
+  jar.delete(REFERRAL_COOKIE);
+  if (!isReferralCode(code)) return;
+  const { error } = await createServiceClient().rpc("record_referral", { p_code: code, p_email: email });
+  if (error) logError("record_referral failed", { code: error.code });
 }
 
 export async function submitKitchenInterest(_prev: FormState, form: FormData): Promise<FormState> {

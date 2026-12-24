@@ -370,6 +370,12 @@ const CREDIT_FIELDS = [
     hint: "Keeps credits off tiny orders.",
   },
   { name: "creditDays", label: "Credits last (days)", hint: "7 to 365." },
+  {
+    name: "referralCredit",
+    label: "Credit for inviting a friend ($)",
+    hint: "Once the friend's first meal is delivered. 0 = off.",
+  },
+  { name: "referralLimit", label: "Friends a month", hint: "Most invite credits one person gets a month." },
 ] as const;
 
 export type CreditRuleValues = Record<(typeof CREDIT_FIELDS)[number]["name"], string>;

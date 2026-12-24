@@ -10,6 +10,8 @@ export type CreditRules = {
   credit_every_cents: number;
   credit_min_order_cents: number;
   credit_days: number;
+  referral_credit_cents: number;
+  referral_monthly_limit: number;
 };
 
 export type MyCredit = {
@@ -29,9 +31,15 @@ const dateLabel = (iso: string) =>
     timeZone: "America/Vancouver",
   });
 
+const KIND_LABEL: Record<string, string> = {
+  launch: "waitlist welcome credit",
+  spend: "thank-you credit",
+  referral: "credit for inviting a friend",
+};
+
 /** "$10 waitlist credit", and where it stands: ready (with its expiry), used on an order, or expired. */
 export function creditLine(c: MyCredit, now = new Date()): { title: string; status: string; ready: boolean } {
-  const title = `${formatCents(c.amount_cents)} ${c.kind === "launch" ? "waitlist welcome credit" : "thank-you credit"}`;
+  const title = `${formatCents(c.amount_cents)} ${KIND_LABEL[c.kind] ?? "credit"}`;
   if (c.used_on) return { title, status: `Used on order ${c.used_on}`, ready: false };
   if (new Date(c.expires_at) <= now)
     return { title, status: `Expired ${dateLabel(c.expires_at)}`, ready: false };
@@ -58,6 +66,20 @@ export function launchCreditText(
   return `Join the waitlist and get ${formatCents(r.launch_credit_cents)} off your first plan${min}.`;
 }
 
+/** Invite links (founder, 2026-12-24): /r/<code>, remembered in this cookie until the friend joins the waitlist. */
+export const REFERRAL_COOKIE = "tp_ref";
+export const isReferralCode = (code: string) => /^[A-HJ-NP-Z2-9]{8}$/i.test(code);
+
+/** What inviting a friend is worth, from the rules in force; null when referral credits are off. */
+export function referralText(r: CreditRules): string | null {
+  if (r.referral_credit_cents === 0 || r.referral_monthly_limit === 0) return null;
+  const friend =
+    r.launch_credit_cents > 0
+      ? `Your friend gets ${formatCents(r.launch_credit_cents)} off their first plan${r.credit_min_order_cents > 0 ? ` of ${formatCents(r.credit_min_order_cents)} or more` : ""}. `
+      : "";
+  return `${friend}You get ${formatCents(r.referral_credit_cents)} once their first meal is delivered, for up to ${r.referral_monthly_limit} ${r.referral_monthly_limit === 1 ? "friend" : "friends"} a month.`;
+}
+
 const dollars = (max: number, message: string) =>
   z
     .string()
@@ -78,4 +100,11 @@ export const creditRulesSchema = z.object({
     .regex(/^\d{1,3}$/, "Enter 7 to 365 days.")
     .transform(Number)
     .refine((n) => n >= 7 && n <= 365, "Enter 7 to 365 days."),
+  referralCredit: dollars(50, "Enter $0 to $50."),
+  referralLimit: z
+    .string()
+    .trim()
+    .regex(/^\d{1,2}$/, "Enter 0 to 50.")
+    .transform(Number)
+    .refine((n) => n <= 50, "Enter 0 to 50."),
 });

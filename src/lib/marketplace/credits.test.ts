@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { creditLine, creditRulesSchema, earnCreditText, launchCreditText } from "./credits";
+import {
+  creditLine,
+  creditRulesSchema,
+  earnCreditText,
+  isReferralCode,
+  launchCreditText,
+  referralText,
+} from "./credits";
 
 const now = new Date("2027-01-10T20:00:00Z");
 const credit = {
@@ -35,7 +42,16 @@ describe("customer credits", () => {
       credit_every_cents: 30000,
       credit_min_order_cents: 10000,
       credit_days: 60,
+      referral_credit_cents: 500,
+      referral_monthly_limit: 5,
     };
+    expect(referralText(rules)).toBe(
+      "Your friend gets $10 off their first plan of $100 or more. You get $5 once their first meal is delivered, for up to 5 friends a month.",
+    );
+    expect(referralText({ ...rules, referral_monthly_limit: 0 })).toBeNull();
+    expect(creditLine({ ...credit, kind: "referral", amount_cents: 500 }, now).title).toBe(
+      "$5 credit for inviting a friend",
+    );
     expect(earnCreditText(rules)).toBe(
       "For every $300 of meals delivered to you, you get $10 off a later order. Credits last 60 days.",
     );
@@ -56,6 +72,8 @@ describe("creditRulesSchema", () => {
         creditEvery: "300",
         creditMinOrder: "100",
         creditDays: "60",
+        referralCredit: "5",
+        referralLimit: "5",
       }),
     ).toEqual({
       launchCredit: 1000,
@@ -63,6 +81,8 @@ describe("creditRulesSchema", () => {
       creditEvery: 30000,
       creditMinOrder: 10000,
       creditDays: 60,
+      referralCredit: 500,
+      referralLimit: 5,
     });
   });
   it("refuses too much and odd values", () => {
@@ -72,10 +92,19 @@ describe("creditRulesSchema", () => {
       creditEvery: "0",
       creditMinOrder: "0",
       creditDays: "7",
+      referralCredit: "0",
+      referralLimit: "0",
     };
     expect(creditRulesSchema.safeParse(ok).success).toBe(true);
     expect(creditRulesSchema.safeParse({ ...ok, launchCredit: "51" }).success).toBe(false);
     expect(creditRulesSchema.safeParse({ ...ok, creditAmount: "5.5" }).success).toBe(false);
     expect(creditRulesSchema.safeParse({ ...ok, creditDays: "400" }).success).toBe(false);
+    expect(creditRulesSchema.safeParse({ ...ok, referralLimit: "51" }).success).toBe(false);
+  });
+  it("knows an invite code", () => {
+    expect(isReferralCode("ABCD2345")).toBe(true);
+    expect(isReferralCode("abcd2345")).toBe(true);
+    expect(isReferralCode("ABCD1O45")).toBe(false);
+    expect(isReferralCode("../admin")).toBe(false);
   });
 });
