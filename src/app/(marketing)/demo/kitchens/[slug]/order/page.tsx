@@ -2,14 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DemoNotice } from "@/components/demo/demo-chrome";
-import { PrintButton } from "@/components/receipt/print-button";
-import { ReceiptDocument } from "@/components/receipt/receipt-document";
+import { ReceiptSection } from "@/components/receipt/receipt-section";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Stepper, type StepItem } from "@/components/ui/stepper";
 import { shortCityLabel } from "@/lib/constants/cities";
 import { DEMO_DELIVERY_FEE_CENTS, demoChoices, demoFirstDays, demoOrder } from "@/lib/demo/order";
 import { findDemoKitchen, formatCad } from "@/lib/demo/kitchens";
-import { firstDayLabel, planConfirmationEmail } from "@/lib/marketplace/order-email";
+import { firstDayLabel, orderConfirmedEmail, paymentReceivedEmail } from "@/lib/marketplace/order-email";
 import { customerReceipt, receiptText } from "@/lib/marketplace/receipts";
 import { site } from "@/lib/site";
 import { orderRules } from "@/server/kitchens";
@@ -37,7 +36,8 @@ export default async function DemoOrderPage({
   const now = new Date();
   const days = demoFirstDays(kitchen, now);
   const first = days.includes(q.first ?? "") ? q.first! : days[0];
-  const paid = q.step === "receipt";
+  const paid = q.step === "paid" || q.step === "accepted";
+  const accepted = q.step === "accepted";
   const order = demoOrder(kitchen, choice, now);
   const back = `/demo/kitchens/${kitchen.slug}`;
 
@@ -48,7 +48,7 @@ export default async function DemoOrderPage({
       state: paid ? "done" : "current",
       href: `${back}/order?plan=${choice.key}&first=${first}`,
     },
-    { label: "Receipt", state: paid ? "current" : "upcoming" },
+    { label: "Accepted", state: accepted ? "current" : "upcoming" },
   ];
 
   return (
@@ -60,8 +60,10 @@ export default async function DemoOrderPage({
       <div className="mt-6">
         <Stepper steps={steps} label="Sample order" />
       </div>
-      {paid ? (
-        <Receipt kitchenSlug={kitchen.slug} order={order} first={first} />
+      {accepted ? (
+        <Accepted kitchenSlug={kitchen.slug} order={order} first={first} />
+      ) : paid ? (
+        <Waiting order={order} next={`${back}/order?plan=${choice.key}&first=${first}&step=accepted`} />
       ) : (
         <section aria-labelledby="pay-heading" className="mt-8">
           <h1 id="pay-heading" className="text-2xl font-bold">
@@ -72,7 +74,7 @@ export default async function DemoOrderPage({
           </p>
           <form action={`${back}/order`} method="get" className="mt-6 space-y-6">
             <input type="hidden" name="plan" value={choice.key} />
-            <input type="hidden" name="step" value="receipt" />
+            <input type="hidden" name="step" value="paid" />
             <fieldset className="rounded-2xl border border-line p-4">
               <legend className="px-1 font-semibold">First meal</legend>
               <p className="text-sm text-muted">
@@ -133,7 +135,55 @@ export default async function DemoOrderPage({
   );
 }
 
-async function Receipt({
+const orderUrl = `${site.url}/account/orders/…`;
+
+/** Just paid: the card is charged, the kitchen hasn't accepted yet. */
+function Waiting({ order, next }: { order: ReturnType<typeof demoOrder>; next: string }) {
+  const email = paymentReceivedEmail({
+    code: order.code,
+    kitchen: order.kitchen_name,
+    planName: order.plan_name,
+    meals: order.meals,
+    totalCents: order.total_cents,
+    orderUrl,
+  });
+  return (
+    <>
+      <section aria-labelledby="paid-heading" className="mt-8">
+        <h1 id="paid-heading" role="status" className="text-2xl font-bold">
+          Paid (demo). Waiting for the kitchen to accept the order.
+        </h1>
+        <p className="mt-2 text-muted">
+          On a real order, {order.kitchen_name} now accepts or declines it, usually within a day. If it
+          can&apos;t take it, you get a full refund. We also email your receipt once it accepts.
+        </p>
+      </section>
+      <section aria-labelledby="receipt-heading" className="mt-8">
+        <h2 id="receipt-heading" className="text-xl font-bold">
+          Your receipt
+        </h2>
+        <p className="mt-1 text-sm text-muted">
+          Real orders keep it on the order page, where you can print it or save it as a PDF.
+        </p>
+        <ReceiptSection receipt={customerReceipt(order)} sample />
+      </section>
+      <SampleEmail
+        heading="The email you'd get right after paying"
+        note="It tells you the payment went through. In the demo nothing is sent."
+        label="Sample payment email"
+        email={email}
+      />
+      <div className="mt-8">
+        <ButtonLink href={next} className="w-full sm:w-auto">
+          See the kitchen accept it (demo)
+        </ButtonLink>
+      </div>
+    </>
+  );
+}
+
+/** The kitchen accepted: the confirmation, with the receipt. */
+async function Accepted({
   kitchenSlug,
   order,
   first,
@@ -143,64 +193,34 @@ async function Receipt({
   first: string;
 }) {
   const receipt = customerReceipt(order);
-  const email = planConfirmationEmail({
+  const email = orderConfirmedEmail({
     code: order.code,
     kitchen: order.kitchen_name,
     planName: order.plan_name,
     meals: order.meals,
-    totalCents: order.total_cents,
     firstDay: firstDayLabel(first),
-    orderUrl: `${site.url}/account/orders/…`,
+    orderUrl,
     changeCutoffHours: (await orderRules()).change_cutoff_hours,
     receipt: receiptText(receipt),
   });
   return (
     <>
-      <section aria-labelledby="paid-heading" className="mt-8">
-        <h1 id="paid-heading" role="status" className="text-2xl font-bold">
-          Paid (demo). Your sample order is in.
+      <section aria-labelledby="accepted-heading" className="mt-8">
+        <h1 id="accepted-heading" role="status" className="text-2xl font-bold">
+          {order.kitchen_name} accepted your sample order.
         </h1>
         <p className="mt-2 text-muted">
-          On a real order, {order.kitchen_name} now confirms it, usually within a day, and your first meal
-          comes on {firstDayLabel(first)}. If the kitchen can&apos;t take it, you get a full refund.
+          Your first meal comes on {firstDayLabel(first)}. On a real order, this is when the confirmation and
+          your receipt are emailed to you.
         </p>
       </section>
 
-      <section aria-labelledby="receipt-heading" className="mt-8">
-        <h2 id="receipt-heading" className="text-xl font-bold">
-          Your receipt
-        </h2>
-        <p className="mt-1 text-sm text-muted">
-          Real orders keep it on the order page, where you can print it or save it as a PDF.
-        </p>
-        <ReceiptDocument receipt={receipt} sample className="mt-4" />
-        <div className="mt-4">
-          <PrintButton />
-        </div>
-      </section>
-
-      <section aria-labelledby="email-heading" className="mt-10">
-        <h2 id="email-heading" className="text-xl font-bold">
-          The email you&apos;d get
-        </h2>
-        <p className="mt-1 text-sm text-muted">
-          This is how the receipt is sent to you once you pay. In the demo nothing is sent.
-        </p>
-        <article
-          aria-label="Sample order email"
-          className="mt-4 overflow-hidden rounded-2xl border border-line shadow-sm"
-        >
-          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 border-b border-line bg-surface p-4 text-sm">
-            <dt className="text-muted">From</dt>
-            <dd>Tiffin Picks &lt;hello@tiffinpicks.ca&gt;</dd>
-            <dt className="text-muted">To</dt>
-            <dd>You</dd>
-            <dt className="text-muted">Subject</dt>
-            <dd className="font-semibold">{email.subject}</dd>
-          </dl>
-          <p className="p-4 text-sm whitespace-pre-line">{email.text}</p>
-        </article>
-      </section>
+      <SampleEmail
+        heading="The email you'd get when the kitchen accepts"
+        note="This is how the receipt is sent to you. In the demo nothing is sent."
+        label="Sample order email"
+        email={email}
+      />
 
       <div className="mt-8 flex flex-wrap gap-3">
         <ButtonLink href="/kitchens">See real kitchens</ButtonLink>
@@ -209,5 +229,35 @@ async function Receipt({
         </ButtonLink>
       </div>
     </>
+  );
+}
+
+function SampleEmail({
+  heading,
+  note,
+  label,
+  email,
+}: {
+  heading: string;
+  note: string;
+  label: string;
+  email: { subject: string; text: string };
+}) {
+  return (
+    <section className="mt-10">
+      <h2 className="text-xl font-bold">{heading}</h2>
+      <p className="mt-1 text-sm text-muted">{note}</p>
+      <article aria-label={label} className="mt-4 overflow-hidden rounded-2xl border border-line shadow-sm">
+        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 border-b border-line bg-surface p-4 text-sm">
+          <dt className="text-muted">From</dt>
+          <dd>Tiffin Picks &lt;hello@tiffinpicks.ca&gt;</dd>
+          <dt className="text-muted">To</dt>
+          <dd>You</dd>
+          <dt className="text-muted">Subject</dt>
+          <dd className="font-semibold">{email.subject}</dd>
+        </dl>
+        <p className="p-4 text-sm whitespace-pre-line">{email.text}</p>
+      </article>
+    </section>
   );
 }

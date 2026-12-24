@@ -1,13 +1,12 @@
 import "server-only";
 import type Stripe from "stripe";
 import { site } from "@/lib/site";
-import { cancelWindowLabel, eventDateLabel, timeLabel } from "@/lib/validation/catering";
+import { eventDateLabel, timeLabel } from "@/lib/validation/catering";
 import { formatCents } from "@/lib/validation/menu";
 import { logError } from "@/lib/log";
-import { customerReceipt, kitchenReceipt, receiptText } from "@/lib/marketplace/receipts";
+import { kitchenReceipt, receiptText } from "@/lib/marketplace/receipts";
 import { sendEmail } from "@/server/email";
-import { orderRules } from "@/server/kitchens";
-import { firstDayLabel, planConfirmationEmail } from "@/lib/marketplace/order-email";
+import { firstDayLabel, paymentReceivedEmail } from "@/lib/marketplace/order-email";
 import { stripe } from "@/server/stripe/client";
 import { takeBack } from "@/server/stripe/kitchen-money";
 import { createServiceClient } from "@/server/supabase/service";
@@ -221,49 +220,32 @@ async function emailKitchenDispute(paymentIntentId: string, dispute: Stripe.Disp
   });
 }
 
-/** Plain email: what was ordered, when meals start, and where to follow the order. */
+/**
+ * Right after payment: the payment went through and the kitchen hasn't accepted yet. The confirmation with the
+ * receipt goes out when the kitchen accepts (`emailOrderAccepted`, founder 2026-12-24).
+ */
 export async function sendOrderConfirmation(orderId: string, to: string) {
   const db = createServiceClient();
   const { data: order } = await db
     .from("orders")
     .select(
-      "code, plan_name, meals, total_cents, catering_quote_id, cancel_cutoff_hours, subtotal_cents, delivery_fee_cents, tax_cents, refunded_cents, paid_at, created_at, vendors(business_name), deliveries(deliver_on, window_end)",
+      "code, plan_name, meals, total_cents, catering_quote_id, vendors(business_name), deliveries(deliver_on, window_end)",
     )
     .eq("id", orderId)
     .single();
   if (!order) return;
   const days = (order.deliveries ?? []).map((d) => d.deliver_on).sort();
-  const first = days[0] ? firstDayLabel(days[0]) : null;
-  const kitchen = order.vendors?.business_name ?? "the kitchen";
-  // The receipt goes out with the confirmation, so nobody has to print or ask for one (founder, 2026-12-24).
-  const receipt = receiptText(customerReceipt({ ...order, kitchen_name: kitchen }));
-  if (order.catering_quote_id) {
-    const by = order.deliveries?.[0]?.window_end?.slice(0, 5);
-    await sendEmail({
-      to,
-      subject: `Booking ${order.code}: ${kitchen} has your catering booking`,
-      idempotencyKey: `order-confirmation/${orderId}`,
-      text: [
-        `Thanks for booking. You paid ${formatCents(order.total_cents)} for ${order.plan_name ?? "catering"} from ${kitchen}${first ? `, for ${first}${by ? ` by ${timeLabel(by)}` : ""}` : ""}.`,
-        `${kitchen} confirms the booking. If it can't take it, you get a full refund and can pick another quote.`,
-        `Follow your booking: ${site.url}/account/orders/${orderId}`,
-        `Your booking is with ${kitchen}, which cooks and delivers the food. If something is wrong, report it on your booking page: ${kitchen} decides what to do under its own policy and answers you. You can cancel up to ${cancelWindowLabel(order.cancel_cutoff_hours ?? 24)} before the delivery for a full refund; after that, talk to the kitchen.`,
-        receipt,
-        "Tiffin Picks brings customers and local kitchens together.",
-      ].join("\n\n"),
-    });
-    return;
-  }
-  const email = planConfirmationEmail({
+  const by = order.deliveries?.[0]?.window_end?.slice(0, 5);
+  const email = paymentReceivedEmail({
     code: order.code,
-    kitchen,
+    kitchen: order.vendors?.business_name ?? "the kitchen",
     planName: order.plan_name,
     meals: order.meals,
     totalCents: order.total_cents,
-    firstDay: first,
     orderUrl: `${site.url}/account/orders/${orderId}`,
-    changeCutoffHours: (await orderRules()).change_cutoff_hours,
-    receipt,
+    catering: order.catering_quote_id
+      ? { day: days[0] ? firstDayLabel(days[0]) : null, by: by ? timeLabel(by) : null }
+      : null,
   });
   await sendEmail({ to, idempotencyKey: `order-confirmation/${orderId}`, ...email });
 }

@@ -139,7 +139,7 @@ test("use my location picks the nearest city", async ({ page, context }) => {
 
 // Founder, 2026-12-24: the plans didn't tap, and a logged-in customer was still asked to sign up.
 // Founder, 2026-12-24: "select and then pay and then sample receipt ... this is how the receipt will be sent to you".
-test("a sample kitchen's plan goes through a demo checkout to a sample receipt and its email", async ({
+test("a sample kitchen's plan goes through a demo checkout, waits for the kitchen, then shows the receipt", async ({
   page,
 }) => {
   await page.goto("/demo/kitchens/abbotsford-desi-kitchen");
@@ -156,16 +156,28 @@ test("a sample kitchen's plan goes through a demo checkout to a sample receipt a
   // $54.99 for the food and $1.50 delivery for each of the 5 meals.
   await page.getByRole("button", { name: "Pay $62.49 (demo)" }).click();
 
-  await expect(page).toHaveURL(/step=receipt/);
-  await expect(page.getByRole("status")).toHaveText("Paid (demo). Your sample order is in.");
-  const receipt = page.getByRole("article", { name: "Receipt for order TP-DEMO" });
-  await expect(receipt).toContainText("Sample receipt: nothing was ordered or paid");
-  await expect(receipt).toContainText("Abbotsford Desi Kitchen");
-  await expect(receipt).toContainText("Total paid");
-  await expect(receipt).toContainText("$62.49");
+  await expect(page).toHaveURL(/step=paid/);
+  await expect(page.locator("h1")).toHaveText("Paid (demo). Waiting for the kitchen to accept the order.");
+  // The founder's printer prints the receipt as soon as it is paid (founder, 2026-12-24: "this one").
+  await page.getByRole("heading", { name: "Your receipt" }).scrollIntoViewIfNeeded();
+  await expect(page.getByRole("button", { name: "Tear off" })).toBeVisible();
+  const printed = page.getByRole("group", { name: "Receipt from Abbotsford Desi Kitchen" });
+  await expect(printed).toContainText("Order TP-DEMO");
+  await expect(printed).toContainText("Total paid$62.49");
+  await expect(printed).toContainText("Sample receipt: nothing was ordered or paid");
   await expect(page.getByRole("button", { name: "Print or save as PDF" })).toBeVisible();
+  const paidEmail = page.getByRole("article", { name: "Sample payment email" });
+  await expect(paidEmail).toContainText(
+    "Order TP-DEMO: payment received, waiting for Abbotsford Desi Kitchen to accept",
+  );
+  await expect(paidEmail).toContainText("$62.49");
+  await expectAccessible(page);
+
+  await page.getByRole("link", { name: "See the kitchen accept it (demo)" }).click();
+  await expect(page).toHaveURL(/step=accepted/);
+  await expect(page.locator("h1")).toHaveText("Abbotsford Desi Kitchen accepted your sample order.");
   const email = page.getByRole("article", { name: "Sample order email" });
-  await expect(email).toContainText("Order TP-DEMO: Abbotsford Desi Kitchen has your order");
+  await expect(email).toContainText("Order TP-DEMO confirmed: Abbotsford Desi Kitchen accepted your order");
   await expect(email).toContainText(`Your first meal is planned for ${secondDay}.`);
   await expect(email).toContainText("Receipt for order TP-DEMO");
   await expectAccessible(page);
