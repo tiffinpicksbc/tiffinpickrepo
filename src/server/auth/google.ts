@@ -10,6 +10,7 @@ let cached: { on: boolean; at: number } | undefined;
  * public auth settings, kept 5 minutes; off if the lookup fails.
  */
 export async function googleSignInOn(): Promise<boolean> {
+  if (serverEnv.googleClient()) return true;
   if (cached && Date.now() - cached.at < 5 * 60_000) return cached.on;
   try {
     const res = await fetch(`${serverEnv.supabaseUrl()}/auth/v1/settings`, {
