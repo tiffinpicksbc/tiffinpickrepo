@@ -108,7 +108,9 @@ pnpm exec supabase migration new <name>
   opens `/kitchens?city=`; an email that already has details keeps them and lands on `?registered=1` ("You were already
   registered"). **"Already signed up? Log in"** asks only the email (`sendCustomerMagicLink` with `mode=login`:
   `shouldCreateUser` false, an unknown email is told to sign up) and lands on `/kitchens?city=&back=1` ("Welcome back").
-  Logins stay saved: the Supabase session cookie lasts 400 days and `src/proxy.ts` refreshes it. The email box is
+  Logins stay saved: the Supabase session cookie lasts 400 days and `src/proxy.ts` refreshes it. Asking again inside
+  Supabase's resend interval (a minute on the hosted project) shows the code box, not an error, since the code already
+  sent still works (`isResendTooSoon()`). The email box is
   never swapped out by streaming (that lost what was typed): a signed-in note streams in before it and hides it with
   CSS (`peer-data-[signed-in]:hidden`). `/account/welcome` (`?city=` pre-selects, `?edit=1` to change later,
   `CustomerWaitlistForm`, `joinCustomerWaitlist`: signed-in only, the account's email, never a typed one; service role

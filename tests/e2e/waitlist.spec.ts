@@ -11,6 +11,19 @@ import {
 
 test.beforeEach(resetRateLimits);
 
+/**
+ * A customer who signed up earlier: an account and its details, made directly so no email has gone to it (signing
+ * in through a link first made CI's Supabase refuse the site's own email as too soon).
+ */
+async function registeredCustomer(city: string) {
+  const email = uniqueEmail("registered");
+  const { error } = await service().auth.admin.createUser({ email, email_confirm: true });
+  if (error) throw error;
+  const { error: rowError } = await service().from("waitlist_students").insert({ email, city });
+  if (rowError) throw rowError;
+  return email;
+}
+
 // Founder, 2026-12-24: no waitlist, "just sign up". An email and a code, then the city, then that city's kitchens.
 test.describe("customer sign-up", () => {
   test("signs up from the home page in one go: email and details, then the code, then its kitchens", async ({
@@ -62,15 +75,8 @@ test.describe("customer sign-up", () => {
     await expect(nav.getByRole("link", { name: "Sign up" })).toHaveCount(0);
   });
 
-  test("signing up again with a registered email says so and keeps the details", async ({
-    page,
-    context,
-  }) => {
-    const { email } = await signInWithLink(page, { next: "/account/welcome" });
-    await page.getByLabel("City").selectOption("surrey");
-    await page.getByRole("button", { name: "See kitchens" }).click();
-    await expect(page).toHaveURL(/\/kitchens\?city=surrey$/);
-    await context.clearCookies();
+  test("signing up again with a registered email says so and keeps the details", async ({ page }) => {
+    const email = await registeredCustomer("surrey");
 
     await page.goto("/signup");
     const box = page.getByRole("main");
@@ -92,15 +98,8 @@ test.describe("customer sign-up", () => {
     ]);
   });
 
-  test("log in asks only the email and the code, and never makes a new account", async ({
-    page,
-    context,
-  }) => {
-    const { email } = await signInWithLink(page, { next: "/account/welcome" });
-    await page.getByLabel("City").selectOption("surrey");
-    await page.getByRole("button", { name: "See kitchens" }).click();
-    await expect(page).toHaveURL(/\/kitchens\?city=surrey$/);
-    await context.clearCookies();
+  test("log in asks only the email and the code, and never makes a new account", async ({ page }) => {
+    const email = await registeredCustomer("surrey");
 
     await page.goto("/signup");
     const box = page.getByRole("main");

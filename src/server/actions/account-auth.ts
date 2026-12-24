@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { isResendTooSoon } from "@/lib/auth-errors";
 import { safeAccountNext } from "@/lib/marketplace/orders";
 import { site } from "@/lib/site";
 import { email } from "@/lib/validation/fields";
@@ -37,7 +38,7 @@ export async function sendCustomerMagicLink(_prev: FormState, form: FormData): P
       values: { email: parsed.data.email },
     };
   }
-  if (error) {
+  if (error && !isResendTooSoon(error)) {
     logError("account magic link failed", { message: error.message });
     return { status: "error", message: "We could not send the email. Please try again in a few minutes." };
   }

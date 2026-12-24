@@ -17,6 +17,7 @@ import { logError } from "@/lib/log";
 import { signedInEmail } from "@/server/waitlist-account";
 import { cookies } from "next/headers";
 import { z } from "zod";
+import { isResendTooSoon } from "@/lib/auth-errors";
 import { exactEmailPattern } from "@/lib/email-match";
 import { site } from "@/lib/site";
 import { createSessionClient } from "@/server/supabase/session";
@@ -120,7 +121,7 @@ export async function startSignUp(_prev: FormState, form: FormData): Promise<For
       emailRedirectTo: `${site.url}/auth/confirm?next=${encodeURIComponent(`/account/welcome?city=${parsed.data.city}`)}`,
     },
   });
-  if (error) {
+  if (error && !isResendTooSoon(error)) {
     logError("sign-up code failed", { message: error.message });
     return {
       status: "error",
