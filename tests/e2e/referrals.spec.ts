@@ -82,5 +82,5 @@ test("a friend can type the invite code instead of opening the link", async ({ p
 test("an unknown invite code still opens sign-up", async ({ page }) => {
   await page.goto("/r/not-a-code");
   await expect(page).toHaveURL(/\/signup\?invited=1$/);
-  await expect(page.getByRole("button", { name: "Sign up" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sign up", exact: true })).toBeVisible();
 });

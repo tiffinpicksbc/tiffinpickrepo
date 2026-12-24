@@ -13,30 +13,37 @@ test.beforeEach(resetRateLimits);
 
 // Founder, 2026-12-24: no waitlist, "just sign up". An email and a code, then the city, then that city's kitchens.
 test.describe("customer sign-up", () => {
-  test("signs up from the home page with an email code, picks a city and lands on its kitchens", async ({
+  test("signs up from the home page in one go: email and details, then the code, then its kitchens", async ({
     page,
   }) => {
     const email = uniqueEmail("signup");
     await page.goto("/#join");
     const join = page.locator("#join");
+    // Two choices (founder, 2026-12-24); "New here? Sign up" is open first.
+    await expect(join.getByRole("button", { name: "New here? Sign up" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
     await join.getByLabel("Email").fill(email);
-    await join.getByRole("button", { name: "Sign up" }).click();
-    await expect(join.getByText(/We've emailed .* a sign-in link and a code/)).toBeVisible();
+    await join.getByRole("button", { name: "Sign up", exact: true }).click();
+    await expect(join.locator("#c-city-error")).toHaveText("Please choose your city.");
+    await expect(join.getByLabel("Email")).toHaveValue(email);
+    await join.getByLabel("City").selectOption({ label: "Surrey (incl. Cloverdale, Newton, Fleetwood)" });
+    await join.getByLabel(/Student\? Pick your campus/).selectOption({ label: "KPU Surrey" });
+    await join.getByRole("checkbox", { name: "Vegetarian", exact: true }).check();
+    await join.getByRole("checkbox", { name: "Non-vegetarian", exact: true }).check();
+    await join.getByRole("checkbox", { name: /Tiffin Picks may email me/ }).check();
+    await expectAccessible(page);
+    await join.getByRole("button", { name: "Sign up", exact: true }).click();
+    await expect(join.getByText(/We've emailed .* a code/)).toBeVisible();
+
+    await join.getByLabel("Code from the email").fill("000000");
+    await join.getByRole("button", { name: "Finish signing up" }).click();
+    await expect(join.getByText(/That code didn't work/)).toBeVisible();
     const { data, error } = await service().auth.admin.generateLink({ type: "magiclink", email });
     if (error) throw error;
     await join.getByLabel("Code from the email").fill(data.properties.email_otp);
-    await join.getByRole("button", { name: "Sign in" }).click();
-
-    await expect(page.getByRole("heading", { level: 1, name: "Where do you live?" })).toBeVisible();
-    await expectAccessible(page);
-    await page.getByRole("button", { name: "See kitchens" }).click();
-    await expect(page.locator("#c-city-error")).toHaveText("Please choose your city.");
-    await page.getByLabel("City").selectOption({ label: "Surrey (incl. Cloverdale, Newton, Fleetwood)" });
-    await page.getByLabel(/Student\? Pick your campus/).selectOption({ label: "KPU Surrey" });
-    await page.getByRole("checkbox", { name: "Vegetarian", exact: true }).check();
-    await page.getByRole("checkbox", { name: "Non-vegetarian", exact: true }).check();
-    await page.getByRole("checkbox", { name: /Tiffin Picks may email me/ }).check();
-    await page.getByRole("button", { name: "See kitchens" }).click();
+    await join.getByRole("button", { name: "Finish signing up" }).click();
     await expect(page).toHaveURL(/\/kitchens\?city=surrey$/);
 
     const { data: row } = await service().from("waitlist_students").select("*").eq("email", email).single();
@@ -52,6 +59,76 @@ test.describe("customer sign-up", () => {
     const nav = page.getByRole("navigation", { name: "Main" });
     await expect(nav.getByRole("link", { name: "My account" })).toHaveAttribute("href", "/account");
     await expect(nav.getByRole("link", { name: "Sign up" })).toHaveCount(0);
+  });
+
+  test("signing up again with a registered email says so and keeps the details", async ({
+    page,
+    context,
+  }) => {
+    const { email } = await signInWithLink(page, { next: "/account/welcome" });
+    await page.getByLabel("City").selectOption("surrey");
+    await page.getByRole("button", { name: "See kitchens" }).click();
+    await expect(page).toHaveURL(/\/kitchens\?city=surrey$/);
+    await context.clearCookies();
+
+    await page.goto("/signup");
+    const box = page.getByRole("main");
+    await box.getByLabel("Email").fill(email);
+    await box.getByLabel("City").selectOption("delta");
+    await box.getByRole("button", { name: "Sign up", exact: true }).click();
+    const { data, error } = await service().auth.admin.generateLink({ type: "magiclink", email });
+    if (error) throw error;
+    await box.getByLabel("Code from the email").fill(data.properties.email_otp);
+    await box.getByRole("button", { name: "Finish signing up" }).click();
+    await expect(page).toHaveURL(/\/kitchens\?city=surrey&registered=1$/);
+    await expect(page.getByRole("status").filter({ hasText: "You were already registered" })).toContainText(
+      "Surrey",
+    );
+    expect(await sql("select city from public.waitlist_students where email = $1", [email])).toEqual([
+      { city: "surrey" },
+    ]);
+  });
+
+  test("log in asks only the email and the code, and never makes a new account", async ({
+    page,
+    context,
+  }) => {
+    const { email } = await signInWithLink(page, { next: "/account/welcome" });
+    await page.getByLabel("City").selectOption("surrey");
+    await page.getByRole("button", { name: "See kitchens" }).click();
+    await context.clearCookies();
+
+    await page.goto("/signup");
+    const box = page.getByRole("main");
+    await box.getByRole("button", { name: "Already signed up? Log in" }).click();
+    await expect(box.getByLabel("City")).toHaveCount(0);
+    // An email we don't know: told to sign up instead, and no account is made.
+    const stranger = uniqueEmail("nobody");
+    await box.getByLabel("Email").fill(stranger);
+    await box.getByRole("button", { name: "Email me a code" }).click();
+    await expect(box.getByText(/don't have an account for this email yet/)).toBeVisible();
+    expect(await sql("select count(*)::int as n from auth.users where email = $1", [stranger])).toEqual([
+      { n: 0 },
+    ]);
+
+    await box.getByLabel("Email").fill(email);
+    await box.getByRole("button", { name: "Email me a code" }).click();
+    const { data, error } = await service().auth.admin.generateLink({ type: "magiclink", email });
+    if (error) throw error;
+    await box.getByLabel("Code from the email").fill(data.properties.email_otp);
+    await box.getByRole("button", { name: "Sign in" }).click();
+    await expect(page).toHaveURL(/\/kitchens\?city=surrey&back=1$/);
+    await expect(page.getByRole("status").filter({ hasText: "Welcome back" })).toContainText("Surrey");
+  });
+
+  test("logging in with an account that never picked a city says why it asks, once", async ({ page }) => {
+    await signInWithLink(page, { next: "/account/welcome?login=1" });
+    await expect(page.getByRole("status").filter({ hasText: "hasn't picked a city yet" })).toBeVisible();
+    await page.getByLabel("City").selectOption("surrey");
+    await page.getByRole("button", { name: "See kitchens" }).click();
+    await expect(page).toHaveURL(/\/kitchens\?city=surrey$/);
+    await page.goto("/account/welcome?login=1");
+    await expect(page).toHaveURL(/\/kitchens\?city=surrey&back=1$/);
   });
 
   test("a city page picks its city, and no consent is stored without the box", async ({ page }) => {

@@ -20,14 +20,23 @@ export async function sendCustomerMagicLink(_prev: FormState, form: FormData): P
     return { status: "error", message: "Too many attempts. Please try again in a few minutes." };
   }
   const next = safeAccountNext(form.get("next"));
+  // "Already signed up? Log in" (founder, 2026-12-24) never makes a new account; it says to sign up instead.
+  const loginOnly = form.get("mode") === "login";
   const supabase = await createSessionClient();
   const { error } = await supabase.auth.signInWithOtp({
     email: parsed.data.email,
     options: {
-      shouldCreateUser: true,
+      shouldCreateUser: !loginOnly,
       emailRedirectTo: `${site.url}/auth/confirm?next=${encodeURIComponent(next)}`,
     },
   });
+  if (error && loginOnly && /signups? not allowed|user not found/i.test(error.message)) {
+    return {
+      status: "error",
+      errors: { email: 'We don\'t have an account for this email yet. Choose "New here? Sign up" above.' },
+      values: { email: parsed.data.email },
+    };
+  }
   if (error) {
     logError("account magic link failed", { message: error.message });
     return { status: "error", message: "We could not send the email. Please try again in a few minutes." };

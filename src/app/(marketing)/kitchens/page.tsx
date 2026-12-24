@@ -296,15 +296,26 @@ const names = (kitchens: readonly LiveKitchen[]) =>
 
 /** Someone who signs up again with an email we already have is told so, not signed up twice. */
 async function AlreadyRegistered({ searchParams }: { searchParams: SearchParams }) {
-  if ((await searchParams).registered !== "1") return null;
+  const params = await searchParams;
+  const back = params.back === "1";
+  if (params.registered !== "1" && !back) return null;
   const account = await waitlistAccount();
   const home = account?.entry?.city;
   if (!account || !home) return null;
   const label = shortCityLabel(home);
   return (
     <p role="status" className="mt-5 rounded-2xl border border-line bg-surface px-4 py-3">
-      You were already registered as <strong>{account.email}</strong>, for <strong>{label}</strong>. Welcome
-      back.{" "}
+      {back ? (
+        <>
+          Welcome back. You&apos;re logged in as <strong>{account.email}</strong>, showing kitchens for{" "}
+          <strong>{label}</strong>.{" "}
+        </>
+      ) : (
+        <>
+          You were already registered as <strong>{account.email}</strong>, for <strong>{label}</strong>.
+          Welcome back.{" "}
+        </>
+      )}
       <Link
         href="/account/welcome?edit=1"
         className="font-semibold text-brand underline-offset-4 hover:underline"

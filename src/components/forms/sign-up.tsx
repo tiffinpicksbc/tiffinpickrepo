@@ -1,7 +1,7 @@
 import { shortCityLabel } from "@/lib/constants/cities";
 import { Suspense } from "react";
-import { CustomerLoginForm } from "@/components/account/login-form";
 import { ButtonLink } from "@/components/ui/button";
+import { SignUpChoice } from "./sign-up-choice";
 import type { CityOption } from "@/lib/constants/cities";
 import { CREDIT_OFFER_TERMS, launchCreditText } from "@/lib/marketplace/credits";
 import { creditRules } from "@/server/kitchens";
@@ -13,11 +13,12 @@ type Props = { city?: string; cities: readonly CityOption[] };
 export const welcomeHref = (city?: string) => `/account/welcome${city ? `?city=${city}` : ""}`;
 
 /**
- * Sign up (founder, 2026-12-24: no waitlist, "just sign up"): an email and a code, then the city.
+ * Sign up (founder, 2026-12-24: no waitlist, "just sign up"), with two choices: "New here? Sign up" (email and details
+ * on one screen, then the code) and "Already signed up? Log in" (email, then the code).
  * The email box renders straight away and is never swapped out (that would lose what was typed); for someone signed
  * in, a note streams in before it and hides it with CSS (`peer`).
  */
-export function SignUp({ city }: Props) {
+export function SignUp({ city, cities }: Props) {
   return (
     <div>
       <Suspense fallback={null}>
@@ -27,10 +28,8 @@ export function SignUp({ city }: Props) {
         <Suspense fallback={null}>
           <Promo />
         </Suspense>
-        <CustomerLoginForm next={welcomeHref(city)} submitLabel="Sign up" />
-        <p className="text-sm text-muted">
-          Free, no password. Already have an account? The same box signs you in.
-        </p>
+        <SignUpChoice city={city} cities={cities} />
+        <p className="text-sm text-muted">Free, no password. You stay logged in on this device.</p>
       </div>
     </div>
   );

@@ -100,13 +100,20 @@ pnpm exec supabase migration new <name>
 - Public form flow: Zod validation, then honeypot, then rate limit (`hit_rate_limit` RPC), then service-role
   insert. `anon` has no table privileges at all.
   **Sign up, no waitlist** (founder, 2026-12-24: "I'm not liking this waitlist idea ... just sign up. And then as the
-  kitchens join, they will see it", `20270212000000_open_sign_up`). Step 1: email and code (`SignUp`,
-  `components/forms/sign-up.tsx`, on the home page `#join`, city pages and `/signup`; the same box signs existing
-  customers in). The email box is never swapped out by streaming (that lost what was typed): a signed-in note streams in
-  before it and hides it with CSS (`peer-data-[signed-in]:hidden`). Step 2: `/account/welcome` (`?city=` pre-selects,
-  `?edit=1` to change later) asks city, campus, diets, email consent (its own tick; signing in is not consent) and a
-  friend's invite code (`CustomerWaitlistForm`, `joinCustomerWaitlist`: signed-in only, the account's email, never a
-  typed one; service role may update only city, campus, diets and consent, `20270205000000`), then redirects to
+  kitchens join, they will see it", `20270212000000_open_sign_up`). The sign-up box (`SignUp`,
+  `components/forms/sign-up.tsx`, on the home page `#join`, city pages and `/signup`) has two choices (founder,
+  2026-12-24, `SignUpChoice`): **"New here? Sign up"** asks the email and the details on one screen (city, campus, diets,
+  email consent as its own tick, a friend's invite code; `CustomerDetailsFields`), `startSignUp` checks them and emails
+  the code, and `finishSignUp` checks the code, then saves the details (service role, the verified account's email) and
+  opens `/kitchens?city=`; an email that already has details keeps them and lands on `?registered=1` ("You were already
+  registered"). **"Already signed up? Log in"** asks only the email (`sendCustomerMagicLink` with `mode=login`:
+  `shouldCreateUser` false, an unknown email is told to sign up) and lands on `/kitchens?city=&back=1` ("Welcome back").
+  Logins stay saved: the Supabase session cookie lasts 400 days and `src/proxy.ts` refreshes it. The email box is
+  never swapped out by streaming (that lost what was typed): a signed-in note streams in before it and hides it with
+  CSS (`peer-data-[signed-in]:hidden`). `/account/welcome` (`?city=` pre-selects, `?edit=1` to change later,
+  `CustomerWaitlistForm`, `joinCustomerWaitlist`: signed-in only, the account's email, never a typed one; service role
+  may update only city, campus, diets and consent, `20270205000000`) is where the email's link lands and where details
+  are changed; it redirects to
   `/kitchens?city=`. The row still lives in `waitlist_students` (the customer's profile); people who joined the old
   waitlist sign in with the same email and are already set up. Header: "Sign up" for visitors, "My account" once signed
   in (`HeaderAction`, in Suspense). Customer pages never say "waitlist" (the capacity waitlist for a full kitchen is a
@@ -453,7 +460,7 @@ pnpm exec supabase migration new <name>
 - Referrals (founder, 2026-12-24: "yes build referrals with $5", `20270210000000_referrals`): each customer has an
   invite link `/r/<code>` (`my_referrals()` makes the code on first use and returns counts only; "Invite a friend" on
   `/account` with Share and Copy). The link sets the `tp_ref` cookie for 30 days and opens `/signup`; finishing
-  sign-up's city step for the first time then calls `record_referral()` (service role; unknown codes, inviting yourself,
+  sign-up (or its city step) for the first time then calls `record_referral()` (service role; unknown codes, inviting yourself,
   already-referred emails and, since `20270212000000`, accounts over a day old or with a paid order are refused). The
   friend gets the usual welcome credit. When the friend has a meal delivered from a paid
   plan of at least `credit_min_order_cents` (`20270211000000`, founder: a smaller first plan doesn't count but leaves the
