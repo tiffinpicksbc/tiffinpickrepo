@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { expectAccessible } from "./support";
+import { expectAccessible, signInWithLink } from "./support";
 
 test("customers can filter sample kitchens by city and diet", async ({ page }) => {
   await page.goto("/demo");
@@ -135,4 +135,46 @@ test("use my location picks the nearest city", async ({ page, context }) => {
   await page.getByRole("button", { name: "Use my location" }).click();
   await expect(page).toHaveURL(/city=surrey/);
   await expect(page.getByRole("heading", { name: /deliver to Surrey/ })).toBeVisible();
+});
+
+// Founder, 2026-12-24: the plans didn't tap, and a logged-in customer was still asked to sign up.
+test("a sample kitchen's plans can be picked, and the sample order says it is a demo", async ({ page }) => {
+  await page.goto("/demo/kitchens/abbotsford-desi-kitchen");
+  await expect(page.getByRole("region", { name: "Your sample order" })).toHaveCount(0);
+  await page.getByRole("link", { name: /5 meals a week/ }).click();
+  await expect(page).toHaveURL(/\?plan=0#sample-order$/);
+  await expect(page.getByRole("link", { name: /5 meals a week/ })).toHaveAttribute("aria-current", "true");
+  const order = page.locator("#sample-order");
+  await expect(order.getByRole("status")).toHaveText(
+    "Demo only: this is a sample kitchen, so nothing is ordered and no payment is taken.",
+  );
+  await expect(order).toContainText("5 meals a week from Abbotsford Desi Kitchen (5 meals)");
+  await expectAccessible(page);
+  await page.getByRole("link", { name: /Trial meal/ }).click();
+  await expect(order).toContainText("Trial meal from Abbotsford Desi Kitchen (1 meal)");
+  await order.getByRole("link", { name: "Clear this sample order" }).click();
+  await expect(page.locator("#sample-order")).toHaveCount(0);
+});
+
+test("a logged-in customer on a sample kitchen is sent to real kitchens, not asked to sign up", async ({
+  page,
+}) => {
+  await page.goto("/demo/kitchens/abbotsford-desi-kitchen");
+  const box = page.getByRole("complementary");
+  await expect(box.getByRole("link", { name: "Sign up" })).toBeVisible();
+
+  await signInWithLink(page, { next: "/account/welcome" });
+  await page.getByLabel("City").selectOption("abbotsford");
+  await page.getByRole("button", { name: "See kitchens" }).click();
+  await expect(page).toHaveURL(/\/kitchens\?city=abbotsford$/);
+  await page.goto("/demo/kitchens/abbotsford-desi-kitchen");
+  await expect(box.getByRole("link", { name: "Sign up" })).toHaveCount(0);
+  await expect(box).toContainText("You're logged in as");
+  await expect(box.getByRole("link", { name: "See real kitchens" })).toHaveAttribute(
+    "href",
+    "/kitchens?city=abbotsford",
+  );
+  await page.goto("/demo");
+  await expect(page.getByRole("link", { name: "Invite a friend" })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("link", { name: "Sign up", exact: true })).toHaveCount(0);
 });

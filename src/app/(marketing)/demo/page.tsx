@@ -1,3 +1,4 @@
+import { SignedInSwitch } from "@/components/account/signed-in-switch";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -55,13 +56,30 @@ export default function DemoPage({ searchParams }: { searchParams: SearchParams 
         <Results searchParams={searchParams} />
       </Suspense>
       <section className="mt-16 flex flex-col items-start justify-between gap-4 rounded-2xl bg-cream p-6 sm:flex-row sm:items-center sm:p-8">
-        <div>
-          <h2 className="text-xl font-bold">Want this in your city?</h2>
-          <p className="mt-1 text-muted">
-            Sign up and tell us your city. We bring kitchens where the most people sign up.
-          </p>
-        </div>
-        <ButtonLink href="/signup">Sign up</ButtonLink>
+        <SignedInSwitch
+          signedOut={
+            <>
+              <div>
+                <h2 className="text-xl font-bold">Want this in your city?</h2>
+                <p className="mt-1 text-muted">
+                  Sign up and tell us your city. We bring kitchens where the most people sign up.
+                </p>
+              </div>
+              <ButtonLink href="/signup">Sign up</ButtonLink>
+            </>
+          }
+          signedIn={
+            <>
+              <div>
+                <h2 className="text-xl font-bold">You&apos;re signed up</h2>
+                <p className="mt-1 text-muted">
+                  We bring kitchens where the most people sign up, so inviting friends brings them sooner.
+                </p>
+              </div>
+              <ButtonLink href="/account">Invite a friend</ButtonLink>
+            </>
+          }
+        />
       </section>
       <CompareTray names={DEMO_KITCHEN_NAMES} />
     </div>
@@ -209,12 +227,23 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
         {kitchens.length === 0 ? (
           <div className="mt-4 rounded-2xl border border-dashed border-line p-8 text-center">
             <p className="font-semibold">No sample kitchens here yet</p>
-            <p className="mx-auto mt-1 max-w-md text-muted">
-              Sign up and tell us your city, and we will look for kitchens there.
-            </p>
-            <ButtonLink href="/signup" className="mt-4">
-              Sign up
-            </ButtonLink>
+            <SignedInSwitch
+              signedOut={
+                <>
+                  <p className="mx-auto mt-1 max-w-md text-muted">
+                    Sign up and tell us your city, and we will look for kitchens there.
+                  </p>
+                  <ButtonLink href="/signup" className="mt-4">
+                    Sign up
+                  </ButtonLink>
+                </>
+              }
+              signedIn={
+                <ButtonLink href="/demo" variant="secondary" className="mt-4">
+                  See all sample kitchens
+                </ButtonLink>
+              }
+            />
           </div>
         ) : (
           <ul className="mt-5 grid gap-x-6 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">

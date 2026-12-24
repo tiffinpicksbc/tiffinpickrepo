@@ -91,6 +91,11 @@ pnpm exec supabase migration new <name>
   XL, never anyone's real photos, captioned "Sample picture"): a lead picture that suits the cuisine, picked by the
   kitchen's name so a row doesn't repeat, plus 2 or 3 more on its page; vegetarian-only kitchens never show meat or fish.
   Real kitchens without photos still get `ThaliArt` (an SVG built from the menu).
+  A sample kitchen's plans can be tapped (founder, 2026-12-24, `?plan=trial|0|1`): the page shows "Your sample order"
+  with the price and a "Demo only: nothing is ordered and no payment is taken" notice; nothing is saved.
+  Nobody logged in is asked to sign up (founder, 2026-12-24): every "Sign up" prompt inside a page goes through
+  `SignedInSwitch` (`components/account/signed-in-switch.tsx`), which shows logged-in people something else (on a sample
+  kitchen, a link to real kitchens in their city). Use it for any new sign-up prompt.
   Sample kitchens list allergens (`lib/constants/allergens.ts`, Health Canada's priority allergens) as
   "contains" and "may contain"; the "Hide kitchens using" filter hides both. Allergen info always sits next
   to `AllergenNotice` (traces possible, ask the kitchen; wording pending legal review). We do not collect
