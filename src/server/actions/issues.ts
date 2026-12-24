@@ -200,7 +200,8 @@ async function emailCustomerAnswer(issueId: string) {
     .select("order_id, customer_id, refund_cents, resolution_note, orders(code), vendors(business_name)")
     .eq("id", issueId)
     .single();
-  if (!issue) return;
+  // No customer when they deleted their account: nobody to email.
+  if (!issue?.customer_id) return;
   const { data: user } = await db.auth.admin.getUserById(issue.customer_id);
   const to = user?.user?.email;
   if (!to) return;

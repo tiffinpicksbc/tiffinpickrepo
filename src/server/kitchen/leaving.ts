@@ -59,6 +59,7 @@ export async function emailLeavingCustomers(orderIds: string[]) {
     .in("id", orderIds)
     .is("exit_notified_at", null);
   for (const order of orders ?? []) {
+    if (!order.customer_id) continue; // deleted their account
     const { data } = await db.auth.admin.getUserById(order.customer_id);
     const to = data.user?.email;
     if (!to || !order.vendors?.leaving_on) continue;

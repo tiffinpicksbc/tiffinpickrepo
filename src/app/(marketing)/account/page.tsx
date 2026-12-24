@@ -174,6 +174,13 @@ export default async function AccountPage() {
           </ul>
         )}
       </section>
+
+      <p className="mt-12 border-t border-line pt-6 text-sm text-muted">
+        Want to leave?{" "}
+        <Link href="/account/delete" className="font-semibold underline">
+          Delete my account
+        </Link>
+      </p>
     </div>
   );
 }

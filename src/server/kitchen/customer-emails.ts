@@ -16,7 +16,9 @@ import { createServiceClient } from "@/server/supabase/service";
 const FOOTER =
   "Tiffin Picks brings customers and local kitchens together. The kitchen cooks and delivers your meals.";
 
-async function customerEmail(db: ReturnType<typeof createServiceClient>, customerId: string) {
+async function customerEmail(db: ReturnType<typeof createServiceClient>, customerId: string | null) {
+  // A customer who deleted their account has no email left to send to.
+  if (!customerId) return null;
   const { data } = await db.auth.admin.getUserById(customerId);
   return data.user?.email ?? null;
 }

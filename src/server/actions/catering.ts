@@ -201,7 +201,7 @@ async function emailCustomerQuote(quoteId: string) {
     .eq("id", quoteId)
     .single();
   const request = quote?.catering_requests;
-  if (!quote || !request) return;
+  if (!quote || !request?.customer_id) return;
   const to = await ownerEmail(request.customer_id);
   if (!to) return;
   const kitchen = quote.vendors?.business_name ?? "A kitchen";
