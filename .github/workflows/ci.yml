@@ -1,9 +1,13 @@
 name: CI
 
+# Minutes are limited (see .claude/skills/save-ci-minutes): docs-only changes don't run CI, and pushes to main
+# skip RLS and E2E, which already passed in the pull request.
 on:
   pull_request:
+    paths-ignore: ["**/*.md", "docs/**", ".claude/**"]
   push:
     branches: [main]
+    paths-ignore: ["**/*.md", "docs/**", ".claude/**"]
 
 permissions:
   contents: read
@@ -55,6 +59,7 @@ jobs:
   database-and-e2e:
     name: RLS and end-to-end tests
     runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -86,7 +91,18 @@ jobs:
 
       - run: pnpm test:db
 
-      - run: pnpm exec playwright install --with-deps chromium
+      # The browser is cached by Playwright version; the system libraries it needs are installed every time.
+      - id: playwright
+        run: echo "version=$(pnpm exec playwright --version | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        id: browsers
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ steps.playwright.outputs.version }}
+      - if: steps.browsers.outputs.cache-hit != 'true'
+        run: pnpm exec playwright install --with-deps chromium
+      - if: steps.browsers.outputs.cache-hit == 'true'
+        run: pnpm exec playwright install-deps chromium
       - run: pnpm test:e2e
 
       - uses: actions/upload-artifact@v4
