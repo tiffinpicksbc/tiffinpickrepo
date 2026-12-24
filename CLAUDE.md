@@ -451,6 +451,8 @@ eta_to)` (Vancouver times; defaults to the delivery window), `mark_delivered(pho
   `delivery-photos` under `<vendor_id>/`, real image type checked on the server, read through 5-minute signed URLs;
   the owner, admins and that order's customer can read an attached photo. Every change is audited in `audit_log`.
   The customer is emailed (`server/kitchen/customer-emails.ts`, through `sendEmail`) when an order is declined and when a meal goes out.
+- Customers (founder, 2026-12-23: "why can't I see customers?", `/admin/customers`): everyone on the customer
+  waitlist, newest first (200 shown), filter by city, with email consent shown; read through RLS like the CSV export.
 - Admin flow: `requireAdmin()` decides what to render. Reads go through RLS (`is_admin()`). Exports are
   logged in `audit_log`.
 
