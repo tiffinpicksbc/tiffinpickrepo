@@ -113,9 +113,21 @@ test("a kitchen sets up delivery, dishes with allergens, the week's menu and pla
   await expect(newPlan.getByText("Enter a price from $1 to $5000")).toBeVisible();
   await expect(newPlan.getByLabel("Type")).toHaveValue("weekly");
   await newPlan.getByLabel("Price for the plan ($)").fill("72.50");
+  // Meal styles and the kitchen's protein estimate (founder, 2026-12-24).
+  await newPlan.getByRole("checkbox", { name: "High protein" }).check();
+  await newPlan.getByLabel(/Protein in each meal/).fill("0");
+  await newPlan.getByRole("button", { name: "Add plan" }).click();
+  await expect(newPlan.getByText("Enter grams from 1 to 300, or leave it empty.")).toBeVisible();
+  await newPlan.getByLabel(/Protein in each meal/).fill("35");
   await newPlan.getByRole("button", { name: "Add plan" }).click();
   const plans = page.getByRole("region", { name: /Your plans/ });
   await expect(plans.getByText("Weekly · 5 meals · $72.50 ($14.50 a meal)")).toBeVisible();
+  expect(
+    await sql(
+      "select styles, protein_grams from public.plans where vendor_id = $1 and name = 'Weekday lunch'",
+      [kitchen.id],
+    ),
+  ).toEqual([{ styles: ["high_protein"], protein_grams: 35 }]);
   await plans.getByText("Weekly · 5 meals").click();
   await plans.getByRole("button", { name: "Pause Weekday lunch" }).click();
   await expect(plans.getByText("(paused)")).toBeVisible();

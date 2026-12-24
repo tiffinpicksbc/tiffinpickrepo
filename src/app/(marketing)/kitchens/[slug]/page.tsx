@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { mealStyleLabel } from "@/lib/constants/meal-styles";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
@@ -120,7 +121,7 @@ export default async function LiveKitchenPage({ params }: { params: Params }) {
           <header className="space-y-3">
             <h1 className="font-display text-4xl leading-tight sm:text-5xl">{kitchen.business_name}</h1>
             <p className="text-muted">
-              Home cooking from {shortCityLabel(kitchen.base_city)}, from{" "}
+              Cooking in {shortCityLabel(kitchen.base_city)}, from{" "}
               <span className="font-semibold text-ink">{formatCents(lowest)}</span> per meal
             </p>
             <DietTags diets={dietLabels([...new Set(kitchen.dishes.flatMap((d) => d.diets))])} />
@@ -176,6 +177,15 @@ export default async function LiveKitchenPage({ params }: { params: Params }) {
                     {formatCents(Math.round(p.price_cents / p.meals))} per meal
                   </p>
                   <p className="mt-2 text-sm">{p.what_is_in_a_meal}</p>
+                  {(p.styles.length > 0 || p.protein_grams) && (
+                    <p className="mt-2 text-sm text-muted">
+                      {p.styles.map(mealStyleLabel).join(", ")}
+                      {p.styles.length > 0 && p.protein_grams ? ". " : ""}
+                      {p.protein_grams
+                        ? `About ${p.protein_grams} g protein a meal (the kitchen's estimate)`
+                        : ""}
+                    </p>
+                  )}
                   {ordering && (
                     <ButtonLink
                       href={`/kitchens/${kitchen.slug}/order?plan=${p.id}`}

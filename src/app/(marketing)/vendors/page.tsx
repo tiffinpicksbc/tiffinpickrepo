@@ -36,9 +36,10 @@ export default async function VendorsPage() {
             Your tiffin, on more tables near you
           </h1>
           <p className="mt-5 text-lg text-muted">
-            For home tiffin kitchens and caterers across Metro Vancouver and the Fraser Valley: students and
-            families find you, compare your plans, and order. You cook and deliver, as you do now. Tell us
-            about your kitchen in under a minute and we&apos;ll be in touch before we launch.
+            For home kitchens, restaurants, tiffin services and caterers across Metro Vancouver and the Fraser
+            Valley: students and families find you, compare your plans, and order. You cook and deliver, as
+            you do now. Tell us about your kitchen in under a minute and we&apos;ll be in touch before we
+            launch.
           </p>
           <ul className="mt-8 space-y-6">
             {benefits.map((b) => (

@@ -25,7 +25,7 @@ export function FilterChips({
   selected: readonly string[];
   clearHref: string;
   clearLabel: string;
-  kind: "diet" | "avoid";
+  kind: "diet" | "avoid" | "style";
 }) {
   return (
     <fieldset className="mt-3 min-w-0">

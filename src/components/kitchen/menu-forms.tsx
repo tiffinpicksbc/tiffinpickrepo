@@ -8,6 +8,7 @@ import { ALLERGENS } from "@/lib/constants/allergens";
 import type { CityOption } from "@/lib/constants/cities";
 import { PICKABLE_DIETS } from "@/lib/constants/options";
 import { ISO_WEEKDAYS, PLAN_KINDS } from "@/lib/validation/menu";
+import { MEAL_STYLES } from "@/lib/constants/meal-styles";
 import { initialFormState, type FormState } from "@/server/actions/form-state";
 import {
   addClosedDate,
@@ -149,6 +150,8 @@ export type PlanValues = {
   whatIsInAMeal: string;
   meals: string;
   price: string;
+  styles?: readonly string[];
+  proteinGrams?: string;
 };
 
 export function PlanForm({ current }: { current?: PlanValues }) {
@@ -235,6 +238,38 @@ export function PlanForm({ current }: { current?: PlanValues }) {
           />
         )}
       </Field>
+      <ChoiceGroup
+        name="styles"
+        legend="Meal style (pick any that fit)"
+        type="checkbox"
+        optional
+        options={MEAL_STYLES}
+        selected={state.values ? values(state, "styles") : [...(current?.styles ?? [])]}
+        error={e.styles}
+      />
+      <Field
+        id={`${p}-protein`}
+        label="Protein in each meal, in grams"
+        optional
+        hint="Your own estimate, shown as “about 35 g protein, the kitchen's estimate”. Leave it empty if you're not sure."
+        error={e.proteinGrams}
+      >
+        {(d) => (
+          <Input
+            id={`${p}-protein`}
+            name="proteinGrams"
+            inputMode="numeric"
+            className="w-28"
+            defaultValue={value(state, "proteinGrams") ?? current?.proteinGrams ?? ""}
+            aria-invalid={!!e.proteinGrams}
+            aria-describedby={d}
+          />
+        )}
+      </Field>
+      <p className="text-sm text-muted">
+        You answer for these like you do for allergens: pick High protein only if protein is the main part of
+        every meal in this plan.
+      </p>
       <div className="flex flex-wrap items-center gap-4">
         <Button type="submit" disabled={pending}>
           {pending ? "Saving…" : current?.id ? "Save plan" : "Add plan"}

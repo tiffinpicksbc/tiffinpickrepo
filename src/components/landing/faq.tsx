@@ -7,7 +7,7 @@ export const FAQ: FaqItem[] = [
   },
   {
     q: "Is Tiffin Picks only for students?",
-    a: "No. We started with students because many miss home-style food, but anyone can sign up and order: professionals, families and anyone who wants a regular home-cooked meal.",
+    a: "No. We started with students because many miss home-style food, but anyone can sign up and order: professionals, families and anyone who wants a regular home-style meal.",
   },
   {
     q: "Does Tiffin Picks cook or deliver the food?",

@@ -421,14 +421,14 @@ isOneToOne: false
                   ]
                 },"plans": {
                   Row: {
-                    "active": boolean,"created_at": string,"currency": string,"deleted_at": string | null,"id": string,"kind": Database["public"]['Enums']["plan_kind"],"meals": number,"name": string,"price_cents": number,"updated_at": string,"vendor_id": string,"what_is_in_a_meal": string
+                    "active": boolean,"created_at": string,"currency": string,"deleted_at": string | null,"id": string,"kind": Database["public"]['Enums']["plan_kind"],"meals": number,"name": string,"price_cents": number,"protein_grams": number | null,"styles": (string)[],"updated_at": string,"vendor_id": string,"what_is_in_a_meal": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "active"?: boolean,"created_at"?: string,"currency"?: string,"deleted_at"?: string | null,"id"?: string,"kind": Database["public"]['Enums']["plan_kind"],"meals": number,"name": string,"price_cents": number,"updated_at"?: string,"vendor_id": string,"what_is_in_a_meal": string
+                    "active"?: boolean,"created_at"?: string,"currency"?: string,"deleted_at"?: string | null,"id"?: string,"kind": Database["public"]['Enums']["plan_kind"],"meals": number,"name": string,"price_cents": number,"protein_grams"?: number | null,"styles"?: (string)[],"updated_at"?: string,"vendor_id": string,"what_is_in_a_meal": string
                   }
                   Update: {
-                    "active"?: boolean,"created_at"?: string,"currency"?: string,"deleted_at"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["plan_kind"],"meals"?: number,"name"?: string,"price_cents"?: number,"updated_at"?: string,"vendor_id"?: string,"what_is_in_a_meal"?: string
+                    "active"?: boolean,"created_at"?: string,"currency"?: string,"deleted_at"?: string | null,"id"?: string,"kind"?: Database["public"]['Enums']["plan_kind"],"meals"?: number,"name"?: string,"price_cents"?: number,"protein_grams"?: number | null,"styles"?: (string)[],"updated_at"?: string,"vendor_id"?: string,"what_is_in_a_meal"?: string
                   }
                   Relationships: [
                     {
@@ -1065,12 +1065,12 @@ isOneToOne: false
                            },
 "live_kitchens":
 { Args: Record<PropertyKey, never>; Returns: {
-              "about": string,"allergens_contains": (string)[],"allergens_may_contain": (string)[],"base_city": string,"business_name": string,"cities": (string)[],"delivery_fee_cents": number,"diets": (string)[],"dish_names": (string)[],"lowest_per_meal_cents": number,"min_order_cents": number,"slug": string,"trial_price_cents": number,"weekdays": (number)[]
+              "about": string,"allergens_contains": (string)[],"allergens_may_contain": (string)[],"base_city": string,"business_name": string,"cities": (string)[],"delivery_fee_cents": number,"diets": (string)[],"dish_names": (string)[],"lowest_per_meal_cents": number,"min_order_cents": number,"slug": string,"styles": (string)[],"trial_price_cents": number,"weekdays": (number)[]
             }[]
                            },
 "live_test_kitchens":
 { Args: Record<PropertyKey, never>; Returns: {
-              "about": string,"allergens_contains": (string)[],"allergens_may_contain": (string)[],"base_city": string,"business_name": string,"cities": (string)[],"delivery_fee_cents": number,"diets": (string)[],"dish_names": (string)[],"lowest_per_meal_cents": number,"min_order_cents": number,"slug": string,"trial_price_cents": number,"weekdays": (number)[]
+              "about": string,"allergens_contains": (string)[],"allergens_may_contain": (string)[],"base_city": string,"business_name": string,"cities": (string)[],"delivery_fee_cents": number,"diets": (string)[],"dish_names": (string)[],"lowest_per_meal_cents": number,"min_order_cents": number,"slug": string,"styles": (string)[],"trial_price_cents": number,"weekdays": (number)[]
             }[]
                            },
 "mark_delivered":

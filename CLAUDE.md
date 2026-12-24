@@ -163,6 +163,13 @@ pnpm exec supabase migration new <name>
   soft-deleted. Admins read them (`/admin/kitchens/<id>`). Customers see it only through the browse functions
   below. Validation in `lib/validation/menu.ts`, mirrored by database checks
   (`is_allergen()`, `is_dish_diet()`).
+- Meal styles (founder, 2026-12-24: "I don't want to just stick with Indian theme ... balanced meals, protein-based
+  meals, traditional Indian lunches", `20270213000000_meal_styles`): each plan has `styles` (`indian`, `balanced`,
+  `high_protein`; `lib/constants/meal-styles.ts`) and an optional `protein_grams` per meal, set by the kitchen on
+  `/kitchen/plans`. Both are the kitchen's own description, like allergens: we never present "High protein" as a checked
+  nutrition claim, and grams always read "the kitchen's estimate". `live_kitchens()` returns the styles of a kitchen's
+  active plans (browse filter `?style=`, any of them; cards show them); `live_kitchen()` returns them per plan. The home
+  page's "What do you feel like?" chips link to `/kitchens?style=`, `?diet=` and `?trial=1`.
 - Plan templates (founder, 2026-12-23, `20270206000000_plan_templates`): ready-made plans so kitchens have less to set
   up. The founder adds, changes and hides them at `/admin/plan-templates` (`save_plan_template()`,
   `set_plan_template_active()`, admin, audited; starting set of 8: single tiffin, 1-week trial, weekly 5 or 6, 2 weeks,
@@ -511,14 +518,15 @@ eta_to)` (Vancouver times; defaults to the delivery window), `mark_delivered(pho
 - Mobile-first: design and test at 360px wide first. WCAG 2.1 AA basics on every page.
 - Look and feel (design pass, 2026-12-22): white pages, one brand green (`brand`), turmeric only in the logo and
   notices, tiffin steel (`steel`, `steel-dark`) for rules and outlines. Type: Mukta for text (`font-sans`) and Rozha One
-  for big headings (`font-display`), both from Indian type foundries. The landing hero shows a general thali photo (founder, 2026-12-23: `public/images/thali-*.webp`, made with Stable
-  Diffusion XL, open licence that allows commercial use; captioned as an illustration and never shown as any kitchen's own food; phones get the 800px file so
+  for big headings (`font-display`), both from Indian type foundries. The landing hero shows four meal tiles (founder, 2026-12-24: Indian thali, gym meal prep, veg protein bowl, Punjabi tiffin; `public/images/style-*.webp`, each linking to `/kitchens?style=`; made with Stable
+  Diffusion XL, open licence that allows commercial use; captioned as an illustration and never shown as any kitchen's own food; tiles come in 320 and 640 px so
   the page stays within the LCP budget). `HeroDelivery` (`components/landing/hero-delivery.tsx`, founder 2026-12-22) now
-  has its own large section, "From their kitchen to your door": someone orders on a phone, a home kitchen cooks, the
+  has its own large section, "From their kitchen to your door": someone orders on a phone, a local kitchen cooks, the
   kitchen's own unnamed side-view sedan brings a steel tiffin to the door; CSS only (`.hd-*` in globals.css), last
   frame shown still for reduced motion. Never put our name or a car brand on the car: kitchens deliver, we don't.
   "How it works" is `ScrollTiffin` (`components/landing/scroll-tiffin.tsx`, `.st-*`): a steel tiffin stays in view
-  while the four steps scroll past; CSS scroll-driven animations open it, lift the tiers apart with labels (sabzi,
+  while the four steps scroll past (on desktop on a soft grey panel, steps as white cards starting at the top, founder
+  2026-12-24: no empty screen); CSS scroll-driven animations open it, lift the tiers apart with labels (sabzi,
   dal, rice), float rotis out with the steam, then pack it shut (anticipation, eased arcs, settle); a calendar tag
   ("Mon–Fri") for step 3, a "delivered" tick that pops in for step 4, and a progress bar. Steam drift and food bob
   are tied to the scroll too, never to a clock (an always-running animation pushed the phone's blocking time past

@@ -90,7 +90,7 @@ export async function saveDayMenu(_prev: FormState, form: FormData): Promise<For
 }
 
 export async function savePlan(_prev: FormState, form: FormData): Promise<FormState> {
-  const raw = formDataToObject(form) as Record<string, string>;
+  const raw = formDataToObject(form, ["styles"]) as Record<string, string | string[]>;
   const parsed = planSchema.safeParse(raw);
   if (!parsed.success) return { status: "error", errors: fieldErrors(parsed.error), values: raw };
   const own = await ownKitchen();
@@ -102,6 +102,8 @@ export async function savePlan(_prev: FormState, form: FormData): Promise<FormSt
     what_is_in_a_meal: d.whatIsInAMeal,
     meals: d.meals,
     price_cents: d.price,
+    styles: d.styles,
+    protein_grams: d.proteinGrams,
   };
   const { error } = d.id
     ? await own.supabase.from("plans").update(row).eq("id", d.id).eq("vendor_id", own.kitchen.id)

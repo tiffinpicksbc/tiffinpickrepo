@@ -27,6 +27,7 @@ const kitchen = (over: Partial<LiveKitchen>): LiveKitchen => ({
   delivery_fee_cents: 0,
   min_order_cents: 0,
   dish_names: ["Dal"],
+  styles: ["indian"],
   ...over,
 });
 
@@ -56,6 +57,14 @@ describe("filters", () => {
     expect(filterKitchens(all, { weekday: 6 })).toEqual([burnabyVeg]);
     expect(filterKitchens(all, { trialOnly: true })).toEqual([surreyBoth]);
     expect(filterKitchens(all, {})).toEqual(all);
+  });
+
+  it("by meal style: any style asked for, on any of the kitchen's plans", () => {
+    const protein = kitchen({ slug: "protein", styles: ["balanced", "high_protein"] });
+    const list = [surreyBoth, protein];
+    expect(filterKitchens(list, { styles: ["high_protein"] })).toEqual([protein]);
+    expect(filterKitchens(list, { styles: ["indian", "balanced"] })).toEqual(list);
+    expect(filterKitchens(list, { styles: [] })).toEqual(list);
   });
 });
 

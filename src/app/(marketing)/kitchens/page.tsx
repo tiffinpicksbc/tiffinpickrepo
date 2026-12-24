@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { MEAL_STYLES } from "@/lib/constants/meal-styles";
 import Link from "next/link";
 import { CompareTray } from "@/components/demo/compare";
 import { FilterChips } from "@/components/demo/filter-chips";
@@ -30,7 +31,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: "Tiffin kitchens that deliver to you",
     description:
-      "Compare home tiffin kitchens in Metro Vancouver and the Fraser Valley: plans, prices per meal, diets, allergens and delivery days.",
+      "Compare local tiffin and meal-plan kitchens in Metro Vancouver and the Fraser Valley: plans, prices per meal, diets, allergens and delivery days.",
     alternates: { canonical: "/kitchens" },
     // Indexed once there is something to find.
     robots: { index: any, follow: true },
@@ -79,6 +80,7 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
   const max = pick(params.max, (v) => MAX_PER_MEAL_CHOICES.some((m) => m.value === v));
   const day = pick(params.day, (v) => /^[1-7]$/.test(v));
   const trial = params.trial === "1";
+  const styles = MEAL_STYLES.map((s) => s.value as string).filter((v) => many(params.style).includes(v));
 
   const kitchens = sortKitchens(
     filterKitchens(all, {
@@ -88,13 +90,19 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
       maxPerMealCents: max ? Number(max) : undefined,
       weekday: day ? Number(day) : undefined,
       trialOnly: trial,
+      styles,
     }),
     sort,
   );
-  const filterKey = [city, sort, max, day, trial, ...diets, "/", ...avoid].join("|");
-  const href = (next: { diets?: readonly string[]; avoid?: readonly string[] }) => {
+  const filterKey = [city, sort, max, day, trial, ...styles, "/", ...diets, "/", ...avoid].join("|");
+  const href = (next: {
+    diets?: readonly string[];
+    avoid?: readonly string[];
+    styles?: readonly string[];
+  }) => {
     const q = new URLSearchParams();
     if (city) q.set("city", city);
+    for (const s of next.styles ?? styles) q.append("style", s);
     for (const d of next.diets ?? diets) q.append("diet", d);
     for (const a of next.avoid ?? avoid) q.append("avoid", a);
     if (sort !== "per_meal") q.set("sort", sort);
@@ -185,6 +193,17 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
         </div>
       </form>
 
+      <FilterChips
+        key={`style-${filterKey}`}
+        kind="style"
+        formId="kitchen-filters"
+        name="style"
+        legend="Style"
+        choices={MEAL_STYLES}
+        selected={styles}
+        clearHref={href({ styles: [] })}
+        clearLabel="Any style"
+      />
       <FilterChips
         key={`diet-${filterKey}`}
         kind="diet"

@@ -4,7 +4,7 @@ import { ButtonLink } from "@/components/ui/button";
 export const metadata: Metadata = {
   title: "Indian catering from local kitchens",
   description:
-    "Ask local home kitchens across Metro Vancouver and the Fraser Valley to quote for your party, puja or office lunch. Compare menus and prices, then book one.",
+    "Ask local kitchens and caterers across Metro Vancouver and the Fraser Valley to quote for your party, puja or office lunch. Compare menus and prices, then book one.",
   alternates: { canonical: "/catering" },
 };
 
@@ -31,7 +31,7 @@ export default function CateringPage() {
   return (
     <div className="mx-auto max-w-4xl px-4 pt-10 pb-16 sm:pt-16">
       <h1 className="font-display text-5xl leading-[1.05] text-balance sm:text-6xl">
-        Catering from home kitchens near you
+        Catering from kitchens near you
       </h1>
       <p className="mt-5 max-w-2xl text-lg text-muted">
         Birthdays, pujas, graduations and office lunches for 10 guests or more. Local kitchens whose food

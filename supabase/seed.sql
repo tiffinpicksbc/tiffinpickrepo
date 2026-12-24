@@ -164,3 +164,6 @@ where code in ('TP-SAMPLE1', 'TP-SAMPLE2');
 -- states, open (Surrey) and "Ordering opens soon" (everywhere else). Every city starts closed in production.
 -- Ordering is on everywhere by default (it opens where a listed kitchen delivers); pause all but Surrey locally.
 update public.service_cities set orders_open = (city = 'surrey') where true;
+
+-- Meal styles (SAMPLE): both sample kitchens cook traditional Indian meals.
+update public.plans set styles = '{indian}' where name like 'SAMPLE %';
