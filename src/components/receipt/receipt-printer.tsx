@@ -131,10 +131,11 @@ export function ReceiptPrinter({
   const r = useMotionValue(0);
   const fade = useMotionValue(1);
   const grip = useMotionValue(0); // 1 while the teeth still hold, 0 once the hand has it
+  const shrink = useMotionValue(1); // smaller as a torn receipt nears the Print button (founder, 2026-12-24)
   const paper = useTransform(
-    [fed, x, y, r],
-    ([f, dx, dy, deg]: number[]) =>
-      `translate(${dx.toFixed(2)}px, calc(${((f - 1) * 100).toFixed(2)}% + ${dy.toFixed(2)}px)) rotate(${deg.toFixed(2)}deg)`,
+    [fed, x, y, r, shrink],
+    ([f, dx, dy, deg, k]: number[]) =>
+      `translate(${dx.toFixed(2)}px, calc(${((f - 1) * 100).toFixed(2)}% + ${dy.toFixed(2)}px)) rotate(${deg.toFixed(2)}deg) scale(${k.toFixed(3)})`,
   );
 
   const print = useCallback(() => {
@@ -189,9 +190,37 @@ export function ReceiptPrinter({
         y.set(0);
         r.set(0);
         fade.set(1);
+        shrink.set(1);
         go("idle");
       },
     });
+  };
+
+  /* ---- Drop on "Print" ---- */
+  // A receipt dragged onto a `data-print-drop` element (the Print button) opens the print dialog on release
+  // (founder, 2026-12-24). The target is marked `data-drop-hover` while the receipt is over it.
+  const hovered = useRef<Element | null>(null);
+  // Shrinks from full size 240px away from the nearest drop target down to 45% over it.
+  const sizeFor = (cx: number, cy: number) => {
+    let near = Infinity;
+    for (const el of document.querySelectorAll("[data-print-drop]")) {
+      const b = el.getBoundingClientRect();
+      const dx = Math.max(b.left - cx, 0, cx - b.right);
+      const dy = Math.max(b.top - cy, 0, cy - b.bottom);
+      near = Math.min(near, Math.hypot(dx, dy));
+    }
+    return 0.45 + 0.55 * clamp(near / 240, 0, 1);
+  };
+  const dropTarget = (cx: number, cy: number) =>
+    document
+      .elementsFromPoint(cx, cy)
+      .map((el) => el.closest("[data-print-drop]"))
+      .find((el): el is Element => el !== null) ?? null;
+  const markHover = (el: Element | null) => {
+    if (hovered.current === el) return;
+    hovered.current?.removeAttribute("data-drop-hover");
+    el?.setAttribute("data-drop-hover", "");
+    hovered.current = el;
   };
 
   /* ---- Pull ---- */
@@ -260,12 +289,24 @@ export function ReceiptPrinter({
       tear();
     }
     follow();
+    markHover(d.free ? dropTarget(e.clientX, e.clientY) : null);
+    if (d.free) shrink.set(sizeFor(e.clientX, e.clientY));
   };
   const up = (e: PointerEvent<HTMLDivElement>) => {
     const d = drag.current;
     if (!d || d.id !== e.pointerId) return;
     drag.current = null;
     grip.stop();
+    const target = d.free ? dropTarget(e.clientX, e.clientY) : null;
+    markHover(null);
+    if (reduce) shrink.set(1);
+    else animate(shrink, 1, { type: "spring", duration: 0.45, bounce: 0.2 });
+    if (target) {
+      settle();
+      // Let the paper start going back before the dialog stops the page.
+      window.setTimeout(() => window.print(), 120);
+      return;
+    }
     if (d.free) return settle(x.getVelocity(), y.getVelocity());
     const s = { type: "spring" as const, duration: 0.4, bounce: 0.3 };
     animate(y, 0, s);
@@ -371,7 +412,7 @@ export function ReceiptPrinter({
       </motion.div>
 
       {/* ------------------------------- Paper ------------------------------- */}
-      <div className="relative -mt-[19px] px-[39px]" style={{ clipPath: "inset(0 -80px -260px -80px)" }}>
+      <div className="relative -mt-[19px] px-[39px]" style={{ clipPath: "inset(0 -100vw -100vh -100vw)" }}>
         <motion.div
           role="group"
           aria-label={`Receipt from ${store}`}

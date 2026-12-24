@@ -208,3 +208,47 @@ test("a logged-in customer on a sample kitchen is sent to real kitchens, not ask
   await expect(page.getByRole("link", { name: "Invite a friend" })).toBeVisible();
   await expect(page.getByRole("main").getByRole("link", { name: "Sign up", exact: true })).toHaveCount(0);
 });
+
+// Founder, 2026-12-24: printing showed a blank page, and dropping the torn-off receipt on Print should print it.
+test("the demo receipt prints on the first page, and dropping it on Print opens printing", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 1500 });
+  await page.goto("/demo/kitchens/chilliwack-home-tiffin/order?plan=trial&step=paid");
+  await page.evaluate(() => {
+    (window as unknown as { printed: number }).printed = 0;
+    window.print = () => {
+      (window as unknown as { printed: number }).printed++;
+    };
+  });
+  await page.getByRole("heading", { name: "Your receipt" }).scrollIntoViewIfNeeded();
+  await expect(page.getByRole("button", { name: "Tear off" })).toBeVisible();
+
+  const paper = page.getByRole("group", { name: "Receipt from Chilliwack Home Tiffin" });
+  const button = page.getByRole("button", { name: "Print or save as PDF" });
+  const from = (await paper.boundingBox())!;
+  const to = (await button.boundingBox())!;
+  const sx = from.x + from.width / 2;
+  await page.mouse.move(sx, from.y + 60);
+  await page.mouse.down();
+  for (let i = 1; i <= 10; i++) await page.mouse.move(sx, from.y + 60 + i * 12); // pulled past the cutter: torn
+  const tx = to.x + to.width / 2;
+  const ty = to.y + to.height / 2;
+  for (let i = 1; i <= 12; i++) {
+    await page.mouse.move(sx + ((tx - sx) * i) / 12, from.y + 180 + ((ty - from.y - 180) * i) / 12);
+  }
+  await expect(button).toHaveAttribute("data-drop-hover", "");
+  // It shrinks as it nears the button.
+  expect((await paper.boundingBox())!.width).toBeLessThan(from.width * 0.7);
+  await page.mouse.up();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { printed: number }).printed)).toBe(1);
+  await expect(button).not.toHaveAttribute("data-drop-hover");
+
+  // On paper only the real receipt is laid out, at the top of the first page.
+  await page.emulateMedia({ media: "print" });
+  const printed = page.locator("[data-print]");
+  await expect(printed).toBeVisible();
+  await expect(printed).toContainText("Total paid$12.99");
+  expect((await printed.boundingBox())!.y).toBeLessThan(40);
+  await expect(page.getByRole("heading", { name: "Your receipt" })).toBeHidden();
+});

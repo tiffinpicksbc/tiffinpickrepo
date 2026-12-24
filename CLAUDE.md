@@ -259,7 +259,10 @@ pnpm exec supabase migration new <name>
   or save as PDF" (`PrintButton`, `window.print()`; `data-print` makes the receipt the only thing printed, globals.css).
   On `/account/orders/<id>` and the demo's paid step it is `ReceiptSection`: the founder's animated printer
   (`ReceiptPrinter`, framer-motion, founder 2026-12-24: "this one", brought back) prints the real lines on screen, and
-  the real `ReceiptDocument` (shown only on paper) is what "Print or save as PDF" prints. It shows from payment on.
+  the real `ReceiptDocument` (shown only on paper) is what "Print or save as PDF" prints. It shows from payment on. Dragging the torn-off
+  receipt onto "Print or save as PDF" (`data-print-drop`) shrinks it as it nears the button and prints on release
+  (founder, 2026-12-24). On paper only the receipt is laid out (everything else `display: none`), so it starts on page
+  one; hiding the rest with `visibility` left a blank first page.
   **Emails** (founder, 2026-12-24: the receipt goes out when the kitchen accepts): when paid, the customer gets a short
   "payment received, waiting for <kitchen> to accept" note without the receipt (`paymentReceivedEmail()`); when the
   kitchen accepts, `acceptOrder` sends the confirmation with the receipt as text (`emailOrderAccepted`,
