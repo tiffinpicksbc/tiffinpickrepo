@@ -57,9 +57,11 @@ export default function DemoPage({ searchParams }: { searchParams: SearchParams 
       <section className="mt-16 flex flex-col items-start justify-between gap-4 rounded-2xl bg-cream p-6 sm:flex-row sm:items-center sm:p-8">
         <div>
           <h2 className="text-xl font-bold">Want this in your city?</h2>
-          <p className="mt-1 text-muted">Join the waitlist. We launch first where the most people sign up.</p>
+          <p className="mt-1 text-muted">
+            Sign up and tell us your city. We bring kitchens where the most people sign up.
+          </p>
         </div>
-        <ButtonLink href="/#join">Join the waitlist</ButtonLink>
+        <ButtonLink href="/signup">Sign up</ButtonLink>
       </section>
       <CompareTray names={DEMO_KITCHEN_NAMES} />
     </div>
@@ -208,11 +210,10 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
           <div className="mt-4 rounded-2xl border border-dashed border-line p-8 text-center">
             <p className="font-semibold">No sample kitchens here yet</p>
             <p className="mx-auto mt-1 max-w-md text-muted">
-              That is exactly what the waitlist is for: tell us you want tiffin in your city and we will look
-              for kitchens there.
+              Sign up and tell us your city, and we will look for kitchens there.
             </p>
-            <ButtonLink href="/#join" className="mt-4">
-              Join the waitlist
+            <ButtonLink href="/signup" className="mt-4">
+              Sign up
             </ButtonLink>
           </div>
         ) : (

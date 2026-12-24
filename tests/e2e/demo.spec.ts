@@ -19,7 +19,7 @@ test("customers can filter sample kitchens by city and diet", async ({ page }) =
   await page.getByRole("link", { name: "See menu and plans for Fleetwood Veg Tiffin" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Fleetwood Veg Tiffin" })).toBeVisible();
   await expect(page.getByText("$11.99")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Ordering opens at launch" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "This is a sample kitchen" })).toBeVisible();
 });
 
 test("customers can pick more than one diet", async ({ page }) => {

@@ -19,8 +19,8 @@ export default function TermsPage() {
         prepare or deliver food. Each kitchen is responsible for its food and its deliveries.
       </p>
 
-      <h2>The waitlist</h2>
-      <p>Joining the waitlist is free and does not create an order or any obligation to buy.</p>
+      <h2>Signing up</h2>
+      <p>Signing up is free and does not create an order or any obligation to buy.</p>
 
       <h2>Still to be written by counsel</h2>
       <ul>

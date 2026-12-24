@@ -63,6 +63,6 @@ test("unknown plans and kitchens are not found", async ({ page, request }) => {
     404,
   );
   await page.goto(KITCHEN);
-  // Without Stripe on this deployment, the kitchen page keeps offering the waitlist.
+  // Without Stripe on this deployment, the kitchen page offers sign-up instead.
   await expect(page.getByRole("heading", { name: "Online ordering opens soon" })).toBeVisible();
 });

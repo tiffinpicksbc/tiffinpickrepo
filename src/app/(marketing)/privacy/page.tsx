@@ -13,9 +13,9 @@ export const metadata: Metadata = {
 export default function PrivacyPage() {
   return (
     <LegalPage title="Privacy policy">
-      <p>Outline of the topics the final policy will cover, with what the waitlist currently does.</p>
+      <p>Outline of the topics the final policy will cover, with what sign-up currently does.</p>
 
-      <h2>What we collect on the waitlist</h2>
+      <h2>What we collect when you sign up</h2>
       <ul>
         <li>
           Customers: email, city, and optionally your campus and diet. Earlier sign-ups may also include a

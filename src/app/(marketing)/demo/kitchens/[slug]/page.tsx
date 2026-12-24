@@ -121,12 +121,12 @@ export default async function DemoKitchenPage({ params }: { params: Params }) {
 
         <aside className="lg:sticky lg:top-24 lg:self-start">
           <div className="rounded-2xl border border-line p-5 shadow-sm">
-            <h2 className="text-lg font-bold">Ordering opens at launch</h2>
+            <h2 className="text-lg font-bold">This is a sample kitchen</h2>
             <p className="mt-1 text-sm text-muted">
-              Join the waitlist to hear first when real kitchens open in your city.
+              Sign up to see the real kitchens that deliver to your city.
             </p>
-            <ButtonLink href="/#join" className="mt-4 w-full">
-              Join the waitlist
+            <ButtonLink href="/signup" className="mt-4 w-full">
+              Sign up
             </ButtonLink>
             <div className="mt-4 flex items-center justify-between gap-3 border-t border-line pt-4">
               <span className="text-sm text-muted">Weigh it up against others</span>

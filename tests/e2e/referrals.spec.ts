@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { expectAccessible, resetRateLimits, signInWithLink, sql, uniqueEmail } from "./support";
 
-// Founder, 2026-12-24: invite links. The friend gets the waitlist welcome credit; the inviter gets $5 once the
+// Founder, 2026-12-24: invite links. The friend gets the welcome credit; the inviter gets $5 once the
 // friend's first meal is delivered (that part is covered by supabase/tests/credits.test.ts).
 
 test.beforeEach(resetRateLimits);
@@ -24,16 +24,12 @@ test("a customer shares their invite link and sees the friend who joined through
   const email = uniqueEmail("invited");
   try {
     await friend.goto(`/r/${code}`);
-    await expect(friend).toHaveURL(/\/\?invited=1#join$/);
-    await friend.getByLabel("Email", { exact: true }).fill(email);
+    await expect(friend).toHaveURL(/\/signup\?invited=1$/);
+    await expect(friend.getByText("A friend invited you.")).toBeVisible();
+    await signInWithLink(friend, { next: "/account/welcome", email });
     await friend.getByLabel("City").selectOption("surrey");
-    await friend.getByRole("button", { name: "Join the waitlist" }).click();
-    await expect(
-      friend
-        .getByRole("status")
-        .filter({ hasText: /on the list|waitlist/i })
-        .first(),
-    ).toBeVisible();
+    await friend.getByRole("button", { name: "See kitchens" }).click();
+    await expect(friend).toHaveURL(/\/kitchens\?city=surrey$/);
     await expect
       .poll(
         async () =>
@@ -61,15 +57,14 @@ test("a friend can type the invite code instead of opening the link", async ({ p
   const friend = await friendContext.newPage();
   const email = uniqueEmail("typed");
   try {
-    await friend.goto("/#join");
-    await friend.getByLabel("Email", { exact: true }).fill(email);
+    await signInWithLink(friend, { next: "/account/welcome", email });
     await friend.getByLabel("City").selectOption("surrey");
     await friend.getByText("Have an invite code from a friend?").click();
     await friend.getByLabel(/Invite code/).fill("WRONG000");
-    await friend.getByRole("button", { name: "Join the waitlist" }).click();
+    await friend.getByRole("button", { name: "See kitchens" }).click();
     await expect(friend.getByText("Check the code: it has 8 letters and numbers.")).toBeVisible();
     await friend.getByLabel(/Invite code/).fill(code.toLowerCase());
-    await friend.getByRole("button", { name: "Join the waitlist" }).click();
+    await friend.getByRole("button", { name: "See kitchens" }).click();
     await expect
       .poll(
         async () =>
@@ -84,8 +79,8 @@ test("a friend can type the invite code instead of opening the link", async ({ p
   }
 });
 
-test("an unknown invite code still opens the waitlist", async ({ page }) => {
+test("an unknown invite code still opens sign-up", async ({ page }) => {
   await page.goto("/r/not-a-code");
-  await expect(page).toHaveURL(/\/\?invited=1#join$/);
-  await expect(page.getByRole("button", { name: "Join the waitlist" })).toBeVisible();
+  await expect(page).toHaveURL(/\/signup\?invited=1$/);
+  await expect(page.getByRole("button", { name: "Sign up" })).toBeVisible();
 });
