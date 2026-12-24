@@ -550,7 +550,11 @@ eta_to)` (Vancouver times; defaults to the delivery window), `mark_delivered(pho
   are tied to the scroll too, never to a clock (an always-running animation pushed the phone's blocking time past
   budget). No JavaScript;
   without scroll-driven animations or with reduced motion it shows open and still. Step text only slides, never
-  fades (contrast). The phone version is this; a richer 3D version for desktop is planned. Keep its wording true to the real order flow. Avoid the template tells: cream backgrounds,
+  fades (contrast). Phones see this SVG; desktops (`lg`) see `Tiffin3D` (`components/landing/tiffin-3d.tsx`, `.t3-*`,
+  founder 2026-12-24): the same story in CSS 3D, no library. Each tier is a cylinder of 24 faces lit from the front left
+  (the light is baked per face, so the steel never turns); the handle, clamps and food make one full turn on the same
+  `--st` timeline while the lid lifts and tips back and the tiers open. Open and still without scroll-driven animations
+  or with reduced motion. Keep its wording true to the real order flow. Avoid the template tells: cream backgrounds,
   numbered circles (except the founder's `Stepper`, `components/ui/stepper.tsx`, for anything with steps: ticked
   circles done, filled current, grey upcoming, joined by lines, labels under), decorative pills, all-caps labels, eyebrow labels above headings, "A · B · C" strings in customer
   pages (write a phrase instead), big-number stat tiles, and icons in tinted squares.
