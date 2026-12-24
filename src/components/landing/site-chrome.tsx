@@ -114,11 +114,6 @@ export function SiteFooter() {
               </Link>
             </li>
             <li>
-              <Link href="/#how-it-works" className="hover:text-ink hover:underline">
-                How it works
-              </Link>
-            </li>
-            <li>
               <Link href="/#faq" className="hover:text-ink hover:underline">
                 FAQ
               </Link>

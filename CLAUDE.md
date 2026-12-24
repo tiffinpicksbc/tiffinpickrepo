@@ -554,19 +554,8 @@ eta_to)` (Vancouver times; defaults to the delivery window), `mark_delivered(pho
   has its own large section, "From their kitchen to your door": someone orders on a phone, a local kitchen cooks, the
   kitchen's own unnamed side-view sedan brings a steel tiffin to the door; CSS only (`.hd-*` in globals.css), last
   frame shown still for reduced motion. Never put our name or a car brand on the car: kitchens deliver, we don't.
-  "How it works" is `ScrollTiffin` (`components/landing/scroll-tiffin.tsx`, `.st-*`): a steel tiffin stays in view
-  while the four steps scroll past (on desktop on a soft grey panel, steps as white cards starting at the top, founder
-  2026-12-24: no empty screen); CSS scroll-driven animations open it, lift the tiers apart with labels (sabzi,
-  dal, rice), float rotis out with the steam, then pack it shut (anticipation, eased arcs, settle); a calendar tag
-  ("Mon–Fri") for step 3, a "delivered" tick that pops in for step 4, and a progress bar. Steam drift and food bob
-  are tied to the scroll too, never to a clock (an always-running animation pushed the phone's blocking time past
-  budget). No JavaScript;
-  without scroll-driven animations or with reduced motion it shows open and still. Step text only slides, never
-  fades (contrast). Phones see this SVG; desktops (`lg`) see `Tiffin3D` (`components/landing/tiffin-3d.tsx`, `.t3-*`,
-  founder 2026-12-24): the same story in CSS 3D, no library. Each tier is a cylinder of 24 faces lit from the front left
-  (the light is baked per face, so the steel never turns); the handle, clamps and food make one full turn on the same
-  `--st` timeline while the lid lifts and tips back and the tiers open. Open and still without scroll-driven animations
-  or with reduced motion. Keep its wording true to the real order flow. Avoid the template tells: cream backgrounds,
+  The "How it works" tiffin animation (`ScrollTiffin` on phones, `Tiffin3D` on desktop) was removed with its section
+  (founder, 2026-12-24: "I don't like the 3d tiffin box ... remove that section"); don't bring it back unasked. Avoid the template tells: cream backgrounds,
   numbered circles (except the founder's `Stepper`, `components/ui/stepper.tsx`, for anything with steps: ticked
   circles done, filled current, grey upcoming, joined by lines, labels under), decorative pills, all-caps labels, eyebrow labels above headings, "A · B · C" strings in customer
   pages (write a phrase instead), big-number stat tiles, and icons in tinted squares.
