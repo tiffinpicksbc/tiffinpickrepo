@@ -211,7 +211,7 @@ async function Portal({ searchParams }: { searchParams: SearchParams }) {
   const missing = [
     kitchen.status !== "approved" && "approval from our team",
     !kitchen.payouts_enabled && "payouts set up with Stripe",
-    !agreed && "your agreement to your new terms",
+    !agreed && "your agreement to our terms",
     dishes === 0 && "a dish",
     plans === 0 && "an active plan",
     zones === 0 && "a delivery city",

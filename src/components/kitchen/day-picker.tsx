@@ -7,10 +7,17 @@ export function DayPicker({ path, date }: { path: string; date: string }) {
   const link =
     "inline-flex min-h-11 items-center font-semibold text-brand underline-offset-4 hover:underline";
   return (
-    <div className="flex flex-wrap items-end gap-x-5 gap-y-3 print:hidden">
-      <Link href={`${path}?date=${addDays(date, -1)}`} className={link}>
-        ← {shortDate(addDays(date, -1))}
-      </Link>
+    // Arrows on one row and the date box under them on a phone; one row on wider screens (testing, 2026-12-24:
+    // the next-day link wrapped onto its own line).
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:gap-5 print:hidden">
+      <div className="flex justify-between gap-5 sm:contents">
+        <Link href={`${path}?date=${addDays(date, -1)}`} className={link}>
+          ← {shortDate(addDays(date, -1))}
+        </Link>
+        <Link href={`${path}?date=${addDays(date, 1)}`} className={`${link} sm:order-last`}>
+          {shortDate(addDays(date, 1))} →
+        </Link>
+      </div>
       <form method="get" action={path} className="flex items-end gap-2">
         <div className="space-y-1">
           <label htmlFor="day" className="block text-sm font-semibold">
@@ -28,9 +35,6 @@ export function DayPicker({ path, date }: { path: string; date: string }) {
           Show
         </Button>
       </form>
-      <Link href={`${path}?date=${addDays(date, 1)}`} className={link}>
-        {shortDate(addDays(date, 1))} →
-      </Link>
     </div>
   );
 }

@@ -64,15 +64,15 @@ test("customers see their orders, meals and dispatch details, and nobody else's"
   await expect(meals.getByRole("listitem")).toHaveCount(5);
   await expect(meals.getByRole("listitem").first()).toContainText("Raj is on the way.");
   await expect(meals.getByRole("listitem").first()).toContainText("Out for delivery");
-  // The receipt prints when it scrolls into view: food, delivery, total paid; no tip or tax.
-  await page.getByRole("heading", { name: "Receipt" }).scrollIntoViewIfNeeded();
-  const receipt = page.getByRole("group", { name: "Receipt from SAMPLE Surrey Home Kitchen" });
-  await expect(page.getByRole("button", { name: "Tear off" })).toBeVisible();
-  await expect(receipt).toContainText(/Order TP-\w+5 meals/);
-  await expect(receipt).toContainText("SAMPLE Weekday lunch65.00");
-  await expect(receipt).toContainText("Delivery15.00");
+  // The real receipt (also emailed when paid): food, delivery, total paid; no tip or tax. Printable as a PDF.
+  const receipt = page.getByRole("article", { name: /^Receipt for order TP-/ });
+  await expect(receipt).toContainText("SAMPLE Surrey Home Kitchen");
+  await expect(receipt).toContainText("5 meals");
+  await expect(receipt).toContainText("SAMPLE Weekday lunch$65.00");
+  await expect(receipt).toContainText("Delivery$15.00");
   await expect(receipt).toContainText("Total paid$80.00");
   await expect(receipt).not.toContainText(/tip|tax/i);
+  await expect(page.getByRole("button", { name: "Print or save as PDF" })).toBeVisible();
   await expect(page.getByRole("link", { name: "604-555-0101" }).first()).toHaveAttribute(
     "href",
     "tel:+16045550101",

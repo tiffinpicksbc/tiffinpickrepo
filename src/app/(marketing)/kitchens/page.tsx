@@ -51,6 +51,7 @@ export default async function KitchensPage({ searchParams }: { searchParams: Sea
         Every kitchen here has had its food permit checked by our team. Kitchens cook and deliver their own
         food.
       </p>
+      <AlreadyRegistered searchParams={searchParams} />
       <Results searchParams={searchParams} />
     </div>
   );
@@ -68,7 +69,7 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
   const cityValues = new Set(cities.map((c) => c.value));
   // Testers (admins and their +tag aliases) also see test kitchens; no one else does.
   const all = [...listed, ...testing];
-  if (all.length === 0) return <NoKitchensYet cities={cities} />;
+  if (all.length === 0) return <NoKitchensYet />;
 
   const city = pick(params.city, (v) => cityValues.has(v));
   const diets = PICKABLE_DIETS.map((d) => d.value).filter((v) => many(params.diet).includes(v));
@@ -293,12 +294,33 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
 const names = (kitchens: readonly LiveKitchen[]) =>
   Object.fromEntries(kitchens.map((k) => [k.slug, k.business_name]));
 
-/** Before any kitchen is listed. Signed-up customers are told they're set, never sent back to sign up (founder,
- * 2026-12-24: signing up and pressing "See kitchens" went round in a loop). */
-async function NoKitchensYet({ cities }: { cities: readonly { value: string; label: string }[] }) {
+/** Someone who signs up again with an email we already have is told so, not signed up twice. */
+async function AlreadyRegistered({ searchParams }: { searchParams: SearchParams }) {
+  if ((await searchParams).registered !== "1") return null;
   const account = await waitlistAccount();
   const home = account?.entry?.city;
-  const label = home ? (cities.find((c) => c.value === home)?.label ?? home) : null;
+  if (!account || !home) return null;
+  const label = shortCityLabel(home);
+  return (
+    <p role="status" className="mt-5 rounded-2xl border border-line bg-surface px-4 py-3">
+      You were already registered as <strong>{account.email}</strong>, for <strong>{label}</strong>. Welcome
+      back.{" "}
+      <Link
+        href="/account/welcome?edit=1"
+        className="font-semibold text-brand underline-offset-4 hover:underline"
+      >
+        Change your details
+      </Link>
+    </p>
+  );
+}
+
+/** Before any kitchen is listed. Signed-up customers are told they're set, never sent back to sign up (founder,
+ * 2026-12-24: signing up and pressing "See kitchens" went round in a loop). */
+async function NoKitchensYet() {
+  const account = await waitlistAccount();
+  const home = account?.entry?.city;
+  const label = home ? shortCityLabel(home) : null;
   if (account) {
     return (
       <section className="mt-8 rounded-2xl border border-line p-6 sm:p-8">

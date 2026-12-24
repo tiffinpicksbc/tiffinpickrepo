@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   if (!city) return {};
   const name = city.short;
   return {
-    title: `Indian tiffin service in ${name}`,
+    title: `Tiffin service and meal plans in ${name}`,
     description: `Home-style Indian tiffin from local kitchens that deliver in ${name}. Compare prices, menus and delivery days. Made for students, open to everyone. Sign up free.`,
     alternates: { canonical: `/tiffin/${citySlug(city.value)}` },
   };

@@ -1,3 +1,4 @@
+import { shortCityLabel } from "@/lib/constants/cities";
 import { Suspense } from "react";
 import { CustomerLoginForm } from "@/components/account/login-form";
 import { ButtonLink } from "@/components/ui/button";
@@ -16,11 +17,11 @@ export const welcomeHref = (city?: string) => `/account/welcome${city ? `?city=$
  * The email box renders straight away and is never swapped out (that would lose what was typed); for someone signed
  * in, a note streams in before it and hides it with CSS (`peer`).
  */
-export function SignUp({ city, cities }: Props) {
+export function SignUp({ city }: Props) {
   return (
     <div>
       <Suspense fallback={null}>
-        <SignedInNote city={city} cities={cities} />
+        <SignedInNote city={city} />
       </Suspense>
       <div className="space-y-4 peer-data-[signed-in]:hidden">
         <Suspense fallback={null}>
@@ -46,11 +47,11 @@ async function Promo() {
   );
 }
 
-async function SignedInNote({ city, cities }: Props) {
+async function SignedInNote({ city }: Pick<Props, "city">) {
   const account = await waitlistAccount();
   if (!account) return null;
   const home = account.entry?.city;
-  const label = home ? (cities.find((c) => c.value === home)?.label ?? home) : null;
+  const label = home ? shortCityLabel(home) : null;
   return (
     <div data-signed-in="" className="peer space-y-4">
       {home ? (

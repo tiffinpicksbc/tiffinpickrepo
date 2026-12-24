@@ -21,7 +21,8 @@ import { cancelWindowLabel, eventDateLabel } from "@/lib/validation/catering";
 import { ISSUE_STATUS_LABELS, issueKindLabel } from "@/lib/validation/issues";
 import { formatCents } from "@/lib/validation/menu";
 import { customerReceipt } from "@/lib/marketplace/receipts";
-import { ReceiptPrinter } from "@/components/ui/receipt-printer";
+import { PrintButton } from "@/components/receipt/print-button";
+import { ReceiptDocument } from "@/components/receipt/receipt-document";
 import { requireCustomer } from "@/server/account/auth";
 import { liveKitchen, orderRules } from "@/server/kitchens";
 
@@ -266,6 +267,11 @@ export default async function OrderPage({
                         ? `, ${formatCents(issueByMeal.get(d.id)!.refund_cents!)} refunded`
                         : ""}
                       .
+                      {issueByMeal.get(d.id)!.resolution_note && (
+                        <span className="mt-1 block text-muted">
+                          Kitchen&apos;s note: {issueByMeal.get(d.id)!.resolution_note}
+                        </span>
+                      )}
                     </p>
                   ) : (
                     ["out_for_delivery", "delivered", "failed"].includes(d.status) && (
@@ -369,9 +375,7 @@ export default async function OrderPage({
             Delivery
           </h2>
           <p className="mt-2">{order.customer_name}</p>
-          <p className="text-sm">
-            {order.delivery_address}, {shortCityLabel(order.delivery_city)}
-          </p>
+          <p className="text-sm">{withCity(order.delivery_address, shortCityLabel(order.delivery_city))}</p>
           <p className="text-sm text-muted">{phoneLabel(order.delivery_phone)}</p>
           {order.delivery_notes && <p className="mt-2 text-sm text-muted">Note: {order.delivery_notes}</p>}
           {order.is_gift && (
@@ -396,12 +400,19 @@ export default async function OrderPage({
         <h2 id="receipt-heading" className="text-xl font-bold">
           Receipt
         </h2>
-        <div className="mt-4 flex justify-center">
-          <ReceiptPrinter {...customerReceipt(order)} />
+        <p className="mt-1 text-sm text-muted">We emailed you this receipt when you paid.</p>
+        <ReceiptDocument receipt={customerReceipt(order)} className="mt-4" />
+        <div className="mt-4">
+          <PrintButton />
         </div>
       </section>
     </div>
   );
+}
+
+/** "101 Main St, Surrey", without adding the city again when the address already ends with it. */
+function withCity(address: string, city: string): string {
+  return address.trim().toLowerCase().endsWith(city.toLowerCase()) ? address : `${address}, ${city}`;
 }
 
 function Row({ label, value, strong }: { label: string; value: string; strong?: boolean }) {

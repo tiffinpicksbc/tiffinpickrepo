@@ -59,6 +59,20 @@ function bought(order: Order): ReceiptLine[] {
   return lines;
 }
 
+/** "$12.50", "-$9.00". */
+export const receiptMoney = (cents: number) =>
+  `${cents < 0 ? "-" : ""}$${(Math.abs(cents) / 100).toFixed(2)}`;
+
+/** The receipt as plain text, for emails: the same lines as the receipt page. */
+export function receiptText(r: Receipt): string {
+  const line = (l: ReceiptLine) => `${l.label}: ${receiptMoney(l.cents)}`;
+  return [
+    `Receipt for order ${r.orderNumber}`,
+    [r.store, r.address, r.date, r.detail].filter(Boolean).join("\n"),
+    [...r.items.map(line), line(r.total), ...r.after.map(line)].join("\n"),
+  ].join("\n\n");
+}
+
 /** The customer's receipt, from the kitchen they ordered from. */
 export function customerReceipt(order: Order & { kitchen_name: string }): Receipt {
   return {

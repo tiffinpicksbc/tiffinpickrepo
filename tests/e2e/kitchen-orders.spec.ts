@@ -38,10 +38,10 @@ test("a kitchen accepts one new order and declines another, and sees how full to
   await expect(firstCard).toContainText("$68");
   await expect(firstCard).toContainText("$58.25 after $9.75 commission");
   await firstCard.locator("summary", { hasText: "Receipt" }).click();
-  const receipt = firstCard.getByRole("group", { name: /^Receipt from / });
+  const receipt = firstCard.getByRole("article", { name: /^Receipt for order / });
   await expect(receipt).toContainText("Customer paid$68.00");
-  await expect(receipt).toContainText("Tiffin Picks commission-9.75");
-  await expect(receipt).toContainText("You earn58.25");
+  await expect(receipt).toContainText("Tiffin Picks commission-$9.75");
+  await expect(receipt).toContainText("You earn$58.25");
   await expectAccessible(page);
 
   await firstCard.getByRole("button", { name: `Accept ${first.code}` }).click();

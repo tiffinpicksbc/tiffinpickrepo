@@ -108,7 +108,7 @@ pnpm exec supabase migration new <name>
   friend's invite code (`CustomerWaitlistForm`, `joinCustomerWaitlist`: signed-in only, the account's email, never a
   typed one; service role may update only city, campus, diets and consent, `20270205000000`), then redirects to
   `/kitchens?city=`. The row still lives in `waitlist_students` (the customer's profile); people who joined the old
-  waitlist sign in with the same email and are already set up. Header: "Sign up" for visitors, "Kitchens" once signed
+  waitlist sign in with the same email and are already set up. Header: "Sign up" for visitors, "My account" once signed
   in (`HeaderAction`, in Suspense). Customer pages never say "waitlist" (the capacity waitlist for a full kitchen is a
   different thing and stays).
 - Commission and payouts (`/admin/terms`): defaults in `platform_settings` (one row; 15% weekly on Monday to
@@ -231,11 +231,14 @@ pnpm exec supabase migration new <name>
   kitchen set for that date and their allergens together (`menuByDate()`, `dayAllergens()` in
   `lib/marketplace/orders.ts`, from the kitchen's public 14-day menu, `live_kitchen()`), next to `AllergenNotice` and
   the Skip button. Days without a menu show nothing extra.
-- Receipts (founder, 2026-12-22): `ReceiptPrinter` (`components/ui/receipt-printer.tsx`, framer-motion, the founder's
-  component in our green) prints a paper receipt on `/account/orders/<id>` (when it scrolls into view) and under each
-  order on `/kitchen/orders` ("Receipt"). Lines come from `lib/marketplace/receipts.ts`: customer = plan food, delivery,
-  total paid, refunds; kitchen = the same plus our commission and what it earns. No tip (not part of the model) and a
-  tax line only if an order has tax. framer-motion is used only there; keep it off the budgeted pages.
+- Receipts (founder, 2026-12-24: "it should print and sent as digital copy via email ... one copy to the kitchen",
+  "the print should be actual receipt not the dummy copy"; replaces the animated printer of 2026-12-22): the real
+  receipt (`ReceiptDocument`, `components/receipt/`) sits on `/account/orders/<id>` and under each order on
+  `/kitchen/orders` ("Receipt"), with "Print or save as PDF" (`PrintButton`, `window.print()`; `data-print` makes the
+  receipt the only thing printed, globals.css). The same lines go out as text (`receiptText()`) in the order
+  confirmation email and the kitchen's new-order email when the order is paid. Lines come from
+  `lib/marketplace/receipts.ts`: customer = plan food, delivery, credit, total paid, refunds; kitchen = the same plus our
+  commission and what it earns. No tip (not part of the model) and a tax line only if an order has tax.
 - Gifts and renewals (milestone 4, `20270106000000_gifts_and_renewals`): at checkout a customer can mark the
   order a gift (`is_gift`, `gift_from`, optional `gift_email` and `gift_message`); the delivery details are the
   recipient's and the order stays the buyer's. Once paid, the recipient gets one email (`sendGiftNotice`,
@@ -516,9 +519,15 @@ eta_to)` (Vancouver times; defaults to the delivery window), `mark_delivered(pho
   email, city, permit status. Cities come from `serviceCities()` (built-in cities in
   `src/lib/constants/cities.ts` plus those admins add); never list cities from the constant in a form.
 - Mobile-first: design and test at 360px wide first. WCAG 2.1 AA basics on every page.
+- SEO (founder, 2026-12-24: "find it yourself"): `htmlLimitedBots: /.*/` in next.config so titles, descriptions and
+  canonical links are in the `<head>` for every crawler (Googlebot otherwise got them streamed into the body on dynamic
+  pages); `src/app/favicon.ico` (made from `icon.svg`); robots.txt keeps accounts, the kitchen portal (`/kitchen$`,
+  `/kitchen/`, never `/kitchens`), `/api/`, `/r/` and `/stop-emails` out. `pages.spec.ts` checks the head as Googlebot.
+  Private photos open through Supabase signed URLs, so the CSP's `img-src` includes the Supabase origin.
 - Look and feel (design pass, 2026-12-22): white pages, one brand green (`brand`), turmeric only in the logo and
   notices, tiffin steel (`steel`, `steel-dark`) for rules and outlines. Type: Mukta for text (`font-sans`) and Rozha One
-  for big headings (`font-display`), both from Indian type foundries. The landing hero shows four meal tiles (founder, 2026-12-24: Indian thali, gym meal prep, veg protein bowl, Punjabi tiffin; `public/images/style-*.webp`, each linking to `/kitchens?style=`; made with Stable
+  for big headings (`font-display`), both from Indian type foundries. The landing hero shows four meal tiles (on phones a swipe row between the headline and the city box, so food and
+  the button are on the first screen; founder, 2026-12-24: Indian thali, gym meal prep, veg protein bowl, Punjabi tiffin; `public/images/style-*.webp`, each linking to `/kitchens?style=`; made with Stable
   Diffusion XL, open licence that allows commercial use; captioned as an illustration and never shown as any kitchen's own food; tiles come in 320 and 640 px so
   the page stays within the LCP budget). `HeroDelivery` (`components/landing/hero-delivery.tsx`, founder 2026-12-22) now
   has its own large section, "From their kitchen to your door": someone orders on a phone, a local kitchen cooks, the

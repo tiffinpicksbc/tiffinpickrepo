@@ -30,7 +30,7 @@ for (const path of [
 
 test("landing page has SEO metadata and structured data", async ({ page }) => {
   await page.goto("/");
-  await expect(page).toHaveTitle(/tiffin service in Vancouver, Surrey/i);
+  await expect(page).toHaveTitle(/tiffin service and meal plans in Vancouver, Surrey/i);
   await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /tiffin/i);
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /opengraph-image/);
   const jsonLd = await page.locator('script[type="application/ld+json"]').allTextContents();
@@ -68,11 +68,28 @@ test("every service city has a page with its city already chosen, listed in the 
   await expect(page.locator('#join input[name="next"]')).toHaveValue(
     "/account/welcome?city=north_vancouver_district",
   );
-  await expect(page).toHaveTitle(/Indian tiffin service in North Vancouver \(District\)/);
+  await expect(page).toHaveTitle(/Tiffin service and meal plans in North Vancouver \(District\)/);
   expect((await request.get("/tiffin/seattle")).status()).toBe(404);
   const sitemap = await (await request.get("/sitemap.xml")).text();
   expect(sitemap).toContain("/tiffin/surrey");
   expect(sitemap).toContain("/tiffin/harrison-hot-springs");
+});
+
+test("search engines get the title, description and canonical link in the head", async ({ request }) => {
+  const googlebot = {
+    "User-Agent": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
+  };
+  for (const path of ["/", "/kitchens", "/tiffin/surrey"]) {
+    const html = await (await request.get(path, { headers: googlebot })).text();
+    const head = html.slice(0, html.indexOf("</head>"));
+    expect(head, path).toMatch(/<title>[^<]+<\/title>/);
+    expect(head, path).toContain('name="description"');
+    expect(head, path).toContain('rel="canonical"');
+  }
+  expect((await request.get("/favicon.ico")).status()).toBe(200);
+  const robots = await (await request.get("/robots.txt")).text();
+  expect(robots).toContain("Disallow: /kitchen/");
+  expect(robots).not.toMatch(/Disallow: \/kitchens/);
 });
 
 test("unknown pages get a helpful 404", async ({ page }) => {
