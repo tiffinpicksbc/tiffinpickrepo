@@ -12,7 +12,7 @@ export default defineConfig({
     // Custom domains: Cloudflare creates the DNS records and certificates on deploy (the zones are on this
     // account). The app redirects www and tiffinpicks.com to https://tiffinpicks.ca (next.config.ts).
     domains: ["tiffinpicks.ca", "www.tiffinpicks.ca", "tiffinpicks.com", "www.tiffinpicks.com"],
-    // Kept on as a fallback while the custom domains settle in: https://tiffinpickrepo.arpit-chavhan.workers.dev
+    // Kept on as a fallback while the custom domains settle in (the Worker's workers.dev address).
     workersDev: true,
     previewUrls: false,
     assets: {
