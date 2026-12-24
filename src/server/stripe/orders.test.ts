@@ -12,6 +12,7 @@ vi.mock("@/server/supabase/service", () => ({
 }));
 const sendEmail = vi.fn();
 vi.mock("@/server/email", () => ({ sendEmail }));
+vi.mock("@/server/kitchens", () => ({ orderRules: async () => ({ change_cutoff_hours: 12 }) }));
 const stripeApi = {
   paymentIntents: { retrieve: vi.fn() },
   refunds: { list: vi.fn() },

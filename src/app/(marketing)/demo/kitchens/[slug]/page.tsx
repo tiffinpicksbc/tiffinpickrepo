@@ -5,21 +5,15 @@ import { AllergenList, AllergenNotice } from "@/components/demo/allergens";
 import { CompareToggle, CompareTray } from "@/components/demo/compare";
 import { DemoNotice, DietTags, SampleBadge } from "@/components/demo/demo-chrome";
 import { samplePhotos } from "@/lib/demo/photos";
+import { demoChoices } from "@/lib/demo/order";
 import { ButtonLink } from "@/components/ui/button";
 import { shortCityLabel } from "@/lib/constants/cities";
 import { DIETS, labelFor } from "@/lib/constants/options";
 import { waitlistAccount } from "@/server/waitlist-account";
 import { SignedInSwitch } from "@/components/account/signed-in-switch";
-import {
-  DEMO_KITCHEN_NAMES,
-  findDemoKitchen,
-  formatCad,
-  lowestPerMealCents,
-  perMealCents,
-} from "@/lib/demo/kitchens";
+import { DEMO_KITCHEN_NAMES, findDemoKitchen, formatCad, lowestPerMealCents } from "@/lib/demo/kitchens";
 
 type Params = Promise<{ slug: string }>;
-type SearchParams = Promise<{ plan?: string }>;
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const kitchen = findDemoKitchen((await params).slug);
@@ -29,35 +23,11 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   };
 }
 
-export default async function DemoKitchenPage({
-  params,
-  searchParams,
-}: {
-  params: Params;
-  searchParams: SearchParams;
-}) {
+export default async function DemoKitchenPage({ params }: { params: Params }) {
   const kitchen = findDemoKitchen((await params).slug);
   if (!kitchen) notFound();
-  // A sample kitchen's plans can be picked like a real one (founder, 2026-12-24: "people want to see that"), then the
-  // page shows a sample order that says plainly it is a demo.
-  const choices = [
-    {
-      key: "trial",
-      name: "Trial meal",
-      meals: 1,
-      priceCents: kitchen.trialPriceCents,
-      note: "One tiffin, no commitment",
-    },
-    ...kitchen.plans.map((p, i) => ({
-      key: String(i),
-      name: p.name,
-      meals: p.meals,
-      priceCents: p.priceCents,
-      note: `${formatCad(perMealCents(p))} per meal`,
-    })),
-  ];
-  const { plan: planKey } = await searchParams;
-  const chosen = choices.find((c) => c.key === planKey);
+  // A sample kitchen's plans go through a sample checkout, payment and receipt (founder, 2026-12-24).
+  const choices = demoChoices(kitchen);
   const photos = samplePhotos(kitchen);
 
   const facts = [
@@ -140,27 +110,26 @@ export default async function DemoKitchenPage({
             <h2 id="plans-heading" className="text-xl font-bold">
               Plans and prices
             </h2>
-            <p className="mt-1 text-sm text-muted">Tap a plan to see what ordering it looks like.</p>
+            <p className="mt-1 text-sm text-muted">
+              Tap a plan to try ordering it. It&apos;s a demo, so nothing is paid.
+            </p>
             <ul className="mt-4 grid gap-3 sm:grid-cols-3">
               {choices.map((c) => (
                 <li key={c.key}>
                   <Link
-                    href={`/demo/kitchens/${kitchen.slug}?plan=${c.key}#sample-order`}
-                    scroll={false}
-                    aria-current={chosen?.key === c.key ? "true" : undefined}
-                    className="press block h-full rounded-2xl border border-line p-4 transition-colors hover:border-brand aria-[current]:border-2 aria-[current]:border-brand aria-[current]:bg-brand-soft"
+                    href={`/demo/kitchens/${kitchen.slug}/order?plan=${c.key}`}
+                    className="press block h-full rounded-2xl border border-line p-4 transition-colors hover:border-brand"
                   >
                     <span className="block text-sm font-semibold text-muted">{c.name}</span>
                     <span className="mt-1 block text-2xl font-bold">{formatCad(c.priceCents)}</span>
                     <span className="mt-1 block text-sm text-muted">{c.note}</span>
                     <span className="mt-3 block text-sm font-semibold text-brand">
-                      {chosen?.key === c.key ? "Picked" : "Pick this plan"}
+                      Order this plan (demo)
                     </span>
                   </Link>
                 </li>
               ))}
             </ul>
-            {chosen && <SampleOrder kitchenName={kitchen.name} slug={kitchen.slug} choice={chosen} />}
             <p className="mt-3 text-sm text-muted">
               At launch you will pay online when you order, and see every fee before you pay. The kitchen
               delivers to you.
@@ -234,46 +203,5 @@ async function AccountPrompt() {
         See real kitchens
       </ButtonLink>
     </>
-  );
-}
-
-type Choice = { key: string; name: string; meals: number; priceCents: number };
-
-/** What ordering looks like, with sample numbers. Nothing is ordered and nothing is paid. */
-function SampleOrder({ kitchenName, slug, choice }: { kitchenName: string; slug: string; choice: Choice }) {
-  return (
-    <div id="sample-order" className="mt-5 scroll-mt-24 rounded-2xl border-2 border-dashed border-steel p-5">
-      <p role="status" className="rounded-xl bg-turmeric-soft p-3 font-semibold">
-        Demo only: this is a sample kitchen, so nothing is ordered and no payment is taken.
-      </p>
-      <h3 className="mt-4 text-lg font-bold">Your sample order</h3>
-      <p className="text-sm text-muted">
-        {choice.name} from {kitchenName} ({choice.meals} {choice.meals === 1 ? "meal" : "meals"})
-      </p>
-      <dl className="mt-3 space-y-2">
-        <div className="flex justify-between">
-          <dt>Food</dt>
-          <dd>{formatCad(choice.priceCents)}</dd>
-        </div>
-        <div className="flex justify-between text-muted">
-          <dt>Delivery</dt>
-          <dd>Set by each kitchen</dd>
-        </div>
-        <div className="flex justify-between border-t border-line pt-2 font-semibold">
-          <dt>Total before delivery</dt>
-          <dd>{formatCad(choice.priceCents)}</dd>
-        </div>
-      </dl>
-      <p className="mt-3 text-sm text-muted">
-        With a real kitchen you would next pick your first day, add your address and pay online. The kitchen
-        then confirms and delivers each meal on its days.
-      </p>
-      <div className="mt-4 flex flex-wrap gap-3">
-        <ButtonLink href="/kitchens">See real kitchens</ButtonLink>
-        <ButtonLink href={`/demo/kitchens/${slug}#plans-heading`} variant="secondary">
-          Clear this sample order
-        </ButtonLink>
-      </div>
-    </div>
   );
 }
