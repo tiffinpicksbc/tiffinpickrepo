@@ -106,6 +106,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             </li>
             <li>
               <Link
+                href="/admin/communities"
+                className="block border-b-2 border-transparent py-3 hover:border-ink"
+              >
+                Communities
+              </Link>
+            </li>
+            <li>
+              <Link
                 href="/admin/plan-templates"
                 className="block border-b-2 border-transparent py-3 hover:border-ink"
               >
