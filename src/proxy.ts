@@ -2,10 +2,20 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 /**
- * Keeps a signed-in visitor's Supabase session fresh on every page, so they stay signed in (the access token
+ * Sends plain-http visits to https. Then keeps a signed-in visitor's Supabase session fresh on every page, so they stay signed in (the access token
  * lasts an hour; the refresh token renews it). Visitors without an auth cookie skip the call entirely.
  */
 export async function proxy(request: NextRequest) {
+  // Always the secure address (founder, 2026-12-24: a phone opened http://tiffinpicks.ca and showed "Not Secure").
+  // Only on our own domains: local and test servers run on plain http.
+  const insecure =
+    request.nextUrl.protocol === "http:" || request.headers.get("x-forwarded-proto") === "http";
+  if (insecure && /(^|\.)tiffinpicks\.(ca|com)$/.test(request.nextUrl.hostname)) {
+    const url = request.nextUrl.clone();
+    url.protocol = "https:";
+    url.port = "";
+    return NextResponse.redirect(url, 308);
+  }
   let response = NextResponse.next({ request });
   if (!request.cookies.getAll().some((c) => c.name.startsWith("sb-") && c.name.includes("-auth-token"))) {
     return response;
