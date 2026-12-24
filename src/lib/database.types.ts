@@ -89,6 +89,40 @@ isOneToOne: false
       referencedColumns: ["city"]
     }
                   ]
+                },"community_searches": {
+                  Row: {
+                    "added": number,"id": number,"place": string,"results": number,"searched_at": string,"searched_by": string | null,"searches": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "added": number,"id"?: never,"place": string,"results": number,"searched_at"?: string,"searched_by"?: string | null,"searches": number
+                  }
+                  Update: {
+                    "added"?: number,"id"?: never,"place"?: string,"results"?: number,"searched_at"?: string,"searched_by"?: string | null,"searches"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"customer_communities": {
+                  Row: {
+                    "campus": string | null,"city": string | null,"created_at": string,"found_by": string,"id": string,"kind": string,"link": string,"link_key": string | null,"name": string,"notes": string | null,"status": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "campus"?: string | null,"city"?: string | null,"created_at"?: string,"found_by"?: string,"id"?: string,"kind": string,"link": string,"link_key"?: never,"name": string,"notes"?: string | null,"status"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "campus"?: string | null,"city"?: string | null,"created_at"?: string,"found_by"?: string,"id"?: string,"kind"?: string,"link"?: string,"link_key"?: never,"name"?: string,"notes"?: string | null,"status"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "customer_communities_city_fkey"
+      columns: ["city"]
+isOneToOne: false
+      referencedRelation: "service_cities"
+      referencedColumns: ["city"]
+    }
+                  ]
                 },"deliveries": {
                   Row: {
                     "courier_name": string | null,"created_at": string,"deliver_on": string,"delivered_at": string | null,"delivered_photo_path": string | null,"dispatched_at": string | null,"eta_from": string | null,"eta_to": string | null,"failure_reason": string | null,"id": string,"kitchen_closed": boolean,"order_id": string,"status": Database["public"]['Enums']["delivery_status"],"updated_at": string,"vendor_id": string,"window_end": string,"window_start": string,"meal_changeable": boolean | null
@@ -730,6 +764,12 @@ isOneToOne: false
 "accept_vendor_agreement":
 { Args: { "p_version": string }; Returns: undefined
                            },
+"add_community":
+{ Args: { "p_campus"?: string,"p_city"?: string,"p_kind": string,"p_link": string,"p_name": string }; Returns: string
+                           },
+"add_found_communities":
+{ Args: { "p_found": Json,"p_place": string,"p_results": number,"p_searches": number }; Returns: number
+                           },
 "add_found_prospects":
 { Args: { "p_city": string,"p_found": Json,"p_results": number }; Returns: number
                            },
@@ -1075,6 +1115,9 @@ isOneToOne: false
                            },
 "set_city_orders_open":
 { Args: { "p_city": string,"p_open": boolean }; Returns: boolean
+                           },
+"set_community_status":
+{ Args: { "p_id": string,"p_notes"?: string,"p_status": string }; Returns: undefined
                            },
 "set_kitchen_test":
 { Args: { "p_test": boolean,"p_vendor": string }; Returns: undefined

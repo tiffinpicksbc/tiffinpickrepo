@@ -2,11 +2,11 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import { logError } from "@/lib/log";
+import { braveSearch, searchesLeft, searchPause } from "@/server/search/brave";
 import {
   candidateUrls,
   CITIES_PER_RUN,
   type FoundProspect,
-  MONTHLY_SEARCH_LIMIT,
   nextCities,
   PAGES_PER_RUN,
   prospectFromPage,
@@ -27,48 +27,16 @@ export type FindMoreResult =
   | { ok: true; cities: string[]; results: number; checked: number; added: number }
   | { ok: false; reason: "not_configured" | "search_failed" | "monthly_limit" };
 
-const ENDPOINT = "https://api.search.brave.com/res/v1/web/search";
-
-async function search(query: string, key: string): Promise<SearchResult[] | null> {
-  try {
-    const url = new URL(ENDPOINT);
-    url.search = new URLSearchParams({
-      q: query,
-      country: "CA",
-      count: "20",
-      safesearch: "moderate",
-    }).toString();
-    const response = await fetch(url, {
-      headers: { accept: "application/json", "X-Subscription-Token": key },
-      signal: AbortSignal.timeout(10_000),
-    });
-    if (!response.ok) {
-      logError("prospect search failed", { status: response.status });
-      return null;
-    }
-    const body = (await response.json()) as { web?: { results?: SearchResult[] } };
-    return body.web?.results ?? [];
-  } catch (error) {
-    logError("prospect search failed", { error });
-    return null;
-  }
-}
-
-const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
 export async function findMoreProspects(supabase: SupabaseClient<Database>): Promise<FindMoreResult> {
   const key = serverEnv.braveSearchApiKey();
   if (!key) return { ok: false, reason: "not_configured" };
 
+  if (!(await searchesLeft(supabase, CITIES_PER_RUN * 2))) return { ok: false, reason: "monthly_limit" };
   const [cities, { data: searches }, { data: known }] = await Promise.all([
     serviceCities(),
     supabase.from("prospect_searches").select("city, searched_at").order("searched_at", { ascending: false }),
     supabase.from("kitchen_prospects").select("website_host"),
   ]);
-  // Two searches per city searched; stop for the month before the free credit could run out.
-  const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString();
-  const thisMonth = (searches ?? []).filter((s) => s.searched_at >= monthStart).length * 2;
-  if (thisMonth + CITIES_PER_RUN * 2 > MONTHLY_SEARCH_LIMIT) return { ok: false, reason: "monthly_limit" };
   const last = new Map<string, string>();
   for (const s of searches ?? []) if (!last.has(s.city)) last.set(s.city, s.searched_at);
   const knownHosts = new Set((known ?? []).flatMap((k) => (k.website_host ? [k.website_host] : [])));
@@ -84,10 +52,10 @@ export async function findMoreProspects(supabase: SupabaseClient<Database>): Pro
   for (const city of picked) {
     const found: SearchResult[] = [];
     for (const query of searchQueries(label.get(city) ?? city)) {
-      const page = await search(query, key);
+      const page = await braveSearch(query, key);
       if (!page) return { ok: false, reason: "search_failed" };
       found.push(...page);
-      await pause(1100); // the API allows about one search a second on the smallest plan
+      await searchPause();
     }
     results += found.length;
     const urls = candidateUrls(found, knownHosts).slice(0, Math.max(0, PAGES_PER_RUN - checked));

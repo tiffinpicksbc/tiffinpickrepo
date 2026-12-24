@@ -401,6 +401,17 @@ pnpm exec supabase migration new <name>
   stops at `MONTHLY_SEARCH_LIMIT` (400) searches a month, inside Brave's free monthly credit, so it never costs money.
   Supabase's API refuses `update` without `where` (error 21000) though direct test connections allow it: always add
   one, even on the one-row `platform_settings` (`where id`).
+- Finding customers (founder, 2026-12-23, `20270207000000_customer_communities`, `/admin/communities`): groups where
+  customers gather (student groups and clubs, Facebook and housing groups, campus pages, community organisations) for
+  the founder to contact or post in personally. **Groups only, never individual people** (PIPEDA, BC PIPA, CASL): we
+  keep the group's public name and link, nothing about members, and send no email from here. Admin-only table
+  `customer_communities` (unique by `link_key`, the link without scheme, www, query or trailing slash), status to
+  contact / contacted / posted / said no / not a fit (`set_community_status()`, audited). Free path: per-campus Google
+  search links (`communitySearchLinks()`) and "Add a group" (`add_community()`). "Find more groups"
+  (`server/communities/find-more.ts`, pure parts in `lib/communities/discover.ts`) searches 3 campuses a press with
+  Brave and keeps Facebook groups, Instagram accounts, subreddits and campus-site pages whose title names our
+  customers (`communityFromResult()`), without opening them (`add_found_communities()`, `community_searches`). Both
+  finders share `MONTHLY_SEARCH_LIMIT` (`searchesLeft()` in `server/search/brave.ts`), so searching stays free.
 - Reliability: CI's "Secret scan" job runs a pinned, checksum-verified gitleaks over every commit and fails on a
   leaked key (add a `.gitleaks.toml` allowlist entry, with a comment saying why, only for sample values that are
   not secrets). Dependabot (`.github/dependabot.yml`) opens npm updates weekly and GitHub Actions updates monthly,
