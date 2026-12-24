@@ -66,6 +66,13 @@ export function launchCreditText(
   return `Join the waitlist and get ${formatCents(r.launch_credit_cents)} off your first plan${min}.`;
 }
 
+/**
+ * Shown wherever an offer is (founder, 2026-12-24): we can end the offers at any time; credits already given still
+ * work until they expire. Ending one = setting its amount to $0 on /admin/terms.
+ */
+export const CREDIT_OFFER_TERMS =
+  "Tiffin Picks can change or end these offers at any time. After that no new credits are given, but credits you already have can still be used until they expire.";
+
 /** Invite links (founder, 2026-12-24): /r/<code>, remembered in this cookie until the friend joins the waitlist. */
 export const REFERRAL_COOKIE = "tp_ref";
 export const isReferralCode = (code: string) => /^[A-HJ-NP-Z2-9]{8}$/i.test(code);

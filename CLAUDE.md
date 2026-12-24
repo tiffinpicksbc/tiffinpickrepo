@@ -441,7 +441,10 @@ pnpm exec supabase migration new <name>
   delivered, trigger `deliveries_reward_referral` gives the inviter a `referral` credit (`referral_credit_cents`, $5,
   same minimum order and expiry as other credits), at most `referral_monthly_limit` (5) a Vancouver month, past which
   the referral closes as `over_limit`. Amounts on `/admin/terms` (`set_referral_rules()`, audited), shown through
-  `credit_rules()`. `referrals` holds the friend's email and is admin-only; we never email the friend.
+  `credit_rules()`. `referrals` holds the friend's email and is admin-only; we never email the friend. The code (8 letters and numbers, unique,
+  shown on `/account`) can also be typed into the waitlist form ("Have an invite code from a friend?", `inviteCode`);
+  a typed code wins over the cookie. Every offer shows `CREDIT_OFFER_TERMS` (founder, 2026-12-24: we can end the offers
+  at any time; credits already given still work until they expire). Ending an offer = setting its amount to $0.
 - Kitchen contracts (founder, 2026-12-23, `20270209000000_kitchen_contracts`): at `/admin/kitchens/<id>/contract` an
   admin starts a kitchen's contract from the standard DRAFT agreement and that kitchen's terms (`contractDraft()`,
   `lib/legal/kitchen-contract.ts`), edits the text (`save_kitchen_contract()`, drafts only, one draft or sent contract per

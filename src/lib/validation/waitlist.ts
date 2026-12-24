@@ -24,6 +24,14 @@ export const customerWaitlistSchema = z.object({
     .default([])
     .transform((d) => Array.from(new Set(d))),
   consentEmail: checkbox,
+  // A friend's invite code (founder, 2026-12-24), typed in; optional. Spaces and dashes are ignored.
+  inviteCode: z
+    .string()
+    .trim()
+    .transform((v) => v.replace(/[\s-]/g, "").toUpperCase())
+    .refine((v) => v === "" || /^[A-HJ-NP-Z2-9]{8}$/.test(v), "Check the code: it has 8 letters and numbers.")
+    .transform((v) => v || undefined)
+    .optional(),
 });
 
 export type CustomerWaitlistInput = z.infer<typeof customerWaitlistSchema>;

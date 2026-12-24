@@ -121,7 +121,9 @@ async function Terms() {
         </h2>
         <p className="mt-1 mb-5 text-sm text-muted">
           Credits come off the food price and out of our commission, so kitchens always earn the same. A
-          credit is only used on an order whose commission covers it, so we never lose money on an order.
+          credit is only used on an order whose commission covers it, so we never lose money on an order. To
+          end an offer, set its amount to $0: no new credits are given, and credits already given still work
+          until they expire. Customers are told we can end the offers at any time.
         </p>
         <CreditRulesForm
           current={{

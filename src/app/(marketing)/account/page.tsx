@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { InviteLink } from "@/components/account/invite-link";
-import { creditLine, earnCreditText, referralText } from "@/lib/marketplace/credits";
+import { CREDIT_OFFER_TERMS, creditLine, earnCreditText, referralText } from "@/lib/marketplace/credits";
 import { site } from "@/lib/site";
 import { orderStatusLabel } from "@/lib/marketplace/orders";
 import { CATERING_REQUEST_STATUS_LABELS } from "@/lib/validation/catering";
@@ -109,7 +109,8 @@ export default async function AccountPage() {
             </ul>
           )}
           <p className="mt-3 text-sm text-muted">
-            Credits come off automatically at checkout and are paid by Tiffin Picks, not the kitchen.
+            Credits come off automatically at checkout and are paid by Tiffin Picks, not the kitchen.{" "}
+            {CREDIT_OFFER_TERMS}
           </p>
         </section>
       )}
@@ -122,7 +123,14 @@ export default async function AccountPage() {
           <p className="mt-2 text-muted">
             Send your link to a friend. When they join the waitlist through it: {inviteText}
           </p>
+          <p className="mt-4">
+            Your invite code: <strong className="font-mono text-lg tracking-wider">{referral.code}</strong>
+            <span className="block text-sm text-muted">
+              Only yours. Friends can open your link below, or type the code when they join.
+            </span>
+          </p>
           <InviteLink url={`${site.url}/r/${referral.code}`} />
+          <p className="mt-2 text-xs text-muted">{CREDIT_OFFER_TERMS}</p>
           {referral.joined > 0 && (
             <p className="mt-1 text-sm">
               {referral.joined} {referral.joined === 1 ? "friend has" : "friends have"} joined through your

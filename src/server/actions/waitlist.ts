@@ -87,16 +87,20 @@ export async function joinCustomerWaitlist(_prev: FormState, form: FormData): Pr
     logError("customer waitlist insert failed", { code: error.code });
     return { status: "error", message: FAILED, values: raw };
   }
-  if (!error) await recordReferral(d.email);
+  if (!error) await recordReferral(d.email, d.inviteCode);
   return { status: "success" };
 }
 
-/** A new sign-up through a friend's invite link (cookie set by /r/<code>). Never blocks joining. */
-async function recordReferral(email: string) {
+/**
+ * A new sign-up with a friend's invite code: typed into the form, or remembered from their link (cookie set by
+ * /r/<code>). Never blocks joining.
+ */
+async function recordReferral(email: string, typed?: string) {
   const jar = await cookies();
-  const code = jar.get(REFERRAL_COOKIE)?.value;
+  const fromLink = jar.get(REFERRAL_COOKIE)?.value;
+  if (fromLink) jar.delete(REFERRAL_COOKIE);
+  const code = typed ?? fromLink;
   if (!code) return;
-  jar.delete(REFERRAL_COOKIE);
   if (!isReferralCode(code)) return;
   const { error } = await createServiceClient().rpc("record_referral", { p_code: code, p_email: email });
   if (error) logError("record_referral failed", { code: error.code });

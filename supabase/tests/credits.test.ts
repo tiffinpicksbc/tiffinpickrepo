@@ -116,6 +116,21 @@ describe("waitlist welcome credit", () => {
     expect(credits).toEqual([{ kind: "launch", used_on: expect.stringMatching(/^TP-/) }]);
   });
 
+  it("once the offer ends, no new credits are given but credits already given still work", async () => {
+    await joinWaitlist();
+    await as(customerId, () => db.query("select public.my_credits()"));
+    await db.query("update public.platform_settings set launch_credit_cents = 0 where id");
+    expect((await order(await place())).credit_cents).toBe(1000);
+    const other = await createUser(db);
+    await db.query(
+      "insert into public.waitlist_students (email, city) select email, 'surrey' from auth.users where id = $1",
+      [other],
+    );
+    expect(
+      (await as(other, async () => (await db.query("select id from public.my_credits()")).rows)).length,
+    ).toBe(0);
+  });
+
   it("is only for customers on the waitlist, and only once", async () => {
     expect((await order(await place())).credit_cents).toBe(0);
     await joinWaitlist();

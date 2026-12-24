@@ -51,6 +51,39 @@ test("a customer shares their invite link and sees the friend who joined through
   }
 });
 
+test("a friend can type the invite code instead of opening the link", async ({ page, browser }) => {
+  const inviter = await signInWithLink(page, { next: "/account" });
+  const code = (await page
+    .getByText(/^[A-HJ-NP-Z2-9]{8}$/)
+    .first()
+    .textContent())!.trim();
+  const friendContext = await browser.newContext();
+  const friend = await friendContext.newPage();
+  const email = uniqueEmail("typed");
+  try {
+    await friend.goto("/#join");
+    await friend.getByLabel("Email", { exact: true }).fill(email);
+    await friend.getByLabel("City").selectOption("surrey");
+    await friend.getByText("Have an invite code from a friend?").click();
+    await friend.getByLabel(/Invite code/).fill("WRONG000");
+    await friend.getByRole("button", { name: "Join the waitlist" }).click();
+    await expect(friend.getByText("Check the code: it has 8 letters and numbers.")).toBeVisible();
+    await friend.getByLabel(/Invite code/).fill(code.toLowerCase());
+    await friend.getByRole("button", { name: "Join the waitlist" }).click();
+    await expect
+      .poll(
+        async () =>
+          (await sql("select referrer_id from public.referrals where referred_email = $1", [email]))[0]
+            ?.referrer_id,
+      )
+      .toBe(inviter.id);
+  } finally {
+    await friendContext.close();
+    await sql("delete from public.referrals where referred_email = $1", [email]);
+    await sql("delete from public.waitlist_students where email = $1", [email]);
+  }
+});
+
 test("an unknown invite code still opens the waitlist", async ({ page }) => {
   await page.goto("/r/not-a-code");
   await expect(page).toHaveURL(/\/\?invited=1#join$/);
