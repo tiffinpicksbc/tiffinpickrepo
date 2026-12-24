@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { WaitlistSignup } from "@/components/forms/waitlist-signup";
+import { SignUp } from "@/components/forms/sign-up";
 import { JsonLd } from "@/components/json-ld";
 import { CAMPUSES } from "@/lib/constants/campuses";
 import { BUILT_IN_CITIES, cityAreas, cityFromSlug, citySlug, REGIONS } from "@/lib/constants/cities";
@@ -11,7 +11,7 @@ import { liveKitchens, openCities, prospectCount } from "@/server/kitchens";
 import { cityOptions } from "@/server/cities";
 
 // One page per service city, for people searching "tiffin service in <city>". These pages make no claim that
-// kitchens are already there: they explain the launch and collect waitlist sign-ups for that city.
+// kitchens are already there: they explain what's coming and take sign-ups for that city.
 
 type Params = Promise<{ city: string }>;
 
@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const name = city.short;
   return {
     title: `Indian tiffin service in ${name}`,
-    description: `Home-style Indian tiffin from local kitchens that deliver in ${name}. Compare prices, menus and delivery days. Made for students, open to everyone. Join the waitlist.`,
+    description: `Home-style Indian tiffin from local kitchens that deliver in ${name}. Compare prices, menus and delivery days. Made for students, open to everyone. Sign up free.`,
     alternates: { canonical: `/tiffin/${citySlug(city.value)}` },
   };
 }
@@ -93,14 +93,14 @@ export default async function CityPage({ params }: { params: Params }) {
           <p className="mt-5 text-lg text-muted">
             Home-style tiffin from local kitchens that deliver in {name}
             {areas.length > 0 && <>, including {areas.join(", ").replace(/, ([^,]+)$/, " and $1")}</>}. Made
-            for students, open to everyone. We&apos;re signing up kitchens now and will launch first in the
-            cities where the most people join the waitlist.
+            for students, open to everyone. Kitchens show up here as they join and we&apos;ve checked their
+            permit.
           </p>
           <a
             href="#join"
             className="mt-6 inline-flex min-h-12 items-center rounded-xl bg-brand px-5 font-semibold text-white hover:bg-brand-dark lg:hidden"
           >
-            Join the {name} waitlist
+            Sign up in {name}
           </a>
 
           {campuses.length > 0 && (
@@ -148,10 +148,10 @@ export default async function CityPage({ params }: { params: Params }) {
           className="scroll-mt-20 self-start rounded-3xl border border-line p-5 shadow-xl shadow-black/5 sm:p-8 lg:sticky lg:top-24"
         >
           <h2 id="join-heading" className="text-2xl font-bold tracking-tight">
-            Join the {name} waitlist
+            Sign up in {name}
           </h2>
-          <p className="mt-1 mb-6 text-muted">Takes 20 seconds. We&apos;ll email you when we launch here.</p>
-          <WaitlistSignup defaultCity={city.value} cities={cities} />
+          <p className="mt-1 mb-6 text-muted">Takes 20 seconds. See the kitchens that deliver here.</p>
+          <SignUp city={city.value} cities={cities} />
         </section>
       </div>
 
@@ -203,7 +203,7 @@ async function KitchensHere({ city, name }: { city: string; name: string }) {
       </span>
       <span className="mt-1 block text-sm text-muted">
         We&apos;re inviting them to join. Kitchens show here once they sign up and we&apos;ve checked their
-        permit. Join the waitlist to hear when they do.
+        permit. Sign up to hear when they do.
       </span>
     </p>
   );

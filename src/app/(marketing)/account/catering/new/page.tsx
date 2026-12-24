@@ -34,7 +34,7 @@ export default async function NewCateringRequestPage() {
         {cities.length === 0 ? (
           <p className="rounded-2xl border border-line p-5">
             Ordering isn&apos;t open in any city yet, so kitchens can&apos;t take catering requests.
-            We&apos;ll email you when it opens if you&apos;re on the waitlist.
+            We&apos;ll email you when it opens if you said we may email you.
           </p>
         ) : (
           <CateringRequestForm

@@ -121,12 +121,12 @@ export default async function AccountPage() {
             Invite a friend
           </h2>
           <p className="mt-2 text-muted">
-            Send your link to a friend. When they join the waitlist through it: {inviteText}
+            Send your link to a friend. When they sign up through it: {inviteText}
           </p>
           <p className="mt-4">
             Your invite code: <strong className="font-mono text-lg tracking-wider">{referral.code}</strong>
             <span className="block text-sm text-muted">
-              Only yours. Friends can open your link below, or type the code when they join.
+              Only yours. Friends can open your link below, or type the code when they sign up.
             </span>
           </p>
           <InviteLink url={`${site.url}/r/${referral.code}`} />

@@ -18,35 +18,29 @@ export default function CitiesPage() {
   );
 }
 
-const openedOn = (iso: string) =>
-  new Date(iso).toLocaleDateString("en-CA", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    timeZone: "America/Vancouver",
-  });
-
 async function Cities() {
   const { supabase } = await requireAdmin();
   const [{ data: rows }, kitchens, cities] = await Promise.all([
-    supabase.from("service_cities").select("city, orders_open, opened_at"),
+    supabase.from("service_cities").select("city, orders_open"),
     liveKitchens(),
     serviceCities(),
   ]);
   const byCity = new Map((rows ?? []).map((r) => [r.city, r]));
-  const openCount = (rows ?? []).filter((r) => r.orders_open).length;
+  const pausedCount = (rows ?? []).filter((r) => !r.orders_open).length;
 
   return (
     <div className="space-y-8">
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Cities</h1>
         <p className="mt-1 max-w-2xl text-muted">
-          Customers can browse kitchens in every city. Ordering opens one city at a time: turn it on once
-          kitchens there are ready. Cities that are not open show &ldquo;Ordering opens soon&rdquo;. Every
-          change is logged.
+          Ordering opens by itself in a city once a listed kitchen delivers there (new kitchens show up for
+          customers as they join). Pause a city only to stop new orders there for a while; orders already
+          placed carry on. Every change is logged.
         </p>
         <p className="mt-2 text-sm font-semibold">
-          Ordering is open in {openCount} of {cities.length} cities.
+          {pausedCount === 0
+            ? "No city is paused."
+            : `Ordering is paused in ${pausedCount} of ${cities.length} cities.`}
         </p>
       </div>
 
@@ -59,8 +53,8 @@ async function Cities() {
         </h2>
         <p className="mt-1 mb-5 max-w-2xl text-sm text-muted">
           It appears in every city list (sign-up, kitchen delivery areas, browse) and gets its own page.
-          Ordering there starts closed. A city can&apos;t be removed once added, because orders and kitchens
-          point to it.
+          Ordering there opens once a kitchen delivers there. A city can&apos;t be removed once added, because
+          orders and kitchens point to it.
         </p>
         <AddCityForm />
       </section>
@@ -83,9 +77,11 @@ async function Cities() {
                     <div>
                       <p className="font-semibold">{name}</p>
                       <p className="text-sm text-muted">
-                        {open && row?.opened_at
-                          ? `Ordering open since ${openedOn(row.opened_at)}`
-                          : "Not open yet"}
+                        {!open
+                          ? "Ordering paused"
+                          : listed > 0
+                            ? "Ordering open"
+                            : "Opens when a kitchen delivers here"}
                         {" · "}
                         {listed} listed {listed === 1 ? "kitchen delivers" : "kitchens deliver"} here
                       </p>
@@ -96,9 +92,9 @@ async function Cities() {
                       <Button
                         type="submit"
                         variant={open ? "secondary" : "primary"}
-                        aria-label={`${open ? "Close" : "Open"} ordering in ${name}`}
+                        aria-label={`${open ? "Pause" : "Resume"} ordering in ${name}`}
                       >
-                        {open ? "Close ordering" : "Open ordering"}
+                        {open ? "Pause ordering" : "Resume ordering"}
                       </Button>
                     </form>
                   </li>

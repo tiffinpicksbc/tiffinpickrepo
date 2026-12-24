@@ -162,4 +162,5 @@ where code in ('TP-SAMPLE1', 'TP-SAMPLE2');
 
 -- SAMPLE city switch (local development only): ordering is open in Surrey, so the SAMPLE kitchens show both
 -- states, open (Surrey) and "Ordering opens soon" (everywhere else). Every city starts closed in production.
-update public.service_cities set orders_open = true, opened_at = now() where city = 'surrey';
+-- Ordering is on everywhere by default (it opens where a listed kitchen delivers); pause all but Surrey locally.
+update public.service_cities set orders_open = (city = 'surrey') where true;

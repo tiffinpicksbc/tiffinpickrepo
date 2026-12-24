@@ -3,7 +3,7 @@ import { DietMark } from "@/components/demo/demo-chrome";
 import { KitchenRow } from "@/components/demo/kitchen-row";
 import { LocationButton } from "@/components/demo/location-button";
 import { CityOptions } from "@/components/forms/form-parts";
-import { WaitlistSignup } from "@/components/forms/waitlist-signup";
+import { SignUp } from "@/components/forms/sign-up";
 import { JsonLd } from "@/components/json-ld";
 import { Faq, FAQ, faqJsonLd } from "@/components/landing/faq";
 import { ScrollTiffin } from "@/components/landing/scroll-tiffin";
@@ -254,16 +254,16 @@ export default async function HomePage() {
         <div className="grid gap-8 rounded-3xl bg-brand p-6 text-white sm:p-10 lg:grid-cols-[1fr_1.2fr] lg:gap-12">
           <div>
             <h2 id="join-heading" className="font-display text-4xl leading-tight">
-              Join the waitlist
+              Sign up
             </h2>
             <p className="mt-3 text-lg text-white/85">
-              Takes 20 seconds. Tell us your city and we&apos;ll bring kitchens to the cities with the most
-              interest first.
+              Takes 20 seconds, no password. Tell us your city and see the kitchens that deliver there. New
+              kitchens show up as they join.
             </p>
-            <p className="mt-6 text-white/90">One email when we launch in your city. Unsubscribe any time.</p>
+            <p className="mt-6 text-white/90">We email you only if you say so. Unsubscribe any time.</p>
           </div>
           <div className="rounded-2xl bg-surface p-5 text-ink shadow-xl sm:p-6">
-            <WaitlistSignup cities={cities} />
+            <SignUp cities={cities} />
           </div>
         </div>
       </section>

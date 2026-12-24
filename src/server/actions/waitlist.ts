@@ -16,6 +16,7 @@ import { createServiceClient } from "@/server/supabase/service";
 import { logError } from "@/lib/log";
 import { signedInEmail } from "@/server/waitlist-account";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { REFERRAL_COOKIE, isReferralCode } from "@/lib/marketplace/credits";
 
 const UNIQUE_VIOLATION = "23505";
@@ -37,9 +38,10 @@ export async function joinCustomerWaitlist(_prev: FormState, form: FormData): Pr
   const raw = formDataToObject(form, ["diets"]) as Record<string, string | string[]>;
   // Bots fill every field. Pretend it worked and store nothing.
   if (raw[HONEYPOT_FIELD]) return { status: "success" };
-  // Signed in: the account's email, never one typed in the form.
+  // Sign-up's second step: always the signed-in account's email, never one typed in the form.
   const accountEmail = await signedInEmail();
-  if (accountEmail) raw.email = accountEmail;
+  if (!accountEmail) return { status: "error", message: "Please sign in first.", values: raw };
+  raw.email = accountEmail;
 
   const parsed = customerWaitlistSchema.safeParse(raw);
   if (!parsed.success) {
@@ -64,8 +66,8 @@ export async function joinCustomerWaitlist(_prev: FormState, form: FormData): Pr
       ...consent(d.consentEmail, CUSTOMER_CONSENT_TEXT),
     });
 
-  // Signed in and already on the list: update their own place (city, campus, diets; consent only if given now).
-  if (error?.code === UNIQUE_VIOLATION && accountEmail) {
+  // Already signed up: update their own details (city, campus, diets; consent only if given now).
+  if (error?.code === UNIQUE_VIOLATION) {
     const { error: updateError } = await createServiceClient()
       .from("waitlist_students")
       .update({
@@ -80,15 +82,14 @@ export async function joinCustomerWaitlist(_prev: FormState, form: FormData): Pr
       logError("customer waitlist update failed", { code: updateError.code });
       return { status: "error", message: FAILED, values: raw };
     }
-    return { status: "success", message: "updated" };
+    redirect(`/kitchens?city=${d.city}`);
   }
-  // Same reply for a repeat sign-up, so the form never reveals who is on the list.
-  if (error && error.code !== UNIQUE_VIOLATION) {
+  if (error) {
     logError("customer waitlist insert failed", { code: error.code });
     return { status: "error", message: FAILED, values: raw };
   }
-  if (!error) await recordReferral(d.email, d.inviteCode);
-  return { status: "success" };
+  await recordReferral(d.email, d.inviteCode);
+  redirect(`/kitchens?city=${d.city}`);
 }
 
 /**

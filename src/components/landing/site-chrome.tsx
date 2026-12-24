@@ -52,16 +52,16 @@ const buttonClass =
 
 function JoinLink() {
   return (
-    <Link href="/#join" className={buttonClass}>
-      Join<span className="hidden sm:inline">&nbsp;waitlist</span>
+    <Link href="/signup" className={buttonClass}>
+      Sign up
     </Link>
   );
 }
 
-/** Someone signed in and already on the waitlist isn't asked to join again (founder, 2026-12-23). */
+/** Someone signed in isn't asked to sign up again (founder, 2026-12-23). */
 async function HeaderAction() {
   const account = await waitlistAccount();
-  if (!account?.entry) return <JoinLink />;
+  if (!account) return <JoinLink />;
   return (
     <Link href="/kitchens" className={buttonClass}>
       Kitchens

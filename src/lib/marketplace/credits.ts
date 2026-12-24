@@ -32,7 +32,7 @@ const dateLabel = (iso: string) =>
   });
 
 const KIND_LABEL: Record<string, string> = {
-  launch: "waitlist welcome credit",
+  launch: "welcome credit",
   spend: "thank-you credit",
   referral: "credit for inviting a friend",
 };
@@ -63,7 +63,7 @@ export function launchCreditText(
 ): string | null {
   if (r.launch_credit_cents === 0) return null;
   const min = r.credit_min_order_cents > 0 ? ` of ${formatCents(r.credit_min_order_cents)} or more` : "";
-  return `Join the waitlist and get ${formatCents(r.launch_credit_cents)} off your first plan${min}.`;
+  return `Sign up and get ${formatCents(r.launch_credit_cents)} off your first plan${min}.`;
 }
 
 /**

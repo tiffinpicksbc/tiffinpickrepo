@@ -134,6 +134,15 @@ describe("reading cities", () => {
     }
   });
 
+  it("opens a city by itself once a listed kitchen delivers there, unless an admin paused it", async () => {
+    await db.query("update public.service_cities set orders_open = true where true");
+    const open = await openCities();
+    expect(open).toContain("surrey"); // sample kitchens deliver here
+    expect(open).not.toContain("abbotsford"); // no listed kitchen yet
+    await db.query("update public.service_cities set orders_open = false where city = 'surrey'");
+    expect(await openCities()).not.toContain("surrey");
+  });
+
   it("the table itself is read by admins only", async () => {
     expect(await asAdmin("select city from public.service_cities")).toHaveLength(29);
     for (const userId of [customerId, ownerId]) {
@@ -150,7 +159,7 @@ describe("adding a city", () => {
   const add = (label: string, region = "metro_vancouver", authority = "vch") =>
     db.query("select public.add_service_city($1, $2, $3) as city", [label, region, authority]);
 
-  it("is done by admins: the city is on the list, closed, usable everywhere, and logged", async () => {
+  it("is done by admins: the city is on the list, ordering on (opens once a kitchen delivers), and logged", async () => {
     await actAs(db, { userId: adminId });
     expect((await add("  Squamish ")).rows[0].city).toBe("squamish");
     expect((await add("Salt Spring Island", "fraser_valley", "fraser")).rows[0].city).toBe(
@@ -162,7 +171,7 @@ describe("adding a city", () => {
       built_in: false,
       label: "Squamish",
       region: "metro_vancouver",
-      orders_open: false,
+      orders_open: true,
     });
     expect(city.added_by).toBe(adminId);
     expect((await one("select public.is_service_city('squamish') as ok")).ok).toBe(true);

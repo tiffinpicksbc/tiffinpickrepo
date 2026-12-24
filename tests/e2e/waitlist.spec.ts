@@ -11,117 +11,66 @@ import {
 
 test.beforeEach(resetRateLimits);
 
-test.describe("customer waitlist", () => {
-  test("shows accessible errors when required fields are missing", async ({ page }) => {
+// Founder, 2026-12-24: no waitlist, "just sign up". An email and a code, then the city, then that city's kitchens.
+test.describe("customer sign-up", () => {
+  test("signs up from the home page with an email code, picks a city and lands on its kitchens", async ({
+    page,
+  }) => {
+    const email = uniqueEmail("signup");
     await page.goto("/#join");
-    await page.getByRole("button", { name: "Join the waitlist" }).click();
-    await expect(formAlert(page)).toContainText("Please fix the 2 fields");
-    const email = page.getByLabel("Email", { exact: true });
-    await expect(email).toHaveAttribute("aria-invalid", "true");
-    await expect(page.locator("#c-email-error")).toHaveText("Please enter a valid email address.");
-    await expect(page.locator("#c-city-error")).toHaveText("Please choose your city.");
+    const join = page.locator("#join");
+    await join.getByLabel("Email").fill(email);
+    await join.getByRole("button", { name: "Sign up" }).click();
+    await expect(join.getByText(/We've emailed .* a sign-in link and a code/)).toBeVisible();
+    const { data, error } = await service().auth.admin.generateLink({ type: "magiclink", email });
+    if (error) throw error;
+    await join.getByLabel("Code from the email").fill(data.properties.email_otp);
+    await join.getByRole("button", { name: "Sign in" }).click();
+
+    await expect(page.getByRole("heading", { level: 1, name: "Where do you live?" })).toBeVisible();
     await expectAccessible(page);
-  });
-
-  test("keeps what was typed after a validation error", async ({ page }) => {
-    await page.goto("/#join");
-    await page.getByLabel("Email", { exact: true }).fill("not-an-email");
-    await page.getByLabel("City").selectOption("delta");
-    await page.getByRole("button", { name: "Join the waitlist" }).click();
-    await expect(formAlert(page)).toBeVisible();
-    await expect(page.getByLabel("City")).toHaveValue("delta");
-  });
-
-  test("saves a sign-up with consent proof", async ({ page }) => {
-    const email = uniqueEmail("customer");
-    await page.goto("/#join");
-    await page.getByLabel("Email", { exact: true }).fill(email);
+    await page.getByRole("button", { name: "See kitchens" }).click();
+    await expect(page.locator("#c-city-error")).toHaveText("Please choose your city.");
     await page.getByLabel("City").selectOption({ label: "Surrey (incl. Cloverdale, Newton, Fleetwood)" });
     await page.getByLabel(/Student\? Pick your campus/).selectOption({ label: "KPU Surrey" });
-    // A household can tick more than one diet.
     await page.getByRole("checkbox", { name: "Vegetarian", exact: true }).check();
     await page.getByRole("checkbox", { name: "Non-vegetarian", exact: true }).check();
     await page.getByRole("checkbox", { name: /Tiffin Picks may email me/ }).check();
-    await page.getByRole("button", { name: "Join the waitlist" }).click();
+    await page.getByRole("button", { name: "See kitchens" }).click();
+    await expect(page).toHaveURL(/\/kitchens\?city=surrey$/);
 
-    await expect(page.getByRole("status")).toContainText("You're on the list!");
-
-    const { data } = await service().from("waitlist_students").select("*").eq("email", email).single();
-    expect(data).toMatchObject({
+    const { data: row } = await service().from("waitlist_students").select("*").eq("email", email).single();
+    expect(row).toMatchObject({
       city: "surrey",
       campus: "kpu_surrey",
       diets: ["veg", "non_veg"],
-      postal_prefix: null,
       consent_email: true,
       consent_version: "2026-12-v2",
     });
-    expect(data?.consent_text).toMatch(/may email me/);
-    expect(data?.consent_at).toBeTruthy();
+    expect(row?.consent_at).toBeTruthy();
+    // Signed up: the header offers kitchens, not sign-up.
+    const nav = page.getByRole("navigation", { name: "Main" });
+    await expect(nav.getByRole("link", { name: "Kitchens", exact: true })).toBeVisible();
+    await expect(nav.getByRole("link", { name: "Sign up" })).toHaveCount(0);
   });
 
-  test("on a city page, an email is all it takes", async ({ page }) => {
-    const email = uniqueEmail("citypage");
+  test("a city page picks its city, and no consent is stored without the box", async ({ page }) => {
     await page.goto("/tiffin/chilliwack");
-    await page.getByLabel("Email", { exact: true }).fill(email);
-    await page.getByRole("button", { name: "Join the waitlist" }).click();
-    await expect(page.getByRole("status")).toContainText("You're on the list!");
-    const { data } = await service().from("waitlist_students").select("city").eq("email", email).single();
-    expect(data).toEqual({ city: "chilliwack" });
+    await expect(page.locator("#join").getByRole("button", { name: "Sign up" })).toBeVisible();
+    const { email } = await signInWithLink(page, { next: "/account/welcome?city=chilliwack" });
+    await expect(page.getByLabel("City")).toHaveValue("chilliwack");
+    await page.getByRole("button", { name: "See kitchens" }).click();
+    await expect(page).toHaveURL(/\/kitchens\?city=chilliwack$/);
+    expect(
+      await sql("select city, consent_email, consent_text from public.waitlist_students where email = $1", [
+        email,
+      ]),
+    ).toEqual([{ city: "chilliwack", consent_email: false, consent_text: null }]);
   });
 
-  test("email and city are enough, and no consent is stored without the box", async ({ page }) => {
-    const email = uniqueEmail("minimal");
-    await page.goto("/#join");
-    await expect(page.getByRole("checkbox", { name: /Tiffin Picks may email me/ })).not.toBeChecked();
-    await page.getByLabel("Email", { exact: true }).fill(email);
-    await page.getByLabel("City").selectOption("abbotsford");
-    await page.getByRole("button", { name: "Join the waitlist" }).click();
-    await expect(page.getByRole("status")).toBeVisible();
-    const { data } = await service().from("waitlist_students").select("*").eq("email", email).single();
-    expect(data).toMatchObject({
-      city: "abbotsford",
-      campus: null,
-      diets: [],
-      consent_email: false,
-      consent_text: null,
-      consent_at: null,
-    });
-  });
-
-  test("a repeat sign-up looks the same as a new one", async ({ page }) => {
-    for (let i = 0; i < 2; i++) {
-      await page.goto(`/?attempt=${i}#join`);
-      await page.getByLabel("Email", { exact: true }).fill("sample-student-1@example.invalid");
-      await page.getByLabel("City").selectOption("surrey");
-      await page.getByRole("button", { name: "Join the waitlist" }).click();
-      await expect(page.getByRole("status")).toContainText("You're on the list!");
-    }
-  });
-
-  test("a bot filling the honeypot sees success but nothing is stored", async ({ page }) => {
-    const email = uniqueEmail("bot");
-    await page.goto("/#join");
-    await page.getByLabel("Email", { exact: true }).fill(email);
-    await page.getByLabel("City").selectOption("surrey");
-    await page.locator('input[name="website"]').first().fill("http://spam.example", { force: true });
-    await page.getByRole("button", { name: "Join the waitlist" }).click();
-    await expect(page.getByRole("status")).toBeVisible();
-    const { count } = await service()
-      .from("waitlist_students")
-      .select("*", { count: "exact", head: true })
-      .eq("email", email);
-    expect(count).toBe(0);
-  });
-
-  test("rate-limits repeated submissions", async ({ page }) => {
-    for (let i = 0; i < 6; i++) {
-      await page.goto(`/?attempt=${i}#join`);
-      await page.getByLabel("Email", { exact: true }).fill(uniqueEmail(`rl${i}`));
-      await page.getByLabel("City").selectOption("surrey");
-      await page.getByRole("button", { name: "Join the waitlist" }).click();
-      if (i < 5) await expect(page.getByRole("status")).toBeVisible();
-    }
-    await expect(formAlert(page)).toContainText("Too many attempts");
+  test("the city step needs a signed-in customer", async ({ page }) => {
+    await page.goto("/account/welcome");
+    await expect(page).toHaveURL(/\/account\/login\?next=%2Faccount%2Fwelcome$/);
   });
 });
 
@@ -174,34 +123,23 @@ test.describe("kitchen interest", () => {
   });
 });
 
-test("a signed-in customer joins without typing their email, then sees and changes their place", async ({
-  page,
-}) => {
-  const { email } = await signInWithLink(page, { next: "/tiffin/surrey" });
-  const form = page.locator("#join");
-  await expect(form.getByText(`Signed in as ${email}`)).toBeVisible();
-  await expect(form.getByLabel("Email", { exact: true })).toHaveCount(0);
-  await expectAccessible(page);
-  await form.getByRole("button", { name: "Join the waitlist" }).click();
-  await expect(form.getByText("You're on the list!")).toBeVisible();
-  await page.reload();
-  // On the list: the header no longer asks them to join.
-  await expect(
-    page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Kitchens", exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: /^Join/ }),
-  ).toHaveCount(0);
-  expect(
-    await sql("select city, consent_email from public.waitlist_students where email = $1", [email]),
-  ).toEqual([{ city: "surrey", consent_email: false }]);
+test("a signed-up customer goes straight to their kitchens, and can change their city", async ({ page }) => {
+  const { email } = await signInWithLink(page, { next: "/account/welcome" });
+  await page.getByLabel("City").selectOption("surrey");
+  await page.getByRole("button", { name: "See kitchens" }).click();
+  await expect(page).toHaveURL(/\/kitchens\?city=surrey$/);
 
-  await page.goto("/tiffin/delta");
-  await expect(form.getByText("You're on the waitlist for")).toContainText("Surrey");
-  await form.getByLabel("City").selectOption("delta");
-  await form.getByText(/Yes, Tiffin Picks may email me/).click();
-  await form.getByRole("button", { name: "Save changes" }).click();
-  await expect(form.getByText("Saved.")).toBeVisible();
+  await page.goto("/account/welcome");
+  await expect(page).toHaveURL(/\/kitchens\?city=surrey$/);
+  await page.goto("/");
+  await expect(page.locator("#join")).toContainText("You're signed up for");
+
+  await page.goto("/account/welcome?edit=1");
+  await expect(page.getByText("You're signed up for")).toContainText("Surrey");
+  await page.getByLabel("City").selectOption("delta");
+  await page.getByText(/Yes, Tiffin Picks may email me/).click();
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page).toHaveURL(/\/kitchens\?city=delta$/);
   expect(
     await sql("select city, consent_email from public.waitlist_students where email = $1", [email]),
   ).toEqual([{ city: "delta", consent_email: true }]);
