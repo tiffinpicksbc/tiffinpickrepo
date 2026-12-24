@@ -37,6 +37,14 @@ export const serverEnv = {
    * routes then refuse every call). Declared as a Worker secret in cloudflare.config.ts.
    */
   jobsSecret: () => process.env.JOBS_SECRET || null,
+  /**
+   * Our own Google OAuth client for "Continue with Google" on tiffinpicks.ca (so Google shows our address, not
+   * Supabase's). Both or neither; while unset, Google sign-in goes through Supabase's address.
+   */
+  googleClient: () =>
+    process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET
+      ? { id: process.env.GOOGLE_CLIENT_ID, secret: process.env.GOOGLE_CLIENT_SECRET }
+      : null,
   /** Brave Search API key for "Find more" on /admin/prospects, or null while it is not set (the button says so). */
   braveSearchApiKey: () => process.env.BRAVE_SEARCH_API_KEY || null,
 };

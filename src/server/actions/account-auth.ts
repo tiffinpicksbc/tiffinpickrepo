@@ -1,8 +1,19 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { isResendTooSoon } from "@/lib/auth-errors";
+import {
+  codeChallenge,
+  GOOGLE_CALLBACK_PATH,
+  googleAuthUrl,
+  nonceHash,
+  randomToken,
+  type GoogleSignInCookie,
+} from "@/lib/auth/google-oauth";
+import { GOOGLE_COOKIE } from "@/server/auth/google-cookie";
+import { serverEnv } from "@/server/env";
 import { safeAccountNext } from "@/lib/marketplace/orders";
 import { site } from "@/lib/site";
 import { email } from "@/lib/validation/fields";
@@ -52,6 +63,30 @@ export async function sendCustomerMagicLink(_prev: FormState, form: FormData): P
  */
 export async function startGoogleSignIn(form: FormData): Promise<void> {
   const next = safeAccountNext(form.get("next"));
+  // Our own Google client: Google comes back to tiffinpicks.ca and shows our address (founder, 2026-12-24).
+  const google = serverEnv.googleClient();
+  if (google) {
+    const state = randomToken();
+    const nonce = randomToken();
+    const verifier = randomToken(48);
+    const cookie: GoogleSignInCookie = { state, nonce, verifier, next };
+    (await cookies()).set(GOOGLE_COOKIE, JSON.stringify(cookie), {
+      httpOnly: true,
+      secure: true,
+      sameSite: "lax",
+      path: GOOGLE_CALLBACK_PATH,
+      maxAge: 600,
+    });
+    redirect(
+      googleAuthUrl({
+        clientId: google.id,
+        redirectUri: `${site.url}${GOOGLE_CALLBACK_PATH}`,
+        state,
+        nonceHash: await nonceHash(nonce),
+        codeChallenge: await codeChallenge(verifier),
+      }),
+    );
+  }
   const supabase = await createSessionClient();
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",

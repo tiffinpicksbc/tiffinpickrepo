@@ -4,6 +4,7 @@ vi.mock("@/server/env", () => ({
   serverEnv: {
     supabaseUrl: () => "https://example.supabase.co",
     supabasePublishableKey: () => "sb_publishable_x",
+    googleClient: () => null,
   },
 }));
 

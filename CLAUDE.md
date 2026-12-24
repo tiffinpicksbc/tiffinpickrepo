@@ -130,6 +130,12 @@ pnpm exec supabase migration new <name>
   `https://<project ref>.supabase.co/auth/v1/callback`), its ID and secret pasted into Supabase (Authentication, Sign In
   / Providers, Google; that is auth configuration, not schema, so not a migration). Customers only; kitchens and admins
   keep email codes. The CSP `form-action` allows the Supabase origin and accounts.google.com for this redirect.
+  **Our own address** (founder, 2026-12-24: Google's screen and email named "...supabase.co", which "looks fishy"):
+  with `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` set (Worker secrets, declared in `cloudflare.config.ts` once set),
+  `startGoogleSignIn` goes to Google directly with state, a nonce and PKCE (`lib/auth/google-oauth.ts`, a 10-minute
+  `tp_google_signin` cookie on the callback path), Google returns to `https://tiffinpicks.ca/auth/google/callback`
+  (must be an authorized redirect URI on the Google client), and the server swaps the code for Google's ID token and
+  calls Supabase `signInWithIdToken` with the raw nonce. Without them it falls back to the Supabase redirect.
   Logins stay saved: the Supabase session cookie lasts 400 days and `src/proxy.ts` refreshes it. Asking again inside
   Supabase's resend interval (a minute on the hosted project) shows the code box, not an error, since the code already
   sent still works (`isResendTooSoon()`). The email box is
