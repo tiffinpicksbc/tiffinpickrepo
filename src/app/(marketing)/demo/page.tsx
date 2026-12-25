@@ -9,6 +9,8 @@ import { LocationButton } from "@/components/demo/location-button";
 import { KitchenCard } from "@/components/demo/kitchen-card";
 import { KitchenRow } from "@/components/demo/kitchen-row";
 import { CityOptions } from "@/components/forms/form-parts";
+import { PriceRange } from "@/components/kitchens/price-range";
+import { dollars, priceBounds, priceParam } from "@/lib/marketplace/listing";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Select } from "@/components/ui/field";
 import { ALLERGENS, allergenLabel } from "@/lib/constants/allergens";
@@ -20,6 +22,7 @@ import {
   listsAllergen,
   DEMO_SORTS,
   demoKitchensFor,
+  lowestPerMealCents,
   formatCad,
   sortDemoKitchens,
 } from "@/lib/demo/kitchens";
@@ -92,8 +95,27 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
   const diets = dietChoices.map((d) => d.value).filter((v) => [params.diet].flat().includes(v));
   const sort = pick(params.sort, (v) => DEMO_SORTS.some((s) => s.value === v)) || "trial";
   const avoid = avoidChoices.map((a) => a.value).filter((v) => [params.avoid].flat().includes(v));
-  const kitchens = sortDemoKitchens(demoKitchensFor(city || undefined, diets, avoid), sort);
-  const filterKey = [city, sort, ...diets, "/", ...avoid].join("|");
+  const matching = demoKitchensFor(city || undefined, diets, avoid);
+  // The price range, as on /kitchens: from the cheapest to the dearest meal of the sample kitchens.
+  const bounds = priceBounds(DEMO_KITCHENS.map((k) => ({ lowest_per_meal_cents: lowestPerMealCents(k) })));
+  const minCents = priceParam(
+    pick(params.min, () => true),
+    bounds,
+    "min",
+  );
+  const maxCents = priceParam(
+    pick(params.max, () => true),
+    bounds,
+    "max",
+  );
+  const kitchens = sortDemoKitchens(
+    matching.filter((k) => {
+      const price = lowestPerMealCents(k);
+      return (!minCents || price >= minCents) && (!maxCents || price <= maxCents);
+    }),
+    sort,
+  );
+  const filterKey = [city, sort, minCents, maxCents, ...diets, "/", ...avoid].join("|");
   const one = kitchens.length === 1;
   const heading = [
     `${kitchens.length} sample ${one ? "kitchen" : "kitchens"}`,
@@ -102,6 +124,11 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
       ? `${one ? "delivers" : "deliver"} to ${shortCityLabel(city)}`
       : "across Metro Vancouver and the Fraser Valley",
     avoid.length > 0 && `without ${andList(avoid.map((a) => allergenLabel(a).toLowerCase()))}`,
+    minCents && maxCents
+      ? `from ${dollars(minCents)} to ${dollars(maxCents)} a meal`
+      : maxCents
+        ? `up to ${dollars(maxCents)} a meal`
+        : minCents && `from ${dollars(minCents)} a meal`,
   ]
     .filter(Boolean)
     .join(" ");
@@ -110,13 +137,15 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
     if (city) q.set("city", city);
     for (const d of next.diets ?? diets) q.append("diet", d);
     for (const a of next.avoid ?? avoid) q.append("avoid", a);
+    if (minCents) q.set("min", String(minCents));
+    if (maxCents) q.set("max", String(maxCents));
     const s = next.sort ?? sort;
     if (s !== "trial") q.set("sort", s);
     const query = q.toString();
     return query ? `/demo?${query}` : "/demo";
   };
   // Rows of highlights, like a food app's home screen, when nothing narrower than a city is chosen.
-  const showRows = diets.length === 0 && avoid.length === 0 && kitchens.length > 3;
+  const showRows = diets.length === 0 && avoid.length === 0 && !minCents && !maxCents && kitchens.length > 3;
   const cheapest = sortDemoKitchens(kitchens, "per_meal").slice(0, 6);
   const vegFirst = kitchens.filter((k) => k.diets.includes("jain") || !k.diets.includes("non_veg"));
   const lowestTrial = Math.min(...kitchens.map((k) => k.trialPriceCents));
@@ -128,7 +157,7 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
         key={filterKey}
         id="demo-filters"
         action="/demo"
-        className="mt-4 grid grid-cols-[1fr_auto] gap-3 rounded-2xl border border-line p-3 shadow-sm lg:grid-cols-[1.4fr_1fr_auto]"
+        className="mt-4 grid grid-cols-[1fr_auto] gap-3 rounded-2xl border border-line p-3 shadow-sm lg:grid-cols-[1.4fr_1fr_1fr_auto]"
       >
         <div className="col-span-2 grid grid-cols-[1fr_auto] items-end gap-2 lg:col-span-1">
           <FilterSelect id="demo-city" label="Your city">
@@ -142,6 +171,9 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
             </Select>
           </FilterSelect>
           <LocationButton selectId="demo-city" compact />
+        </div>
+        <div className="col-span-2 lg:col-span-1">
+          <PriceRange low={bounds.low} high={bounds.high} min={minCents} max={maxCents} />
         </div>
         <div>
           <FilterSelect id="demo-sort" label="Sort by">

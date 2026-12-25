@@ -252,3 +252,19 @@ test("the demo receipt prints on the first page, and dropping it on Print opens 
   expect((await printed.boundingBox())!.y).toBeLessThan(40);
   await expect(page.getByRole("heading", { name: "Your receipt" })).toBeHidden();
 });
+
+// Founder, 2026-12-25: "Where do I see the price range?" The sample page has it too, like /kitchens.
+test("the price range narrows the sample kitchens", async ({ page }) => {
+  await page.goto("/demo?sort=per_meal", { waitUntil: "networkidle" });
+  const top = page.getByRole("slider", { name: "Highest price a meal" });
+  const lowest = Number(await page.getByRole("slider", { name: "Lowest price a meal" }).getAttribute("min"));
+  await top.focus();
+  await page.keyboard.press("Home");
+  await expect(page.getByText(`Up to $${lowest / 100}`)).toBeVisible();
+  await page.getByRole("button", { name: "Show kitchens" }).click();
+  await expect(page).toHaveURL(new RegExp(`max=${lowest}`));
+  await expect(
+    page.getByRole("heading", { name: new RegExp(`up to \\$${lowest / 100} a meal`) }),
+  ).toBeVisible();
+  await expectAccessible(page);
+});
