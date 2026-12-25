@@ -70,8 +70,16 @@ function kitchenAllergens(k: KitchenPage) {
   return { contains, mayContain };
 }
 
-export default async function LiveKitchenPage({ params }: { params: Params }) {
+export default async function LiveKitchenPage({
+  params,
+  searchParams,
+}: {
+  params: Params;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const slug = (await params).slug;
+  // Opened from the kitchen's own link or QR code (/k/<code>).
+  const fromKitchen = (await searchParams).via === "kitchen";
   const [kitchen, open, reviews, reviewSummary] = await Promise.all([
     load(slug),
     openCities(),
@@ -112,6 +120,13 @@ export default async function LiveKitchenPage({ params }: { params: Params }) {
         <p role="note" className="mt-4 rounded-xl border border-line bg-surface p-3 text-sm">
           This is a test kitchen for trying Tiffin Picks. It isn&apos;t a real kitchen, isn&apos;t shown in
           browse, and payments use Stripe&apos;s test mode.
+        </p>
+      )}
+
+      {fromKitchen && (
+        <p role="note" className="mt-4 rounded-xl bg-brand-soft p-4">
+          <span className="font-semibold">{kitchen.business_name} invited you to order here.</span> Pay
+          securely by card, and skip or pause meals from your phone.
         </p>
       )}
 

@@ -411,6 +411,7 @@ async function Portal({ searchParams }: { searchParams: SearchParams }) {
                 label: "Catering",
                 detail: kitchen.offers_catering ? "Requests and quotes" : "Off",
               },
+              { href: "/kitchen/invite", label: "Invite customers", detail: "Your link and QR code" },
               { href: "/kitchen/reviews", label: "Reviews", detail: "What customers say" },
               { href: "/kitchen/gst", label: "GST", detail: kitchen.charges_gst ? "Charging GST" : "Off" },
             ]}

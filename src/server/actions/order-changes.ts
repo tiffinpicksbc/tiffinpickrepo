@@ -7,6 +7,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { site } from "@/lib/site";
+import { eventDateLabel } from "@/lib/validation/catering";
 import { formatCents } from "@/lib/validation/menu";
 import type { FormState } from "@/server/actions/form-state";
 import { sendEmail } from "@/server/email";
@@ -128,15 +129,23 @@ export async function cancelOrder(_prev: FormState, form: FormData): Promise<For
   const {
     data: { user },
   } = await supabase.auth.getUser();
+  const { data: after } = await supabase
+    .from("orders")
+    .select("cancel_ends_on")
+    .eq("id", orderId.data)
+    .maybeSingle();
+  const lastMeal = after?.cancel_ends_on ? eventDateLabel(after.cancel_ends_on) : null;
   if (user?.email && owed) {
     await sendEmail({
       to: user.email,
       subject: "Your Tiffin Picks order is cancelled",
       idempotencyKey: `order-cancelled/${orderId.data}`,
       text: [
-        owed.refund_cents > 0
-          ? `Your order is cancelled. We're refunding ${formatCents(owed.refund_cents)} for the meals that weren't delivered. It usually reaches your card in 5 to 10 business days.`
-          : "Your order is cancelled.",
+        lastMeal
+          ? `Your plan is cancelled. Your last meal comes on ${lastMeal}: the kitchen is paid for that week already.${owed.refund_cents > 0 ? ` We're refunding ${formatCents(owed.refund_cents)} for the meals after that. It usually reaches your card in 5 to 10 business days.` : ""}`
+          : owed.refund_cents > 0
+            ? `Your order is cancelled. We're refunding ${formatCents(owed.refund_cents)} for the meals that weren't delivered. It usually reaches your card in 5 to 10 business days.`
+            : "Your order is cancelled.",
         `Details: ${site.url}/account/orders/${orderId.data}`,
       ].join("\n\n"),
     });

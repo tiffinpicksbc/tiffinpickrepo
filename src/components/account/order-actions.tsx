@@ -49,6 +49,9 @@ type Props = {
   status: string;
   refundIfCancelled: string | null;
   refundPending: boolean;
+  /** With notice (an accepted plan): the last meal day that still comes if cancelled now, and how many meals. */
+  keepsUntil?: string | null;
+  keptMeals?: number;
   today: string;
   maxDate: string;
   /** A catering booking is one event: it can be cancelled but not paused. */
@@ -63,6 +66,8 @@ export function OrderActions({
   status,
   refundIfCancelled,
   refundPending,
+  keepsUntil = null,
+  keptMeals = 0,
   today,
   maxDate,
   catering = false,
@@ -133,7 +138,9 @@ export function OrderActions({
           <input type="hidden" name="orderId" value={orderId} />
           <FormMessage state={cancelState} />
           <p className="text-sm text-muted">
-            Cancelling stops every meal that isn&apos;t on its way yet and refunds them: {refundIfCancelled}.
+            {keepsUntil
+              ? `If you cancel now, your ${keptMeals === 1 ? "meal" : `${keptMeals} meals`} up to ${keepsUntil} still ${keptMeals === 1 ? "comes" : "come"}: the kitchen is paid for them already. The meals after that are refunded: ${refundIfCancelled}.`
+              : `Cancelling stops every meal that isn't on its way yet and refunds them: ${refundIfCancelled}.`}
           </p>
           <label className="flex items-start gap-2 text-sm">
             <input
@@ -143,7 +150,9 @@ export function OrderActions({
               aria-invalid={!!cancelState.errors?.confirm}
               aria-describedby={cancelState.errors?.confirm ? "cancel-confirm-error" : undefined}
             />
-            Yes, cancel this order and refund {refundIfCancelled}.
+            {keepsUntil
+              ? `Yes, cancel this plan after ${keepsUntil} and refund ${refundIfCancelled}.`
+              : `Yes, cancel this order and refund ${refundIfCancelled}.`}
           </label>
           {cancelState.errors?.confirm && (
             <p id="cancel-confirm-error" className="text-sm text-danger">

@@ -7,17 +7,26 @@ import { Button } from "@/components/ui/button";
 import { todayInVancouver } from "@/lib/validation/kitchen";
 import { centsToField } from "@/lib/validation/menu";
 import { removeClosedDate } from "@/server/actions/kitchen-menu";
+import { setCancelNotice } from "@/server/actions/kitchen-notice";
+import { createServiceClient } from "@/server/supabase/service";
 import { requireMyKitchen } from "@/server/kitchen/auth";
 
 export const metadata: Metadata = { title: "Delivery" };
 
-export default function DeliveryPage() {
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+export default function DeliveryPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <Suspense fallback={<p>Loading…</p>}>
-      <Delivery />
+      <Delivery searchParams={searchParams} />
     </Suspense>
   );
 }
+
+const NOTICE_NOTES: Record<string, string> = {
+  saved: "Saved. New orders use it; orders already placed keep theirs.",
+  failed: "That didn't save. Please try again.",
+};
 
 const dateLabel = (iso: string) =>
   new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-CA", {
@@ -28,23 +37,28 @@ const dateLabel = (iso: string) =>
     timeZone: "UTC",
   });
 
-async function Delivery() {
+async function Delivery({ searchParams }: { searchParams: SearchParams }) {
   const { supabase, kitchen } = await requireMyKitchen();
   const today = todayInVancouver();
-  const [{ data: zones }, { data: days }, { data: closed }, allCities] = await Promise.all([
-    supabase.from("vendor_zones").select("city").eq("vendor_id", kitchen.id),
-    supabase
-      .from("vendor_delivery_days")
-      .select("weekday, window_start, window_end")
-      .eq("vendor_id", kitchen.id),
-    supabase
-      .from("vendor_closed_dates")
-      .select("closed_on, reason")
-      .eq("vendor_id", kitchen.id)
-      .gte("closed_on", today)
-      .order("closed_on"),
-    cityOptions(),
-  ]);
+  const { notice } = await searchParams;
+  const noticeNote = typeof notice === "string" ? NOTICE_NOTES[notice] : undefined;
+  const [{ data: zones }, { data: days }, { data: closed }, allCities, { data: settings }] =
+    await Promise.all([
+      supabase.from("vendor_zones").select("city").eq("vendor_id", kitchen.id),
+      supabase
+        .from("vendor_delivery_days")
+        .select("weekday, window_start, window_end")
+        .eq("vendor_id", kitchen.id),
+      supabase
+        .from("vendor_closed_dates")
+        .select("closed_on, reason")
+        .eq("vendor_id", kitchen.id)
+        .gte("closed_on", today)
+        .order("closed_on"),
+      cityOptions(),
+      createServiceClient().from("platform_settings").select("default_cancel_notice_weeks").single(),
+    ]);
+  const noticeWeeks = kitchen.cancel_notice_weeks ?? settings?.default_cancel_notice_weeks ?? 1;
   const cities = (zones ?? []).map((z) => z.city);
 
   return (
@@ -68,6 +82,45 @@ async function Delivery() {
             ),
           }}
         />
+      </Panel>
+      <Panel id="notice-heading" title="When a customer cancels">
+        <p className="mb-4 text-sm text-muted">
+          You are paid every Monday for that week&apos;s meals. When a customer cancels a plan, the meals you
+          were paid for still go out, and the rest are refunded. Pick how long that lasts for new orders.
+        </p>
+        {noticeNote && (
+          <p role="status" className="mb-4 rounded-xl bg-brand-soft p-3 text-sm">
+            {noticeNote}
+          </p>
+        )}
+        <form action={setCancelNotice} className="space-y-3">
+          <fieldset className="space-y-2">
+            <legend className="sr-only">Meals that still go out after a cancellation</legend>
+            <label className="flex min-h-11 items-center gap-2">
+              <input
+                type="radio"
+                name="weeks"
+                value="1"
+                defaultChecked={noticeWeeks === 1}
+                className="size-4"
+              />
+              The rest of that week
+            </label>
+            <label className="flex min-h-11 items-center gap-2">
+              <input
+                type="radio"
+                name="weeks"
+                value="2"
+                defaultChecked={noticeWeeks === 2}
+                className="size-4"
+              />
+              The rest of that week and the next week
+            </label>
+          </fieldset>
+          <Button type="submit" variant="secondary">
+            Save
+          </Button>
+        </form>
       </Panel>
       <Panel id="closed-heading" title="Days you are closed">
         <p className="mb-4 text-muted">

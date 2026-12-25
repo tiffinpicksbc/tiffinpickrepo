@@ -59,14 +59,14 @@ async function Earnings() {
   return (
     <KitchenSubpage
       title="Earnings and payouts"
-      intro="You are paid for meals you have delivered, less our commission and any refunds you caused."
+      intro="You are paid in advance for each week's meals (Monday to Sunday), less our commission and any refunds you caused."
     >
       {p && (
         <Panel id="now-heading" title="Right now">
           <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
             <dt className="text-muted">In your Stripe account</dt>
             <dd className="font-semibold">{money(p.balance_cents)}</dd>
-            <dt className="text-muted">Held for meals not delivered yet</dt>
+            <dt className="text-muted">Held for meals in later weeks</dt>
             <dd>{money(-p.held_cents)}</dd>
             {p.reserve_cents > 0 && (
               <>
@@ -84,7 +84,8 @@ async function Earnings() {
             {p.first_payout_on
               ? `Your first payout can be from ${day(p.first_payout_on)}.`
               : "Your first payout comes after your first delivered meal."}{" "}
-            Meals marked not delivered stay held until you answer them on Problems.
+            A meal stops being held once its week starts. Meals marked not delivered stay held until you
+            answer them on Problems.
           </p>
           {p.open_issues > 0 && (
             <p className="mt-3 rounded-xl bg-turmeric-soft p-3 text-sm">

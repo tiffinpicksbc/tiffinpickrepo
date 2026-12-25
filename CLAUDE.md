@@ -278,7 +278,8 @@ pnpm exec supabase migration new <name>
   the plan), pause (`pause_my_order()`, every changeable meal skipped) and resume from a date
   (`resume_my_order()`, owed meals rescheduled by `top_up_meals()`), and cancel (`cancel_my_order()`). A meal is
   changeable until `change_cutoff_hours` before its window (`meal_changeable()`). Cancelling refunds every meal not
-  yet on its way, at the order's price per meal (`cancel_refund_cents()`, founder decision); the server action
+  yet on its way, at the order's price per meal (`cancel_refund_cents()`, founder decision), except that since
+  2026-12-25 an accepted plan keeps the meals of the week already paid to the kitchen (step 4 below); the server action
   then refunds on Stripe with `reverse_transfer` and `refund_application_fee` (idempotency key
   `cancel-<order id>`), stores `cancel_refund_id`, and offers "Retry refund" if Stripe failed.
 - This week's menu (founder, 2026-12-22): `/account/orders/<id>` shows, under each scheduled meal, the dishes the
@@ -548,15 +549,49 @@ pnpm exec supabase migration new <name>
   a typed code wins over the cookie. Every offer shows `CREDIT_OFFER_TERMS` (founder, 2026-12-24: we can end the offers
   at any time; credits already given still work until they expire). Ending an offer = setting its amount to $0.
 - Commission model, step 1 (`20270221000000_commission_model`): the settings above (`set_commission_model()`, admin,
-  audited; form "Commission by who found the customer" on `/admin/terms`). Checkout, the kitchen link and weekly payouts
-  in advance come in the next steps; until they ship, every order still pays the kitchen's commission in force.
+  audited; form "Commission by who found the customer" on `/admin/terms`). Weekly payouts in advance came in step 4 (below).
   **Kitchen rule book** (founder: "not publicly available, but should have a placeholder in admin so that if somebody
   asks, I can share it with the kitchen"): `/admin/rule-book` shows what a kitchen reads (DRAFT notice, print), and the
   text with `{placeholders}` filled from the settings (`lib/legal/kitchen-rule-book.ts`, `server/rule-book.ts`).
   Saving makes a new version (`kitchen_rule_books`, admin-only, `save_kitchen_rule_book()`). "Share the rule book" on
   `/admin/kitchens/<id>` stores a copy with today's numbers (`kitchen_rule_book_shares`, `share_kitchen_rule_book()`,
   audited) and emails the owner, who reads it at `/kitchen/rule-book` (linked beside "Read your terms"). Never public.
-  The standard text already describes the later steps: don't share it with a kitchen until they are live.
+- Commission model, steps 2 and 3 (`20270221000100_kitchen_invite_links`, `20270221000200_commission_by_source`):
+  **Kitchen link**: `/kitchen/invite` shows the kitchen's link `/k/<code>` (`vendors.invite_code`, made by
+  `my_kitchen_invite_code()`), Share, Copy, a QR code drawn on the server (`components/kitchen/qr-code.tsx`,
+  `qrcode-generator`, MIT) to print, the rates in plain words (`describeCommissionModel()`) and counts. `/k/<code>`
+  (`kitchen_invite()`, anon) sets the `tp_kitchen` cookie for `kitchen_link_days` and opens the kitchen's page with
+  `?via=kitchen` (a note: "<kitchen> invited you to order here"), or `/signup` while it isn't listed. `placeOrder` passes
+  the cookie to `note_kitchen_link()` before `place_order()`. **Who found the customer**: `customer_sources`, one row per
+  customer and kitchen, decided once: `kitchen` from the link, otherwise `platform` (trigger `orders_record_source` on
+  every new order; orders before this step were backfilled as platform). `since` = when it was decided (the intro months
+  count from it). Customers, the kitchen's owner and admins read it; only functions write it. **Rates**: trigger
+  `orders_apply_commission` (before `orders_apply_credit`) sets `commission_bps`, `commission_cents` and
+  `customer_source` on every new order from `commission_for(customer, kitchen)`: platform = the kitchen's rate (its own,
+  else the default) during `found_intro_months`, then at most `found_later_commission_bps`; kitchen = at most
+  `own_customer_commission_bps`. **Credits**: `usable_credit_for()` (replaces `usable_credit()`) makes a welcome credit
+  worth at most `own_welcome_credit_cents` on a kitchen's own customer's order (the credit is spent); food on those orders
+  earns no thank-you credits (`deliveries_earn_credit`); referral credits are for everyone. **"I already knew this
+  customer"**: on `/kitchen/orders` each order shows "Your customer" or "Found by Tiffin Picks" with its rate; within
+  `own_claim_days` of the first order the owner can press the button (`claim_own_customer()`, once, audited; the
+  customer is emailed, key `kitchen-claim/<kitchen>/<customer>`), and the customer answers Yes or No on `/account`
+  (`my_kitchen_claims()`, `answer_kitchen_claim()`, audited). Yes makes later orders the kitchen's own; placed orders
+  keep their rate. Admins see the counts on `/admin/kitchens/<id>`.
+- Commission model, step 4 (`20270221000300_weekly_advance_payouts`): **paid in advance**: in `kitchen_payable()` a
+  meal of an accepted order stops being held once its week starts (`week_end()`, Monday to Sunday, Vancouver), so the
+  Monday payout includes that week's meals; later weeks stay held, and the new-kitchen reserve, first-payout delay and
+  "no payout while a problem is unanswered" are unchanged. **Cancelling with notice**: each kitchen picks on
+  `/kitchen/delivery` whether a cancelled plan still gets the rest of that week or that week and the next
+  (`set_cancel_notice()`, `vendors.cancel_notice_weeks`, null = `platform_settings.default_cancel_notice_weeks`, 1),
+  copied onto each plan order at checkout (`orders.cancel_notice_weeks`, trigger `orders_apply_notice`; orders from
+  before have none and cancel as before). `cancel_plan(order)` works out what cancelling does: for an accepted plan
+  order, meals up to the notice's end stay and the rest (and skipped ones) are cancelled and refunded at once at the
+  order's price per meal (`cancel_my_order()` keeps it `active`, sets `cancel_ends_on` and adds them to
+  `exit_cancelled_meals` so they are never owed or refunded again); with no meal left in that time, or for an order
+  the kitchen hasn't accepted or catering, everything is cancelled and refunded as before. After that the last meals
+  can't be skipped, paused or moved and none are added (trigger `deliveries_notice_fixed`), and the kitchen can't close
+  their day. The order page previews it ("If you cancel now, your meals up to <day> still come"), and
+  `/kitchen/orders` shows "Cancelled by the customer: last meal <day>".
 - Kitchen contracts (founder, 2026-12-23, `20270209000000_kitchen_contracts`): at `/admin/kitchens/<id>/contract` an
   admin starts a kitchen's contract from the standard DRAFT agreement and that kitchen's terms (`contractDraft()`,
   `lib/legal/kitchen-contract.ts`), edits the text (`save_kitchen_contract()`, drafts only, one draft or sent contract per

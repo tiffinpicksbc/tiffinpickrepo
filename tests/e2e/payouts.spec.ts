@@ -6,8 +6,9 @@ test.beforeEach(resetRateLimits);
 
 test("a kitchen sees what it has earned; an admin checks the drafted payout", async ({ page, browser }) => {
   const { kitchenId, name } = await signInWithKitchen(page);
-  // Three meals, $68 in all with delivery; one delivered 30 days ago, so the first-payout date has passed.
-  const order = await paidOrder(kitchenId, { status: "active", customer: "Asha", days: [-30, 1, 2] });
+  // Three meals, $68 in all with delivery; one delivered 30 days ago, so the first-payout date has passed. The other
+  // two are in later weeks (8 and 9 days away), so they are held: kitchens are paid in advance one week at a time.
+  const order = await paidOrder(kitchenId, { status: "active", customer: "Asha", days: [-30, 8, 9] });
   await sql(
     `update public.deliveries set status = 'delivered' where order_id = $1 and deliver_on < current_date`,
     [order.id],
@@ -24,7 +25,7 @@ test("a kitchen sees what it has earned; an admin checks the drafted payout", as
   await page.goto("/kitchen");
   await page.getByRole("link", { name: /Earnings and payouts/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Earnings and payouts" })).toBeVisible();
-  // $64.25 for the kitchen, $21.41 a meal (whole cents); two meals still to come are held.
+  // $64.25 for the kitchen, $21.41 a meal (whole cents); the two meals in later weeks are held.
   await expect(page.getByText("$64.25").first()).toBeVisible();
   await expect(page.getByText("−$42.84")).toBeVisible();
   await expect(page.getByText("$21.41")).toBeVisible();

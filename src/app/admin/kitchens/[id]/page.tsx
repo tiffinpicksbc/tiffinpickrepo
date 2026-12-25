@@ -44,21 +44,25 @@ async function Review({ params, searchParams }: { params: Params; searchParams: 
   const ruleBookNote = typeof rulebook === "string" ? RULE_BOOK_NOTES[rulebook] : undefined;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const { supabase } = await requireAdmin();
-  const [{ data: k }, { data: docs }, { data: owner }, { data: shared }] = await Promise.all([
-    supabase.from("vendors").select("*").eq("id", id).maybeSingle(),
-    supabase
-      .from("vendor_documents")
-      .select("*")
-      .eq("vendor_id", id)
-      .order("created_at", { ascending: false }),
-    supabase.rpc("vendor_terms", { p_vendor: id }),
-    supabase
-      .from("kitchen_rule_book_shares")
-      .select("version, shared_at")
-      .eq("vendor_id", id)
-      .order("shared_at", { ascending: false })
-      .limit(1),
-  ]);
+  const [{ data: k }, { data: docs }, { data: owner }, { data: shared }, { data: sources }] =
+    await Promise.all([
+      supabase.from("vendors").select("*").eq("id", id).maybeSingle(),
+      supabase
+        .from("vendor_documents")
+        .select("*")
+        .eq("vendor_id", id)
+        .order("created_at", { ascending: false }),
+      supabase.rpc("vendor_terms", { p_vendor: id }),
+      supabase
+        .from("kitchen_rule_book_shares")
+        .select("version, shared_at")
+        .eq("vendor_id", id)
+        .order("shared_at", { ascending: false })
+        .limit(1),
+      supabase.from("customer_sources").select("source").eq("vendor_id", id),
+    ]);
+  const ownCustomers = (sources ?? []).filter((s) => s.source === "kitchen").length;
+  const foundCustomers = (sources ?? []).length - ownCustomers;
   const lastShared = shared?.[0];
   if (!k) notFound();
   const documents = docs ?? [];
@@ -100,6 +104,10 @@ async function Review({ params, searchParams }: { params: Params; searchParams: 
             </Link>
           </span>
         </div>
+        <p className="mt-2 text-sm text-muted">
+          Customers: {ownCustomers} through the kitchen&apos;s own link, {foundCustomers} found by Tiffin
+          Picks.
+        </p>
         {ruleBookNote && (
           <p role="status" className="mt-2 rounded-xl bg-brand-soft p-3 text-sm">
             {ruleBookNote}

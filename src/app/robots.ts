@@ -15,6 +15,7 @@ export default function robots(): MetadataRoute.Robots {
           // The kitchen portal, never /kitchens (browse): a trailing slash or $ keeps them apart.
           "/kitchen$",
           "/kitchen/",
+          "/k/",
           "/r/",
           "/stop-emails",
         ],

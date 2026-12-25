@@ -54,6 +54,9 @@ const orderSchema = z.object({
   total_cents: z.number(),
   refunded_cents: z.number(),
   refund_if_cancelled: z.number().nullable(),
+  last_meal_if_cancelled: z.string().nullable().optional(),
+  meals_kept_if_cancelled: z.number().nullable().optional(),
+  cancel_ends_on: z.string().nullable().optional(),
   is_gift: z.boolean(),
   catering_request_id: z.string().nullable().optional(),
   cancel_cutoff_hours: z.number().nullable().optional(),
@@ -194,6 +197,13 @@ export default async function OrderPage({
       {done === "skipped" && (
         <p role="status" className="mt-3 rounded-xl bg-brand-soft p-3 text-sm">
           Skipped. That meal now comes at the end of your plan.
+        </p>
+      )}
+      {order.cancel_ends_on && (
+        <p role="note" className="mt-3 rounded-xl border border-line bg-surface p-3 text-sm">
+          You cancelled this plan. Your last meal is on {eventDateLabel(order.cancel_ends_on)}; the meals
+          after that were cancelled
+          {order.cancel_refund_cents ? ` and ${formatCents(order.cancel_refund_cents)} refunded` : ""}.
         </p>
       )}
       {done === "cancelled" && order.status === "cancelled" && !order.refund_pending && (
@@ -347,6 +357,8 @@ export default async function OrderPage({
                 order.refund_if_cancelled === null ? null : formatCents(order.refund_if_cancelled)
               }
               refundPending={order.refund_pending}
+              keepsUntil={order.last_meal_if_cancelled ? eventDateLabel(order.last_meal_if_cancelled) : null}
+              keptMeals={order.meals_kept_if_cancelled ?? 0}
               today={vancouverDate()}
               maxDate={vancouverDate(60)}
               catering={!!order.catering_request_id}
