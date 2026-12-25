@@ -4,21 +4,31 @@ import { Button } from "@/components/ui/button";
 import { AddCityForm } from "@/components/admin/add-city-form";
 import { REGIONS } from "@/lib/constants/cities";
 import { requireAdmin } from "@/server/admin/auth";
-import { setCityOrdering } from "@/server/actions/admin-cities";
+import { findCityOnMap, setCityOrdering } from "@/server/actions/admin-cities";
 import { serviceCities } from "@/server/cities";
 import { liveKitchens } from "@/server/kitchens";
 
 export const metadata: Metadata = { title: "Cities" };
 
-export default function CitiesPage() {
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+export default function CitiesPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <Suspense fallback={<p>Loading…</p>}>
-      <Cities />
+      <Cities searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function Cities() {
+const MAP_NOTES: Record<string, string> = {
+  found: 'Found it on the map. "Use my location" now knows that city.',
+  missing:
+    "The BC geocoder didn't find a town by that name in our area, so \"Use my location\" still doesn't know it. Customers there can pick it from the list.",
+};
+
+async function Cities({ searchParams }: { searchParams: SearchParams }) {
+  const { map } = await searchParams;
+  const mapNote = typeof map === "string" ? MAP_NOTES[map] : undefined;
   const { supabase } = await requireAdmin();
   const [{ data: rows }, kitchens, cities] = await Promise.all([
     supabase.from("service_cities").select("city, orders_open"),
@@ -42,6 +52,11 @@ async function Cities() {
             ? "No city is paused."
             : `Ordering is paused in ${pausedCount} of ${cities.length} cities.`}
         </p>
+        {mapNote && (
+          <p role="status" className="mt-3 rounded-xl bg-brand-soft p-3 text-sm">
+            {mapNote}
+          </p>
+        )}
       </div>
 
       <section
@@ -84,19 +99,30 @@ async function Cities() {
                             : "Opens when a kitchen delivers here"}
                         {" · "}
                         {listed} listed {listed === 1 ? "kitchen delivers" : "kitchens deliver"} here
+                        {!c.builtIn && (c.centre ? " · on the map" : " · not on the map yet")}
                       </p>
                     </div>
-                    <form action={setCityOrdering}>
-                      <input type="hidden" name="city" value={c.value} />
-                      <input type="hidden" name="open" value={open ? "false" : "true"} />
-                      <Button
-                        type="submit"
-                        variant={open ? "secondary" : "primary"}
-                        aria-label={`${open ? "Pause" : "Resume"} ordering in ${name}`}
-                      >
-                        {open ? "Pause ordering" : "Resume ordering"}
-                      </Button>
-                    </form>
+                    <div className="flex flex-wrap gap-2">
+                      {!c.builtIn && !c.centre && (
+                        <form action={findCityOnMap}>
+                          <input type="hidden" name="city" value={c.value} />
+                          <Button type="submit" variant="secondary" aria-label={`Find on the map: ${name}`}>
+                            Find on the map
+                          </Button>
+                        </form>
+                      )}
+                      <form action={setCityOrdering}>
+                        <input type="hidden" name="city" value={c.value} />
+                        <input type="hidden" name="open" value={open ? "false" : "true"} />
+                        <Button
+                          type="submit"
+                          variant={open ? "secondary" : "primary"}
+                          aria-label={`${open ? "Pause" : "Resume"} ordering in ${name}`}
+                        >
+                          {open ? "Pause ordering" : "Resume ordering"}
+                        </Button>
+                      </form>
+                    </div>
                   </li>
                 );
               })}

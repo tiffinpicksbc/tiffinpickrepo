@@ -67,11 +67,18 @@ export const CITY_CENTRES: Record<City, readonly Point[]> = {
 /** Farthest from a city centre we still treat as "in" our area, in km. */
 const MAX_KM = 25;
 
-/** The nearest service city to a point, or null when the point is outside the area we serve. */
-export function nearestCity(lat: number, lng: number): City | null {
-  let best: City | null = null;
+/**
+ * The nearest service city to a point, or null when the point is outside the area we serve. `added` holds the
+ * centres of cities admins added (from the city list on the page).
+ */
+export function nearestCity(lat: number, lng: number, added: Record<string, Point> = {}): string | null {
+  let best: string | null = null;
   let bestKm = Infinity;
-  for (const [city, points] of Object.entries(CITY_CENTRES) as [City, readonly Point[]][]) {
+  const all = [
+    ...(Object.entries(CITY_CENTRES) as [City, readonly Point[]][]),
+    ...Object.entries(added).map(([city, p]) => [city, [p]] as [string, readonly Point[]]),
+  ];
+  for (const [city, points] of all) {
     for (const [cLat, cLng] of points) {
       // Equirectangular distance: accurate enough across a region this size.
       const x = (lng - cLng) * Math.cos(((lat + cLat) / 2) * (Math.PI / 180));

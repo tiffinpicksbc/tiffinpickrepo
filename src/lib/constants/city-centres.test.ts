@@ -18,6 +18,14 @@ describe("nearestCity", () => {
     expect(nearestCity(49.2276, -123.0076)).toBe("burnaby"); // Metrotown
   });
 
+  it("knows cities admins added, from their map centre", () => {
+    const agassiz = 49.2331,
+      agassizLng = -121.7678;
+    expect(nearestCity(agassiz, agassizLng)).toBe("kent"); // without it, the nearest built-in city
+    expect(nearestCity(agassiz + 0.001, agassizLng, { agassiz: [agassiz, agassizLng] })).toBe("agassiz");
+    expect(nearestCity(49.1913, -122.849, { agassiz: [agassiz, agassizLng] })).toBe("surrey");
+  });
+
   it("returns null outside the area we serve", () => {
     expect(nearestCity(43.6532, -79.3832)).toBeNull(); // Toronto
     expect(nearestCity(48.4284, -123.3656)).toBeNull(); // Victoria

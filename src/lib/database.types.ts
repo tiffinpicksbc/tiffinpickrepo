@@ -629,14 +629,14 @@ isOneToOne: false
                   ]
                 },"service_cities": {
                   Row: {
-                    "added_at": string | null,"added_by": string | null,"built_in": boolean,"city": string,"health_authority": string | null,"label": string | null,"opened_at": string | null,"orders_open": boolean,"region": string | null,"updated_at": string,"updated_by": string | null
+                    "added_at": string | null,"added_by": string | null,"built_in": boolean,"centre_lat": number | null,"centre_lng": number | null,"city": string,"health_authority": string | null,"label": string | null,"opened_at": string | null,"orders_open": boolean,"region": string | null,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "added_at"?: string | null,"added_by"?: string | null,"built_in"?: boolean,"city": string,"health_authority"?: string | null,"label"?: string | null,"opened_at"?: string | null,"orders_open"?: boolean,"region"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                    "added_at"?: string | null,"added_by"?: string | null,"built_in"?: boolean,"centre_lat"?: number | null,"centre_lng"?: number | null,"city": string,"health_authority"?: string | null,"label"?: string | null,"opened_at"?: string | null,"orders_open"?: boolean,"region"?: string | null,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "added_at"?: string | null,"added_by"?: string | null,"built_in"?: boolean,"city"?: string,"health_authority"?: string | null,"label"?: string | null,"opened_at"?: string | null,"orders_open"?: boolean,"region"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                    "added_at"?: string | null,"added_by"?: string | null,"built_in"?: boolean,"centre_lat"?: number | null,"centre_lng"?: number | null,"city"?: string,"health_authority"?: string | null,"label"?: string | null,"opened_at"?: string | null,"orders_open"?: boolean,"region"?: string | null,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     
@@ -1287,11 +1287,14 @@ isOneToOne: false
                            },
 "service_city_list":
 { Args: Record<PropertyKey, never>; Returns: {
-              "built_in": boolean,"city": string,"health_authority": string,"label": string,"orders_open": boolean,"region": string
+              "built_in": boolean,"centre_lat": number,"centre_lng": number,"city": string,"health_authority": string,"label": string,"orders_open": boolean,"region": string
             }[]
                            },
 "set_business_mailing_address":
 { Args: { "p_address": string }; Returns: undefined
+                           },
+"set_city_centre":
+{ Args: { "p_city": string,"p_lat": number,"p_lng": number }; Returns: undefined
                            },
 "set_city_orders_open":
 { Args: { "p_city": string,"p_open": boolean }; Returns: boolean

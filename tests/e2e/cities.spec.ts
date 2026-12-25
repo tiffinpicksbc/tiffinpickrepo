@@ -76,10 +76,32 @@ test("admins add a city: it gets a page and shows in every city list, with order
   await expect(page.getByText(`${name} added.`)).toBeVisible();
   await expect(page.getByRole("button", { name: `Pause ordering in ${name}` })).toBeVisible();
   await expectAccessible(page);
+  // A made-up town isn't on the map, so "Use my location" can't know it until an admin finds it.
+  await expect(page.getByRole("button", { name: `Find on the map: ${name}` })).toBeVisible();
 
   await page.goto(`/tiffin/${slug}`);
   await expect(page.getByRole("heading", { level: 1 })).toContainText(name);
   await page.goto("/vendors");
   await page.getByLabel("Where is your kitchen?").selectOption({ label: name });
   await expect(page.getByText(`Food permits for ${name} come from Fraser Health.`)).toBeVisible();
+});
+
+test("use my location knows a city an admin added, from its map centre", async ({ page, context }) => {
+  const name = `Mapville ${Date.now().toString(36)}${Math.floor(Math.random() * 1000)}`;
+  const city = name.toLowerCase().replace(/[^a-z0-9]+/g, "_");
+  // Past Hope, farther than 25 km from every built-in city. Nothing points at these cities, so each run removes its own.
+  await sql("delete from public.service_cities where city like 'mapville_%'");
+  await sql(
+    `insert into public.service_cities (city, built_in, label, region, health_authority, centre_lat, centre_lng)
+     values ($1, false, $2, 'fraser_valley', 'fraser', 49.75, -121.45)`,
+    [city, name],
+  );
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ latitude: 49.751, longitude: -121.451 });
+  await page.goto("/kitchens", { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Use my location" }).click();
+  await expect(page).toHaveURL(new RegExp(`city=${city}`));
+  await expect(page.getByLabel("Your city")).toHaveValue(city);
+  await expect(page).not.toHaveURL(/min=|max=/);
+  await sql("delete from public.service_cities where city = $1", [city]);
 });

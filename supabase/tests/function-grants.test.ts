@@ -125,6 +125,7 @@ it("signed-in users can call only these privileged functions, each of which chec
     "send_kitchen_contract",
     "service_city_list",
     "set_business_mailing_address",
+    "set_city_centre",
     "set_city_orders_open",
     "set_community_status",
     "set_credit_rules",

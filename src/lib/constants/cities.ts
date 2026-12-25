@@ -82,7 +82,14 @@ export const cityValue = (message = "Please choose a city.") =>
 export type Region = (typeof REGIONS)[number]["value"];
 
 /** A city as forms and lists use it, built-in or added by an admin. */
-export type CityOption = { value: string; label: string; short: string; region: Region };
+export type CityOption = {
+  value: string;
+  label: string;
+  short: string;
+  region: Region;
+  /** A city an admin added: its map centre (latitude, longitude) for "Use my location", once found. */
+  centre?: readonly [number, number];
+};
 
 /** The built-in cities as options. */
 export const BUILT_IN_CITIES: CityOption[] = CITIES.map((c) => ({
