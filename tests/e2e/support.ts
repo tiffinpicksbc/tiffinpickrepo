@@ -30,6 +30,18 @@ export const uniqueEmail = (tag: string) =>
 
 /** Fails on any WCAG 2.1 A/AA violation that axe can detect. */
 export async function expectAccessible(page: Page) {
+  // Colours are checked as they finally look: wait for one-off animations (fade-ins) to end; endless ones, like the
+  // delivery car, are left running.
+  await page
+    .waitForFunction(
+      () =>
+        document
+          .getAnimations()
+          .every((a) => a.playState !== "running" || a.effect?.getComputedTiming().iterations === Infinity),
+      undefined,
+      { timeout: 5000 },
+    )
+    .catch(() => {});
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
     .analyze();

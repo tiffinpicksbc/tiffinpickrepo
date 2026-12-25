@@ -28,7 +28,7 @@ async function giveOrder(customerId: string, from: string, overrides: { status?:
 test("signed-out visitors are asked to sign in, and come back to where they were going", async ({ page }) => {
   await page.goto("/account/orders/00000000-0000-4000-8000-000000000000");
   await expect(page).toHaveURL(/\/account\/login\?next=%2Faccount%2Forders%2F/);
-  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
   await expectAccessible(page);
   await page.goto("/account/login?next=https://evil.example");
   await expect(page.locator('input[name="next"]')).toHaveValue("/account");

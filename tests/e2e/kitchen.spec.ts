@@ -14,7 +14,8 @@ const nextYear = `${new Date().getFullYear() + 1}-06-30`;
 test("signed-out visitors are sent to the kitchen sign-in", async ({ page }) => {
   await page.goto("/kitchen");
   await expect(page).toHaveURL(/\/kitchen\/login$/);
-  await expect(page.getByRole("heading", { name: "Sign in to your kitchen" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
+  await expect(page.getByText("Sign in to your kitchen.")).toBeVisible();
   await expectAccessible(page);
 });
 
