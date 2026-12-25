@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { PAYOUT_FREQUENCIES, WEEKDAYS } from "@/lib/marketplace/terms";
 import {
+  updateCommissionModel,
   updateKitchenTerms,
   updateCreditRules,
   updateOrderRules,
@@ -407,6 +408,70 @@ export function CreditRulesForm({ current }: { current: CreditRuleValues }) {
       </div>
       <Button type="submit" disabled={pending}>
         {pending ? "Saving…" : "Save credit rules"}
+      </Button>
+      <Saved state={state} />
+    </form>
+  );
+}
+
+const MODEL_FIELDS = [
+  {
+    name: "foundIntroMonths",
+    label: "First rate lasts (months)",
+    hint: "On a customer we found, the default commission above applies for this long with each kitchen.",
+  },
+  { name: "foundLater", label: "Then (%)", hint: "Commission on a customer we found, after those months." },
+  {
+    name: "own",
+    label: "Kitchen's own customers (%)",
+    hint: "Customers who joined through the kitchen's link.",
+  },
+  {
+    name: "linkDays",
+    label: "Kitchen link remembered (days)",
+    hint: "So a signup a few days later still counts.",
+  },
+  {
+    name: "claimDays",
+    label: '"I already knew this customer" (days)',
+    hint: "How long after a first order a kitchen can claim a customer. 0 = never.",
+  },
+  {
+    name: "ownWelcomeCredit",
+    label: "Welcome credit, kitchen's own customers ($)",
+    hint: "Instead of the welcome credit. They get no thank-you credits. 0 = off.",
+  },
+] as const;
+
+export type CommissionModelValues = Record<(typeof MODEL_FIELDS)[number]["name"], string>;
+
+/** Commission by who found the customer (founder, 2026-12-25: 15% for 2 months, then 10%; 5% for the kitchen's own). */
+export function CommissionModelForm({ current }: { current: CommissionModelValues }) {
+  const [state, action, pending] = useActionState(updateCommissionModel, initialFormState);
+  const e = state.errors ?? {};
+  return (
+    <form action={action} noValidate className="space-y-4">
+      <FormMessage state={state} />
+      <div className="grid gap-4 sm:grid-cols-2">
+        {MODEL_FIELDS.map((f) => (
+          <Field key={f.name} id={`model-${f.name}`} label={f.label} hint={f.hint} error={e[f.name]}>
+            {(d) => (
+              <Input
+                id={`model-${f.name}`}
+                name={f.name}
+                inputMode="decimal"
+                required
+                className="w-32"
+                defaultValue={value(state, f.name) ?? current[f.name]}
+                aria-invalid={!!e[f.name]}
+                aria-describedby={d}
+              />
+            )}
+          </Field>
+        ))}
+      </div>
+      <Button type="submit" disabled={pending}>
+        {pending ? "Saving…" : "Save commission rules"}
       </Button>
       <Saved state={state} />
     </form>

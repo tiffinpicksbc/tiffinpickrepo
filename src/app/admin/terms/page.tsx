@@ -1,7 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { CreditRulesForm, OrderRulesForm, PlatformTermsForm } from "@/components/admin/terms-forms";
+import {
+  CommissionModelForm,
+  CreditRulesForm,
+  OrderRulesForm,
+  PlatformTermsForm,
+} from "@/components/admin/terms-forms";
 import { shortCityLabel } from "@/lib/constants/cities";
 import {
   describePayouts,
@@ -87,6 +92,36 @@ async function Terms() {
               firstPayoutDelayDays: String(settings.default_first_payout_delay_days),
               orderLimit: settings.default_new_kitchen_daily_order_limit?.toString() ?? "",
             },
+          }}
+        />
+      </section>
+
+      <section
+        aria-labelledby="model-heading"
+        className="rounded-2xl border border-line bg-surface p-5 sm:p-6"
+      >
+        <h2 id="model-heading" className="text-xl font-bold">
+          Commission by who found the customer
+        </h2>
+        <p className="mt-1 mb-5 text-sm text-muted">
+          Now: {formatBps(defaultBps)} on a customer we found for their first {settings.found_intro_months}{" "}
+          months with a kitchen, then {formatBps(settings.found_later_commission_bps)};{" "}
+          {formatBps(settings.own_customer_commission_bps)} on a kitchen&apos;s own customers. A kitchen with
+          its own commission below pays that in the first months instead, and the other two rates never go
+          above it. The{" "}
+          <a href="/admin/rule-book" className="font-semibold text-brand underline">
+            kitchen rule book
+          </a>{" "}
+          explains these to kitchens.
+        </p>
+        <CommissionModelForm
+          current={{
+            foundIntroMonths: String(settings.found_intro_months),
+            foundLater: formatBps(settings.found_later_commission_bps).replace("%", ""),
+            own: formatBps(settings.own_customer_commission_bps).replace("%", ""),
+            linkDays: String(settings.kitchen_link_days),
+            claimDays: String(settings.own_claim_days),
+            ownWelcomeCredit: String(settings.own_welcome_credit_cents / 100),
           }}
         />
       </section>

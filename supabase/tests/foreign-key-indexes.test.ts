@@ -10,6 +10,8 @@ const RECORD_ONLY = new Set([
   "community_searches (searched_by)",
   "issues (resolved_by)",
   "kitchen_contracts (created_by)",
+  "kitchen_rule_book_shares (shared_by)",
+  "kitchen_rule_books (created_by)",
   "kitchen_contracts (sent_by)",
   "kitchen_contracts (signed_by)",
   "payouts (decided_by)",

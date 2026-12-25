@@ -1,7 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { kitchenTermsSchema, orderRulesSchema, platformTermsSchema } from "@/lib/marketplace/terms";
+import {
+  commissionModelSchema,
+  kitchenTermsSchema,
+  orderRulesSchema,
+  platformTermsSchema,
+} from "@/lib/marketplace/terms";
 import { creditRulesSchema } from "@/lib/marketplace/credits";
 import { logError } from "@/lib/log";
 import { fieldErrors, formDataToObject } from "@/lib/validation/waitlist";
@@ -182,4 +187,32 @@ export async function updateCreditRules(_prev: FormState, form: FormData): Promi
   revalidatePath("/admin/terms");
   revalidatePath("/", "layout");
   return { status: "success", message: "Credit rules saved. They apply from now on." };
+}
+
+/** Commission by who found the customer, and the kitchen-customer welcome credit (set_commission_model(), audited). */
+export async function updateCommissionModel(_prev: FormState, form: FormData): Promise<FormState> {
+  const raw = formDataToObject(form) as Record<string, string>;
+  const parsed = commissionModelSchema.safeParse(raw);
+  if (!parsed.success) return { status: "error", errors: fieldErrors(parsed.error), values: raw };
+  const admin = await adminOrNull();
+  if (!admin) return NOT_ADMIN;
+  const d = parsed.data;
+  const { error } = await admin.supabase.rpc("set_commission_model", {
+    p_found_intro_months: d.foundIntroMonths,
+    p_found_later_bps: d.foundLater,
+    p_own_bps: d.own,
+    p_link_days: d.linkDays,
+    p_claim_days: d.claimDays,
+    p_own_welcome_credit_cents: d.ownWelcomeCredit,
+  });
+  if (error) {
+    logError("set_commission_model failed", { code: error.code });
+    return SAVE_FAILED;
+  }
+  revalidatePath("/admin/terms");
+  revalidatePath("/admin/rule-book");
+  return {
+    status: "success",
+    message: "Saved. New orders use these rates; orders already placed keep theirs.",
+  };
 }
