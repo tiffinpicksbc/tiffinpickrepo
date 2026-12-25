@@ -18,11 +18,37 @@ export const LIVE_SORTS = [
 ] as const;
 export type LiveSort = (typeof LIVE_SORTS)[number]["value"];
 
-export const MAX_PER_MEAL_CHOICES = [
-  { value: "1200", label: "Up to $12 a meal" },
-  { value: "1500", label: "Up to $15 a meal" },
-  { value: "2000", label: "Up to $20 a meal" },
-] as const;
+/** The price range filter moves a dollar at a time (founder: a two-handle range, #14). */
+export const PRICE_STEP_CENTS = 100;
+
+/** The cheapest and dearest per-meal price among these kitchens, in whole dollars (cents), for the range's ends. */
+export function priceBounds(kitchens: readonly Pick<LiveKitchen, "lowest_per_meal_cents">[]) {
+  if (kitchens.length === 0) return { low: 0, high: 0 };
+  const prices = kitchens.map((k) => k.lowest_per_meal_cents);
+  return {
+    low: Math.floor(Math.min(...prices) / PRICE_STEP_CENTS) * PRICE_STEP_CENTS,
+    high: Math.ceil(Math.max(...prices) / PRICE_STEP_CENTS) * PRICE_STEP_CENTS,
+  };
+}
+
+/**
+ * A `min` or `max` price from the address, in cents: whole dollars only. At or beyond the range's end it filters
+ * nothing, so it is dropped (the form always sends both handles).
+ */
+export function priceParam(
+  value: string | undefined,
+  bounds: { low: number; high: number },
+  end: "min" | "max",
+): number | undefined {
+  if (!value || !/^\d{1,6}$/.test(value)) return undefined;
+  const cents = Number(value);
+  if (cents % PRICE_STEP_CENTS !== 0) return undefined;
+  if (end === "min" && cents <= bounds.low) return undefined;
+  if (end === "max" && cents >= bounds.high) return undefined;
+  return cents;
+}
+
+export const dollars = (cents: number) => `$${Math.round(cents / 100)}`;
 
 export type LiveFilters = {
   city?: string;
@@ -30,6 +56,7 @@ export type LiveFilters = {
   diets?: readonly string[];
   /** Hide kitchens whose dishes contain or may contain any of these. */
   avoid?: readonly string[];
+  minPerMealCents?: number;
   maxPerMealCents?: number;
   /** ISO weekday (1 = Monday) the kitchen must deliver on. */
   weekday?: number;
@@ -44,6 +71,7 @@ export function filterKitchens(kitchens: readonly LiveKitchen[], f: LiveFilters)
       (!f.city || k.cities.includes(f.city)) &&
       (f.diets ?? []).every((d) => k.diets.includes(d)) &&
       !(f.avoid ?? []).some((a) => k.allergens_contains.includes(a) || k.allergens_may_contain.includes(a)) &&
+      (!f.minPerMealCents || k.lowest_per_meal_cents >= f.minPerMealCents) &&
       (!f.maxPerMealCents || k.lowest_per_meal_cents <= f.maxPerMealCents) &&
       (!f.weekday || k.weekdays.includes(f.weekday)) &&
       (!f.trialOnly || k.trial_price_cents !== null) &&

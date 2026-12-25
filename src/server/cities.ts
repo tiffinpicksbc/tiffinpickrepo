@@ -50,6 +50,9 @@ export const serviceCities = cache(async (): Promise<ServiceCity[]> => {
       label: r.label!,
       short: r.label!,
       region: r.region as Region,
+      ...(r.centre_lat !== null && r.centre_lng !== null
+        ? { centre: [r.centre_lat, r.centre_lng] as const }
+        : {}),
       healthAuthority: r.health_authority as HealthAuthorityId,
       builtIn: false,
       ordersOpen: open.has(r.city),
@@ -60,7 +63,13 @@ export const serviceCities = cache(async (): Promise<ServiceCity[]> => {
 
 /** Plain options for client components (no server-only fields needed there). */
 export async function cityOptions(): Promise<CityOption[]> {
-  return (await serviceCities()).map(({ value, label, short, region }) => ({ value, label, short, region }));
+  return (await serviceCities()).map(({ value, label, short, region, centre }) => ({
+    value,
+    label,
+    short,
+    region,
+    ...(centre ? { centre } : {}),
+  }));
 }
 
 /** Whether a submitted city is on the list. */

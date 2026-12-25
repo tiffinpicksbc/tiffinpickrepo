@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { SplitSignIn } from "@/components/account/split-sign-in";
 import { KitchenLoginForm } from "@/components/kitchen/forms";
 
 export const metadata: Metadata = { title: "Sign in" };
@@ -9,11 +10,12 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 export default function KitchenLoginPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <div className="mx-auto mt-6 max-w-md space-y-6 rounded-2xl border border-line bg-surface p-6 shadow-sm sm:p-8">
+    <SplitSignIn picture="/images/samples/lunch-box.webp" line="Your kitchen, your food, your customers.">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Sign in to your kitchen</h1>
+        <h1 className="text-3xl font-bold tracking-tight">Welcome back</h1>
         <p className="mt-2 text-muted">
-          New here? Enter your email and we&apos;ll set up your kitchen account. No password needed.
+          Sign in to your kitchen. New here? Enter your email and we&apos;ll set up your kitchen account. No
+          password needed.
         </p>
       </div>
       <Suspense>
@@ -27,7 +29,7 @@ export default function KitchenLoginPage({ searchParams }: { searchParams: Searc
         </Link>
         .
       </p>
-    </div>
+    </SplitSignIn>
   );
 }
 

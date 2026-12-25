@@ -106,7 +106,8 @@ pnpm exec supabase migration new <name>
   to `AllergenNotice` (traces possible, ask the kitchen; wording pending legal review). We do not collect
   customers' allergies: health information is sensitive and not needed before launch.
 - "Use my location" (`components/demo/location-button.tsx`) runs only when tapped and matches the position to a
-  city in the browser (`lib/constants/city-centres.ts`). The position is never sent to us.
+  city in the browser (`lib/constants/city-centres.ts`; cities admins add carry their centre on their `<option>` as
+  `data-centre`). The position is never sent to us.
 - `src/lib/`: pure, unit-tested code (validation, option lists, cities, campuses, CSV, demand matching).
 - `src/server/`: server-only code. `supabase/service.ts` (service role: validated public writes only),
   `supabase/session.ts` (user session, RLS applies), `rate-limit.ts`, `actions/`, `admin/`.
@@ -220,7 +221,12 @@ pnpm exec supabase migration new <name>
   call; tables stay closed. `src/server/kitchens.ts` calls them with the publishable key and no session. Each
   kitchen gets a fixed `slug` from its name at creation ("compare" is reserved). Listed kitchens show "Permit
   checked" (an admin checked the permit). Filters, sorting and compare live in `lib/marketplace/listing.ts`;
-  real and sample compare picks are kept apart in the browser (`CompareToggle scope`). Public kitchen pages
+  real and sample compare picks are kept apart in the browser (`CompareToggle scope`). Price is a two-handle range
+  (`PriceRange`, `components/kitchens/price-range.tsx`, two native range inputs, so keyboard and no-JavaScript work):
+  `?min=` and `?max=` in whole-dollar cents between the cheapest and dearest listed meal (`priceBounds()`,
+  `priceParam()`; a handle at its end filters nothing and is dropped). Tiffy's finder sets `max` in whole dollars.
+  `/kitchens?asked=tiffy|words` before any kitchen is listed says so and links to sample kitchens with the same city,
+  diets and allergens (`FinderEmptyNote`). Public kitchen pages
   render without streaming so a missing kitchen is a real 404 and compare works without JavaScript. `/kitchens`
   is indexed only once a kitchen is listed. City pages link to `/kitchens?city=` when kitchens deliver there,
   otherwise to the demo. Ordering opens in milestone 4; until then the kitchen page offers the waitlist.
@@ -232,6 +238,9 @@ pnpm exec supabase migration new <name>
   milestone adds security-definer functions or validated server code for its changes.
   `platform_settings.change_cutoff_hours` (12) closes changes and skips before a window. Local seed has SAMPLE
   orders TP-SAMPLE1 (active) and TP-SAMPLE2 (awaiting the kitchen) for `sample-customer-1@example.invalid`.
+- Sign-in pages (`/account/login`, `/kitchen/login`) say "Welcome back" in `SplitSignIn`
+  (`components/account/split-sign-in.tsx`): on computers the form sits beside a food illustration (captioned, loaded
+  through `<picture media>` so phones never fetch it); phones show only the form. Admin sign-in stays plain.
 - Customer accounts (milestone 4): magic-link sign-in at `/account/login` (accounts created on first use; `next`
   limited to `/account` and `/kitchens` pages by `safeAccountNext`), My orders at `/account` and
   `/account/orders/<id>`, read through `my_orders()` / `my_order(id)` (own paid orders only, with the kitchen's
@@ -293,8 +302,11 @@ pnpm exec supabase migration new <name>
   changes never touch placed orders. Commission stays on the food only; the GST is part of what the kitchen is paid, and
   the kitchen files and remits it. `checkout_preview()` and the order page show it, Stripe Checkout has a "GST charged
   by <kitchen>" line, receipts show "GST (5%)" and "GST no." (`taxNumber`), and kitchen pages say "5% added at
-  checkout". The page never tells a kitchen whether it must register (it points to the CRA). Not done yet: GST on our
-  own commission (once Tiffin Picks registers, past $30,000) and a GST note on catering quotes before acceptance.
+  checkout". The page never tells a kitchen whether it must register (it points to the CRA). Catering quotes show the
+  GST before acceptance (`my_catering_request()` returns `gst_cents` and a `total_cents` with it, at the kitchen's
+  current setting, `20270220000000_catering_quote_gst`; credits never apply to catering, so it is what checkout
+  charges), and a kitchen that charges GST is told to quote before GST. Not done yet: GST on our own commission (once
+  Tiffin Picks registers, past $30,000).
   **For the accountant** (founder hasn't confirmed): GST on the price before Tiffin Picks credits; whether the platform
   rules for unregistered sellers make us collect GST for kitchens that don't; CRA platform reporting of kitchens' sales.
 - Gifts and renewals (milestone 4, `20270106000000_gifts_and_renewals`): at checkout a customer can mark the
@@ -445,7 +457,11 @@ pnpm exec supabase migration new <name>
   `serviceCities()` / `cityOptions()` (`src/server/cities.ts`, anyone can call `service_city_list()`; built-in only
   if the lookup fails) and passes it to forms (`CityOptions cities`); Zod checks only a city value's shape
   (`cityValue()`), so actions check `isServiceCity()`. Added cities get a `/tiffin/<city>` page on first visit and
-  are in the sitemap; "Use my location" doesn't know them yet. Adding a city revalidates the whole site.
+  are in the sitemap. Adding a city revalidates the whole site. "Use my location" knows an added city once it has a map
+  centre (`service_cities.centre_lat`/`centre_lng`, `20270220000100_city_centres`, inside our area): the server looks
+  the name up on the BC government's free geocoder when it is added (`lib/geo/bc-geocoder.ts`: a town with the same
+  name, not a street; only the city's name is sent), and the list offers "Find on the map" for one without
+  (`set_city_centre()`, admin, added cities only, audited).
 - Kitchen prospects (founder, 2026-12-23, `20270202000000_kitchen_prospects`, `/admin/prospects`): tiffin services and
   restaurants with tiffin plans found in public sources, to invite. Admin-only table `kitchen_prospects`: business
   details only, base city and the service cities they say they deliver to (`serves`, checked against

@@ -1,4 +1,5 @@
 import { SignedInSwitch } from "@/components/account/signed-in-switch";
+import { PriceRange } from "@/components/kitchens/price-range";
 import { TIFFY } from "@/lib/tiffy/answer";
 import type { Metadata } from "next";
 import { MEAL_STYLES } from "@/lib/constants/meal-styles";
@@ -18,7 +19,9 @@ import {
   cardOpensSoon,
   filterKitchens,
   LIVE_SORTS,
-  MAX_PER_MEAL_CHOICES,
+  dollars,
+  priceBounds,
+  priceParam,
   sortKitchens,
   type LiveKitchen,
 } from "@/lib/marketplace/listing";
@@ -78,7 +81,7 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
   const cityValues = new Set(cities.map((c) => c.value));
   // Testers (admins and their +tag aliases) also see test kitchens; no one else does.
   const all = [...listed, ...testing];
-  if (all.length === 0) return <NoKitchensYet />;
+  if (all.length === 0) return <NoKitchensYet params={params} />;
 
   const city = pick(params.city, (v) => cityValues.has(v));
   const diets = PICKABLE_DIETS.map((d) => d.value).filter((v) => many(params.diet).includes(v));
@@ -88,7 +91,17 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
   ).map((a) => ({ value: a.value, label: a.label.replace(" (gluten)", "") }));
   const avoid = avoidChoices.map((a) => a.value).filter((v) => many(params.avoid).includes(v));
   const sort = pick(params.sort, (v) => LIVE_SORTS.some((s) => s.value === v)) || "per_meal";
-  const max = pick(params.max, (v) => MAX_PER_MEAL_CHOICES.some((m) => m.value === v));
+  const bounds = priceBounds(all);
+  const minCents = priceParam(
+    pick(params.min, () => true),
+    bounds,
+    "min",
+  );
+  const maxCents = priceParam(
+    pick(params.max, () => true),
+    bounds,
+    "max",
+  );
   const day = pick(params.day, (v) => /^[1-7]$/.test(v));
   const trial = params.trial === "1";
   const styles = MEAL_STYLES.map((s) => s.value as string).filter((v) => many(params.style).includes(v));
@@ -98,14 +111,27 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
       city: city || undefined,
       diets,
       avoid,
-      maxPerMealCents: max ? Number(max) : undefined,
+      minPerMealCents: minCents,
+      maxPerMealCents: maxCents,
       weekday: day ? Number(day) : undefined,
       trialOnly: trial,
       styles,
     }),
     sort,
   );
-  const filterKey = [city, sort, max, day, trial, ...styles, "/", ...diets, "/", ...avoid].join("|");
+  const filterKey = [
+    city,
+    sort,
+    minCents,
+    maxCents,
+    day,
+    trial,
+    ...styles,
+    "/",
+    ...diets,
+    "/",
+    ...avoid,
+  ].join("|");
   const href = (next: {
     diets?: readonly string[];
     avoid?: readonly string[];
@@ -117,7 +143,8 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
     for (const d of next.diets ?? diets) q.append("diet", d);
     for (const a of next.avoid ?? avoid) q.append("avoid", a);
     if (sort !== "per_meal") q.set("sort", sort);
-    if (max) q.set("max", max);
+    if (minCents) q.set("min", String(minCents));
+    if (maxCents) q.set("max", String(maxCents));
     if (day) q.set("day", day);
     if (trial) q.set("trial", "1");
     const query = q.toString();
@@ -130,6 +157,11 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
     city
       ? `${one ? "delivers" : "deliver"} to ${shortCityLabel(city)}`
       : "across Metro Vancouver and the Fraser Valley",
+    minCents && maxCents
+      ? `from ${dollars(minCents)} to ${dollars(maxCents)} a meal`
+      : maxCents
+        ? `up to ${dollars(maxCents)} a meal`
+        : minCents && `from ${dollars(minCents)} a meal`,
     day && `on ${ISO_WEEKDAYS[Number(day) - 1].label}s`,
     avoid.length > 0 && `without ${andList(avoid.map((a) => allergenLabel(a).toLowerCase()))}`,
   ]
@@ -175,16 +207,9 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
             ))}
           </Select>
         </FilterSelect>
-        <FilterSelect id="kitchens-max" label="Price">
-          <Select id="kitchens-max" name="max" defaultValue={max} className="border-0 bg-cream">
-            <option value="">Any price</option>
-            {MAX_PER_MEAL_CHOICES.map((m) => (
-              <option key={m.value} value={m.value}>
-                {m.label}
-              </option>
-            ))}
-          </Select>
-        </FilterSelect>
+        <div className="col-span-2 lg:col-span-1">
+          <PriceRange low={bounds.low} high={bounds.high} min={minCents} max={maxCents} />
+        </div>
         <FilterSelect id="kitchens-sort" label="Sort by">
           <Select id="kitchens-sort" name="sort" defaultValue={sort} className="border-0 bg-cream">
             {LIVE_SORTS.map((s) => (
@@ -354,43 +379,52 @@ async function AlreadyRegistered({ searchParams }: { searchParams: SearchParams 
 
 /** Before any kitchen is listed. Signed-up customers are told they're set, never sent back to sign up (founder,
  * 2026-12-24: signing up and pressing "See kitchens" went round in a loop). */
-async function NoKitchensYet() {
+async function NoKitchensYet({ params }: { params: Record<string, string | string[] | undefined> }) {
+  const note = <FinderEmptyNote params={params} />;
   const account = await waitlistAccount();
   const home = account?.entry?.city;
   const label = home ? shortCityLabel(home) : null;
   if (account) {
     return (
-      <section className="mt-8 rounded-2xl border border-line p-6 sm:p-8">
-        <h2 className="text-xl font-bold">{label ? `You're signed up for ${label}` : "You're signed in"}</h2>
-        <p className="mt-2 max-w-2xl text-muted">
-          Our first kitchens are getting ready. We list a kitchen only after our team has checked its food
-          permit, and kitchens show up here as they start delivering
-          {label ? ` to ${label}` : " to your city"}. Nothing more to do for now.
-        </p>
-        <div className="mt-5 flex flex-wrap gap-3">
-          <ButtonLink href="/demo">See the sample kitchens</ButtonLink>
-          <ButtonLink href={label ? "/account/welcome?edit=1" : "/account/welcome"} variant="secondary">
-            {label ? "Change city" : "Pick your city"}
-          </ButtonLink>
-        </div>
-      </section>
+      <>
+        {note}
+        <section className="mt-8 rounded-2xl border border-line p-6 sm:p-8">
+          <h2 className="text-xl font-bold">
+            {label ? `You're signed up for ${label}` : "You're signed in"}
+          </h2>
+          <p className="mt-2 max-w-2xl text-muted">
+            Our first kitchens are getting ready. We list a kitchen only after our team has checked its food
+            permit, and kitchens show up here as they start delivering
+            {label ? ` to ${label}` : " to your city"}. Nothing more to do for now.
+          </p>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <ButtonLink href="/demo">See the sample kitchens</ButtonLink>
+            <ButtonLink href={label ? "/account/welcome?edit=1" : "/account/welcome"} variant="secondary">
+              {label ? "Change city" : "Pick your city"}
+            </ButtonLink>
+          </div>
+        </section>
+      </>
     );
   }
   return (
-    <section className="mt-8 rounded-2xl border border-line p-6 sm:p-8">
-      <h2 className="text-xl font-bold">Our first kitchens are getting ready</h2>
-      <p className="mt-2 max-w-2xl text-muted">
-        We list a kitchen only after our team has checked its food permit. Sign up and kitchens show up here
-        as they start delivering to your city. Until then, you can try the{" "}
-        <Link href="/demo" className="font-semibold text-brand underline-offset-4 hover:underline">
-          demo with sample kitchens
-        </Link>
-        .
-      </p>
-      <ButtonLink href="/signup" className="mt-5">
-        Sign up
-      </ButtonLink>
-    </section>
+    <>
+      {note}
+      <section className="mt-8 rounded-2xl border border-line p-6 sm:p-8">
+        <h2 className="text-xl font-bold">Our first kitchens are getting ready</h2>
+        <p className="mt-2 max-w-2xl text-muted">
+          We list a kitchen only after our team has checked its food permit. Sign up and kitchens show up here
+          as they start delivering to your city. Until then, you can try the{" "}
+          <Link href="/demo" className="font-semibold text-brand underline-offset-4 hover:underline">
+            demo with sample kitchens
+          </Link>
+          .
+        </p>
+        <ButtonLink href="/signup" className="mt-5">
+          Sign up
+        </ButtonLink>
+      </section>
+    </>
   );
 }
 
@@ -402,5 +436,28 @@ function FilterSelect({ id, label, children }: { id: string; label: string; chil
       </label>
       {children}
     </div>
+  );
+}
+
+/**
+ * The home page's "tell Tiffy" box before any kitchen is listed: say so plainly, and offer the sample kitchens with
+ * the same city, diets and allergens (the filters the demo has).
+ */
+function FinderEmptyNote({ params }: { params: Record<string, string | string[] | undefined> }) {
+  const asked = String(params.asked ?? "");
+  if (asked !== "tiffy" && asked !== "words") return null;
+  const q = new URLSearchParams();
+  if (typeof params.city === "string") q.set("city", params.city);
+  for (const d of many(params.diet)) q.append("diet", d);
+  for (const a of many(params.avoid)) q.append("avoid", a);
+  const href = `/demo${q.size ? `?${q}` : ""}`;
+  return (
+    <p role="status" className="mt-4 rounded-xl bg-brand-soft px-4 py-3 text-sm">
+      {asked === "tiffy" ? TIFFY : "We"} understood what you&apos;re after, but no kitchens are listed yet.{" "}
+      <Link href={href} className="font-semibold text-brand underline">
+        See sample kitchens like that
+      </Link>
+      .
+    </p>
   );
 }

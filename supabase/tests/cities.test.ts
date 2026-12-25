@@ -210,6 +210,34 @@ describe("adding a city", () => {
     ).toBe("23514");
   });
 
+  it("gets a map centre for Use my location from admins only, inside our area, and lists it", async () => {
+    await actAs(db, { userId: adminId });
+    await add("Agassiz", "fraser_valley", "fraser");
+    await db.query("select public.set_city_centre('agassiz', 49.233, -121.768)");
+    // Built-in centres live in code; far away is refused.
+    expect(await errorCode(db, "select public.set_city_centre('surrey', 49.1, -122.8)")).toBe("22023");
+    expect(await errorCode(db, "select public.set_city_centre('agassiz', 50.7, -120.3)")).toBe("23514");
+    await reset();
+    for (const userId of [customerId, ownerId]) {
+      await actAs(db, { userId });
+      expect(await errorCode(db, "select public.set_city_centre('agassiz', 49.2, -121.7)")).toBe(
+        INSUFFICIENT_PRIVILEGE,
+      );
+      await reset();
+    }
+    await actAs(db, "anon");
+    const [agassiz] = await rows(
+      "select centre_lat, centre_lng from public.service_city_list() where city = 'agassiz'",
+    );
+    await reset();
+    expect(agassiz).toEqual({ centre_lat: 49.233, centre_lng: -121.768 });
+    expect(
+      await one(
+        "select count(*)::int as n from public.audit_log where action = 'set_city_centre' and target_id = 'agassiz'",
+      ),
+    ).toEqual({ n: 1 });
+  });
+
   it("is refused to customers, kitchens and anon", async () => {
     for (const userId of [customerId, ownerId]) {
       await actAs(db, { userId });

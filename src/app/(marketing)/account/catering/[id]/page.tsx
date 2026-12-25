@@ -42,6 +42,8 @@ const requestSchema = z.object({
       kitchen_slug: z.string(),
       food_cents: z.number(),
       delivery_fee_cents: z.number(),
+      gst_cents: z.number(),
+      gst_rate_bps: z.number().nullable(),
       total_cents: z.number(),
       menu: z.string(),
       valid_until: z.string(),
@@ -150,6 +152,9 @@ export default async function CateringRequestPage({
                   {q.delivery_fee_cents > 0
                     ? ` and ${formatCents(q.delivery_fee_cents)} delivery`
                     : ", delivery included"}
+                  {q.gst_cents > 0 && q.gst_rate_bps
+                    ? `, plus ${formatCents(q.gst_cents)} GST (${q.gst_rate_bps / 100}%) charged by the kitchen`
+                    : ""}
                   , about {formatCents(Math.round(q.food_cents / r.guests))} a guest.{" "}
                   {q.status === "accepted"
                     ? "Accepted."

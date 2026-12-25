@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { nearestCity } from "@/lib/constants/city-centres";
-import { shortCityLabel } from "@/lib/constants/cities";
 
 /**
  * Asks the browser for the visitor's position, picks the nearest service city and submits the form.
@@ -19,13 +18,21 @@ export function LocationButton({ selectId, compact }: { selectId: string; compac
     setMessage("Finding your city…");
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
-        const city = nearestCity(coords.latitude, coords.longitude);
+        const select = document.getElementById(selectId) as HTMLSelectElement | null;
+        // Cities admins added carry their map centre on their option (built-in ones are in city-centres.ts).
+        const added: Record<string, [number, number]> = {};
+        for (const o of select?.options ?? []) {
+          const [lat, lng] = (o.dataset.centre ?? "").split(",").map(Number);
+          if (o.value && Number.isFinite(lat) && Number.isFinite(lng) && o.dataset.centre)
+            added[o.value] = [lat, lng];
+        }
+        const city = nearestCity(coords.latitude, coords.longitude, added);
         if (!city) {
           setMessage("You seem to be outside the area we serve. Please pick a city.");
           return;
         }
-        setMessage(`Showing kitchens for ${shortCityLabel(city)}.`);
-        const select = document.getElementById(selectId) as HTMLSelectElement | null;
+        const label = [...(select?.options ?? [])].find((o) => o.value === city)?.text ?? city;
+        setMessage(`Showing kitchens for ${label}.`);
         if (select) {
           select.value = city;
           select.form?.requestSubmit();

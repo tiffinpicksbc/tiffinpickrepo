@@ -7,6 +7,8 @@ import {
   filterKitchens,
   type LiveKitchen,
   pickForCompare,
+  priceBounds,
+  priceParam,
   sortKitchens,
   weekdaysLabel,
   windowLabel,
@@ -54,6 +56,8 @@ describe("filters", () => {
     expect(filterKitchens(all, { diets: ["veg", "non_veg"] })).toEqual([surreyBoth]);
     expect(filterKitchens(all, { avoid: ["peanuts"] })).toEqual([surreyBoth]);
     expect(filterKitchens(all, { maxPerMealCents: 1200 })).toEqual([burnabyVeg]);
+    expect(filterKitchens(all, { minPerMealCents: 1200 })).toEqual([surreyBoth]);
+    expect(filterKitchens(all, { minPerMealCents: 1100, maxPerMealCents: 1400 })).toEqual(all);
     expect(filterKitchens(all, { weekday: 6 })).toEqual([burnabyVeg]);
     expect(filterKitchens(all, { trialOnly: true })).toEqual([surreyBoth]);
     expect(filterKitchens(all, {})).toEqual(all);
@@ -129,5 +133,24 @@ describe("cities where ordering is open", () => {
     expect(andList(["Surrey"])).toBe("Surrey");
     expect(andList(["Surrey", "Delta"])).toBe("Surrey and Delta");
     expect(andList(["Surrey", "Delta", "Burnaby"])).toBe("Surrey, Delta and Burnaby");
+  });
+});
+
+describe("price range", () => {
+  it("runs from the cheapest to the dearest meal, in whole dollars", () => {
+    expect(priceBounds(all)).toEqual({ low: 1100, high: 1400 });
+    expect(priceBounds([kitchen({ lowest_per_meal_cents: 1150 })])).toEqual({ low: 1100, high: 1200 });
+    expect(priceBounds([])).toEqual({ low: 0, high: 0 });
+  });
+
+  it("takes whole dollars inside the range and drops a handle left at its end", () => {
+    const b = { low: 900, high: 1800 };
+    expect(priceParam("1200", b, "max")).toBe(1200);
+    expect(priceParam("1800", b, "max")).toBeUndefined();
+    expect(priceParam("900", b, "min")).toBeUndefined();
+    expect(priceParam("1000", b, "min")).toBe(1000);
+    for (const bad of ["1250", "-100", "abc", "", undefined, "99999999"]) {
+      expect(priceParam(bad, b, "max")).toBeUndefined();
+    }
   });
 });

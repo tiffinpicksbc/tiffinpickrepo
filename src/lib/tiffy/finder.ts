@@ -3,7 +3,7 @@ import { ALLERGENS } from "@/lib/constants/allergens";
 import { CAMPUSES } from "@/lib/constants/campuses";
 import { MEAL_STYLES } from "@/lib/constants/meal-styles";
 import { PICKABLE_DIETS } from "@/lib/constants/options";
-import { MAX_PER_MEAL_CHOICES } from "@/lib/marketplace/listing";
+import { PRICE_STEP_CENTS } from "@/lib/marketplace/listing";
 
 /**
  * "What should I eat?" (founder, 2026-12-24): a visitor writes what they want and it becomes our own browse filters.
@@ -18,7 +18,7 @@ export type FinderChoice = {
   diets: string[];
   avoid: string[];
   styles: string[];
-  /** One of `MAX_PER_MEAL_CHOICES`, in cents. */
+  /** Highest price a meal, in cents, whole dollars. */
   max?: string;
   /** ISO weekday, 1 = Monday. */
   day?: number;
@@ -41,11 +41,10 @@ const CAMPUS_WORDS: [RegExp, string][] = [
 
 const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
 
-/** The tightest price choice the visitor's budget allows ("under $14" shows up to $12). */
+/** The visitor's budget a meal as the browse page's `max`, in whole dollars ("under $14.50" shows up to $14). */
 export function maxChoice(dollars: number | undefined): string | undefined {
-  if (!dollars || !Number.isFinite(dollars) || dollars <= 0) return undefined;
-  const fits = MAX_PER_MEAL_CHOICES.filter((m) => Number(m.value) <= dollars * 100);
-  return (fits.at(-1) ?? MAX_PER_MEAL_CHOICES[0]).value;
+  if (!dollars || !Number.isFinite(dollars) || dollars < 1 || dollars > 1000) return undefined;
+  return String(Math.floor(dollars) * PRICE_STEP_CENTS);
 }
 
 export function finderPrompt(cities: readonly FinderCity[]): string {

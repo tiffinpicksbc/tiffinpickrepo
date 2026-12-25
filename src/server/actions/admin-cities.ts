@@ -1,11 +1,14 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { cityOrderingSchema, newCitySchema } from "@/lib/validation/cities";
 import { fieldErrors, formDataToObject } from "@/lib/validation/waitlist";
 import type { FormState } from "@/server/actions/form-state";
 import { adminOrNull } from "@/server/admin/auth";
 import { logError } from "@/lib/log";
+import { serviceCities } from "@/server/cities";
+import { locateCity } from "@/server/cities-locate";
 
 /** Opens or closes ordering in one city. set_city_orders_open() checks the admin and writes the audit entry. */
 export async function setCityOrdering(form: FormData): Promise<void> {
@@ -41,10 +44,40 @@ export async function addServiceCity(_prev: FormState, form: FormData): Promise<
     logError("add_service_city failed", { code: error.code });
     return { status: "error", message: "Could not add the city. Please try again.", values: raw };
   }
+  // Its map centre, for "Use my location" (an admin can try again from the list if the lookup fails).
+  const centre = await locateCity(parsed.data.label);
+  if (centre) {
+    const { error: centreError } = await admin.supabase.rpc("set_city_centre", {
+      p_city: String(data),
+      p_lat: centre.lat,
+      p_lng: centre.lng,
+    });
+    if (centreError) logError("set_city_centre failed", { code: centreError.code });
+  }
   // Every page with a city list (sign-up forms, browse, city pages, the sitemap).
   revalidatePath("/", "layout");
   return {
     status: "success",
-    message: `${parsed.data.label} added. Ordering there is closed until you open it below. Its page: /tiffin/${String(data).replaceAll("_", "-")}`,
+    message: `${parsed.data.label} added. Ordering there opens once a kitchen delivers there. Its page: /tiffin/${String(data).replaceAll("_", "-")}.${centre ? "" : ' We couldn\'t find it on the map, so "Use my location" doesn\'t know it yet: press "Find on the map" in the list to try again.'}`,
   };
+}
+
+/** "Find on the map" for an added city without a centre: looks it up again on the BC geocoder. */
+export async function findCityOnMap(form: FormData): Promise<void> {
+  const city = String(form.get("city") ?? "");
+  const admin = await adminOrNull();
+  if (!admin) return;
+  const target = (await serviceCities()).find((c) => c.value === city && !c.builtIn);
+  if (!target) return;
+  const centre = await locateCity(target.label);
+  if (centre) {
+    const { error } = await admin.supabase.rpc("set_city_centre", {
+      p_city: city,
+      p_lat: centre.lat,
+      p_lng: centre.lng,
+    });
+    if (error) logError("set_city_centre failed", { code: error.code });
+    else revalidatePath("/", "layout");
+  }
+  redirect(`/admin/cities?map=${centre ? "found" : "missing"}`);
 }

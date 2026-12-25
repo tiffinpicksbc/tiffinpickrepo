@@ -61,7 +61,7 @@ export function CityOptions({ placeholder, cities }: { placeholder: string; citi
           {cities
             .filter((c) => c.region === r.value)
             .map((c) => (
-              <option key={c.value} value={c.value}>
+              <option key={c.value} value={c.value} data-centre={c.centre?.join(",")}>
                 {c.label}
               </option>
             ))}
