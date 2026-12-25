@@ -94,6 +94,24 @@ export const platformTermsSchema = z.object({
   ),
 });
 
+/**
+ * Commission by who found the customer (founder, 2026-12-25), on /admin/terms. The first rate is the default commission
+ * above; ranges match the database checks on platform_settings.
+ */
+export const commissionModelSchema = z.object({
+  foundIntroMonths: wholeNumber(0, 24, "Enter 0 to 24 months."),
+  foundLater: commission,
+  own: commission,
+  linkDays: wholeNumber(1, 90, "Enter 1 to 90 days."),
+  claimDays: wholeNumber(0, 60, "Enter 0 to 60 days."),
+  ownWelcomeCredit: z
+    .string()
+    .trim()
+    .regex(/^\d{1,2}(\.\d{1,2})?$/, "Enter $0 to $50.")
+    .transform((v) => Math.round(Number(v) * 100))
+    .refine((c) => c <= 5000, "Enter $0 to $50."),
+});
+
 /** Order rules on /admin/terms; ranges match the database checks on platform_settings. */
 export const orderRulesSchema = z.object({
   changeCutoffHours: wholeNumber(1, 72, "Enter 1 to 72 hours."),

@@ -719,6 +719,10 @@ function YourTerms({
         <Link href="/kitchen?step=terms" className="font-semibold text-brand underline">
           Read your terms
         </Link>
+        {" · "}
+        <Link href="/kitchen/rule-book" className="font-semibold text-brand underline">
+          Rule book
+        </Link>
         {signed && (
           <>
             {" · "}

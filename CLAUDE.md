@@ -36,6 +36,15 @@ Three surfaces, one backend: customer app (mobile-first PWA), vendor portal, adm
 - A problem with a meal is between the customer and the kitchen, under the kitchen's own policy (founder,
   2026-12-22). The kitchen answers each one: a refund (our commission share is refunded with it) or no refund with a
   note. Tiffin Picks doesn't decide or pay problem refunds. A kitchen gets no payout while a problem is unanswered.
+- Commission by who found the customer (founder, 2026-12-25: "Yes, start with 15% then 10% and 5%"; "$5 welcome credit
+  for kitchen customers"). A customer Tiffin Picks found: the default commission (15%) for their first
+  `found_intro_months` (2) months with that kitchen, then `found_later_commission_bps` (10%). A kitchen's own customer
+  (joined through the kitchen's link, remembered `kitchen_link_days`, 30): `own_customer_commission_bps` (5%). Counted
+  once per customer and kitchen, first come counts; a kitchen may say "I already knew this customer" within
+  `own_claim_days` (14) and the customer confirms. Own customers get `own_welcome_credit_cents` ($5) instead of the
+  welcome credit and no thank-you credits; everyone can earn the referral credit. Kitchens never upload customer lists.
+  Kitchens are paid weekly in advance on Mondays for that week's meals; cancelling takes effect after the paid week.
+  All numbers are settings on `/admin/terms`; orders keep the rate they were placed with.
 - Not in the MVP: unverified vendors, cash on delivery, in-app chat, native apps. Loyalty was on this list; the founder
   approved Tiffin Picks credit on 2026-12-23 ("yes build all"): credits come off the food and out of our commission
   only, so kitchens always earn the same, and are used only where our commission covers them.
@@ -538,6 +547,16 @@ pnpm exec supabase migration new <name>
   shown on `/account`) can also be typed into sign-up's city step ("Have an invite code from a friend?", `inviteCode`);
   a typed code wins over the cookie. Every offer shows `CREDIT_OFFER_TERMS` (founder, 2026-12-24: we can end the offers
   at any time; credits already given still work until they expire). Ending an offer = setting its amount to $0.
+- Commission model, step 1 (`20270221000000_commission_model`): the settings above (`set_commission_model()`, admin,
+  audited; form "Commission by who found the customer" on `/admin/terms`). Checkout, the kitchen link and weekly payouts
+  in advance come in the next steps; until they ship, every order still pays the kitchen's commission in force.
+  **Kitchen rule book** (founder: "not publicly available, but should have a placeholder in admin so that if somebody
+  asks, I can share it with the kitchen"): `/admin/rule-book` shows what a kitchen reads (DRAFT notice, print), and the
+  text with `{placeholders}` filled from the settings (`lib/legal/kitchen-rule-book.ts`, `server/rule-book.ts`).
+  Saving makes a new version (`kitchen_rule_books`, admin-only, `save_kitchen_rule_book()`). "Share the rule book" on
+  `/admin/kitchens/<id>` stores a copy with today's numbers (`kitchen_rule_book_shares`, `share_kitchen_rule_book()`,
+  audited) and emails the owner, who reads it at `/kitchen/rule-book` (linked beside "Read your terms"). Never public.
+  The standard text already describes the later steps: don't share it with a kitchen until they are live.
 - Kitchen contracts (founder, 2026-12-23, `20270209000000_kitchen_contracts`): at `/admin/kitchens/<id>/contract` an
   admin starts a kitchen's contract from the standard DRAFT agreement and that kitchen's terms (`contractDraft()`,
   `lib/legal/kitchen-contract.ts`), edits the text (`save_kitchen_contract()`, drafts only, one draft or sent contract per

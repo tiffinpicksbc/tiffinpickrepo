@@ -12,24 +12,39 @@ import { documentKindLabel } from "@/lib/validation/kitchen";
 import { Button } from "@/components/ui/button";
 import { requireAdmin } from "@/server/admin/auth";
 import { cancelKitchenLeaving, setKitchenTest } from "@/server/actions/admin-kitchens";
+import { shareRuleBook } from "@/server/actions/rule-book";
 
 export const metadata: Metadata = { title: "Review kitchen" };
 
 type Params = Promise<{ id: string }>;
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
-export default function KitchenReviewPage({ params }: { params: Params }) {
+export default function KitchenReviewPage({
+  params,
+  searchParams,
+}: {
+  params: Params;
+  searchParams: SearchParams;
+}) {
   return (
     <Suspense fallback={<p>Loading…</p>}>
-      <Review params={params} />
+      <Review params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function Review({ params }: { params: Params }) {
+const RULE_BOOK_NOTES: Record<string, string> = {
+  shared: "Rule book shared. The owner has been emailed and can read it in their portal.",
+  failed: "The rule book couldn't be shared just now. Please try again.",
+};
+
+async function Review({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
   const { id } = await params;
+  const { rulebook } = await searchParams;
+  const ruleBookNote = typeof rulebook === "string" ? RULE_BOOK_NOTES[rulebook] : undefined;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const { supabase } = await requireAdmin();
-  const [{ data: k }, { data: docs }, { data: owner }] = await Promise.all([
+  const [{ data: k }, { data: docs }, { data: owner }, { data: shared }] = await Promise.all([
     supabase.from("vendors").select("*").eq("id", id).maybeSingle(),
     supabase
       .from("vendor_documents")
@@ -37,7 +52,14 @@ async function Review({ params }: { params: Params }) {
       .eq("vendor_id", id)
       .order("created_at", { ascending: false }),
     supabase.rpc("vendor_terms", { p_vendor: id }),
+    supabase
+      .from("kitchen_rule_book_shares")
+      .select("version, shared_at")
+      .eq("vendor_id", id)
+      .order("shared_at", { ascending: false })
+      .limit(1),
   ]);
+  const lastShared = shared?.[0];
   if (!k) notFound();
   const documents = docs ?? [];
   const links = new Map<string, string>();
@@ -59,11 +81,30 @@ async function Review({ params }: { params: Params }) {
           {shortCityLabel(k.base_city)} · {k.phone} · {vendorStatusLabel(k.status)}
           {k.is_test && " · Test kitchen"}
         </p>
-        <p className="mt-2">
+        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
           <Link href={`/admin/kitchens/${k.id}/contract`} className="font-semibold text-brand underline">
             Contract
           </Link>
-        </p>
+          <form action={shareRuleBook}>
+            <input type="hidden" name="vendorId" value={k.id} />
+            <Button type="submit" variant="secondary">
+              {lastShared ? "Share the rule book again" : "Share the rule book"}
+            </Button>
+          </form>
+          <span className="text-sm text-muted">
+            {lastShared
+              ? `Rule book version ${lastShared.version} shared ${lastShared.shared_at.slice(0, 10)}.`
+              : "Rule book not shared yet."}{" "}
+            <Link href="/admin/rule-book" className="underline">
+              Read it
+            </Link>
+          </span>
+        </div>
+        {ruleBookNote && (
+          <p role="status" className="mt-2 rounded-xl bg-brand-soft p-3 text-sm">
+            {ruleBookNote}
+          </p>
+        )}
         {k.leaving_on && (
           <p role="note" className="mt-2 rounded-xl border border-line p-3 text-sm">
             Leaving Tiffin Picks: last delivery day {k.leaving_on}, asked on{" "}

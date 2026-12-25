@@ -269,6 +269,46 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"kitchen_rule_book_shares": {
+                  Row: {
+                    "body": string,"id": string,"shared_at": string,"shared_by": string | null,"vendor_id": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": string,"id"?: string,"shared_at"?: string,"shared_by"?: string | null,"vendor_id": string,"version": number
+                  }
+                  Update: {
+                    "body"?: string,"id"?: string,"shared_at"?: string,"shared_by"?: string | null,"vendor_id"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "kitchen_rule_book_shares_vendor_id_fkey"
+      columns: ["vendor_id"]
+isOneToOne: false
+      referencedRelation: "vendors"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "kitchen_rule_book_shares_version_fkey"
+      columns: ["version"]
+isOneToOne: false
+      referencedRelation: "kitchen_rule_books"
+      referencedColumns: ["version"]
+    }
+                  ]
+                },"kitchen_rule_books": {
+                  Row: {
+                    "body": string,"created_at": string,"created_by": string | null,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": string,"created_at"?: string,"created_by"?: string | null,"version": number
+                  }
+                  Update: {
+                    "body"?: string,"created_at"?: string,"created_by"?: string | null,"version"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"kitchen_waitlist": {
                   Row: {
                     "created_at": string,"customer_id": string,"id": string,"left_at": string | null,"notified_at": string | null,"plan_id": string,"vendor_id": string
@@ -461,14 +501,14 @@ isOneToOne: false
                   ]
                 },"platform_settings": {
                   Row: {
-                    "business_mailing_address": string | null,"catering_min_days_ahead": number,"change_cutoff_hours": number,"checkout_hold_minutes": number,"credit_amount_cents": number,"credit_days": number,"credit_every_cents": number,"credit_min_order_cents": number,"default_catering_cancel_hours": number,"default_commission_bps": number,"default_first_payout_delay_days": number,"default_new_kitchen_daily_order_limit": number | null,"default_new_kitchen_days": number,"default_payout_frequency": Database["public"]['Enums']["payout_frequency"],"default_payout_weekday": number,"default_reserve_bps": number,"gst_rate_bps": number,"home_design": string,"id": boolean,"launch_credit_cents": number,"leaving_notice_days": number,"referral_credit_cents": number,"referral_monthly_limit": number,"tiffy_daily_neurons": number,"tiffy_on": boolean,"updated_at": string,"updated_by": string | null
+                    "business_mailing_address": string | null,"catering_min_days_ahead": number,"change_cutoff_hours": number,"checkout_hold_minutes": number,"credit_amount_cents": number,"credit_days": number,"credit_every_cents": number,"credit_min_order_cents": number,"default_catering_cancel_hours": number,"default_commission_bps": number,"default_first_payout_delay_days": number,"default_new_kitchen_daily_order_limit": number | null,"default_new_kitchen_days": number,"default_payout_frequency": Database["public"]['Enums']["payout_frequency"],"default_payout_weekday": number,"default_reserve_bps": number,"found_intro_months": number,"found_later_commission_bps": number,"gst_rate_bps": number,"home_design": string,"id": boolean,"kitchen_link_days": number,"launch_credit_cents": number,"leaving_notice_days": number,"own_claim_days": number,"own_customer_commission_bps": number,"own_welcome_credit_cents": number,"referral_credit_cents": number,"referral_monthly_limit": number,"tiffy_daily_neurons": number,"tiffy_on": boolean,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "business_mailing_address"?: string | null,"catering_min_days_ahead"?: number,"change_cutoff_hours"?: number,"checkout_hold_minutes"?: number,"credit_amount_cents"?: number,"credit_days"?: number,"credit_every_cents"?: number,"credit_min_order_cents"?: number,"default_catering_cancel_hours"?: number,"default_commission_bps"?: number,"default_first_payout_delay_days"?: number,"default_new_kitchen_daily_order_limit"?: number | null,"default_new_kitchen_days"?: number,"default_payout_frequency"?: Database["public"]['Enums']["payout_frequency"],"default_payout_weekday"?: number,"default_reserve_bps"?: number,"gst_rate_bps"?: number,"home_design"?: string,"id"?: boolean,"launch_credit_cents"?: number,"leaving_notice_days"?: number,"referral_credit_cents"?: number,"referral_monthly_limit"?: number,"tiffy_daily_neurons"?: number,"tiffy_on"?: boolean,"updated_at"?: string,"updated_by"?: string | null
+                    "business_mailing_address"?: string | null,"catering_min_days_ahead"?: number,"change_cutoff_hours"?: number,"checkout_hold_minutes"?: number,"credit_amount_cents"?: number,"credit_days"?: number,"credit_every_cents"?: number,"credit_min_order_cents"?: number,"default_catering_cancel_hours"?: number,"default_commission_bps"?: number,"default_first_payout_delay_days"?: number,"default_new_kitchen_daily_order_limit"?: number | null,"default_new_kitchen_days"?: number,"default_payout_frequency"?: Database["public"]['Enums']["payout_frequency"],"default_payout_weekday"?: number,"default_reserve_bps"?: number,"found_intro_months"?: number,"found_later_commission_bps"?: number,"gst_rate_bps"?: number,"home_design"?: string,"id"?: boolean,"kitchen_link_days"?: number,"launch_credit_cents"?: number,"leaving_notice_days"?: number,"own_claim_days"?: number,"own_customer_commission_bps"?: number,"own_welcome_credit_cents"?: number,"referral_credit_cents"?: number,"referral_monthly_limit"?: number,"tiffy_daily_neurons"?: number,"tiffy_on"?: boolean,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "business_mailing_address"?: string | null,"catering_min_days_ahead"?: number,"change_cutoff_hours"?: number,"checkout_hold_minutes"?: number,"credit_amount_cents"?: number,"credit_days"?: number,"credit_every_cents"?: number,"credit_min_order_cents"?: number,"default_catering_cancel_hours"?: number,"default_commission_bps"?: number,"default_first_payout_delay_days"?: number,"default_new_kitchen_daily_order_limit"?: number | null,"default_new_kitchen_days"?: number,"default_payout_frequency"?: Database["public"]['Enums']["payout_frequency"],"default_payout_weekday"?: number,"default_reserve_bps"?: number,"gst_rate_bps"?: number,"home_design"?: string,"id"?: boolean,"launch_credit_cents"?: number,"leaving_notice_days"?: number,"referral_credit_cents"?: number,"referral_monthly_limit"?: number,"tiffy_daily_neurons"?: number,"tiffy_on"?: boolean,"updated_at"?: string,"updated_by"?: string | null
+                    "business_mailing_address"?: string | null,"catering_min_days_ahead"?: number,"change_cutoff_hours"?: number,"checkout_hold_minutes"?: number,"credit_amount_cents"?: number,"credit_days"?: number,"credit_every_cents"?: number,"credit_min_order_cents"?: number,"default_catering_cancel_hours"?: number,"default_commission_bps"?: number,"default_first_payout_delay_days"?: number,"default_new_kitchen_daily_order_limit"?: number | null,"default_new_kitchen_days"?: number,"default_payout_frequency"?: Database["public"]['Enums']["payout_frequency"],"default_payout_weekday"?: number,"default_reserve_bps"?: number,"found_intro_months"?: number,"found_later_commission_bps"?: number,"gst_rate_bps"?: number,"home_design"?: string,"id"?: boolean,"kitchen_link_days"?: number,"launch_credit_cents"?: number,"leaving_notice_days"?: number,"own_claim_days"?: number,"own_customer_commission_bps"?: number,"own_welcome_credit_cents"?: number,"referral_credit_cents"?: number,"referral_monthly_limit"?: number,"tiffy_daily_neurons"?: number,"tiffy_on"?: boolean,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     
@@ -1271,6 +1311,9 @@ isOneToOne: false
 "save_kitchen_contract":
 { Args: { "p_body": string,"p_id"?: string,"p_title": string,"p_vendor": string }; Returns: string
                            },
+"save_kitchen_rule_book":
+{ Args: { "p_body": string }; Returns: number
+                           },
 "save_plan_template":
 { Args: { "p_id"?: string,"p_kind": Database["public"]['Enums']["plan_kind"],"p_meals": number,"p_name": string,"p_note"?: string,"p_sort_order"?: number,"p_what_is_in_a_meal": string }; Returns: string
                            },
@@ -1299,6 +1342,9 @@ isOneToOne: false
 "set_city_orders_open":
 { Args: { "p_city": string,"p_open": boolean }; Returns: boolean
                            },
+"set_commission_model":
+{ Args: { "p_claim_days": number,"p_found_intro_months": number,"p_found_later_bps": number,"p_link_days": number,"p_own_bps": number,"p_own_welcome_credit_cents": number }; Returns: undefined
+                           },
 "set_community_status":
 { Args: { "p_id": string,"p_notes"?: string,"p_status": string }; Returns: undefined
                            },
@@ -1325,6 +1371,9 @@ isOneToOne: false
                            },
 "set_tiffy_settings":
 { Args: { "p_daily_neurons": number,"p_on": boolean }; Returns: undefined
+                           },
+"share_kitchen_rule_book":
+{ Args: { "p_body": string,"p_vendor": string,"p_version": number }; Returns: string
                            },
 "sign_kitchen_contract":
 { Args: { "p_id": string,"p_name": string }; Returns: undefined
