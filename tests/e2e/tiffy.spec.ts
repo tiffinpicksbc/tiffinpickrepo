@@ -89,7 +89,7 @@ test("a visitor tells Tiffy what they want and lands on matching filters", async
   expect(url.searchParams.get("city")).toBe("surrey");
   expect(url.searchParams.getAll("diet")).toEqual(["veg"]);
   expect(url.searchParams.getAll("avoid")).toEqual(["peanuts", "tree_nuts"]);
-  expect(url.searchParams.get("max")).toBe("1500");
+  expect(url.searchParams.get("max")).toBe("1600");
   // Locally there is no Workers AI, so plain word matching answers.
   await expect(
     page.getByRole("status").filter({ hasText: "We set these filters from what you wrote." }),

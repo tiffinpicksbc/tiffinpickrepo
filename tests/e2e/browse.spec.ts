@@ -32,6 +32,23 @@ test("customers browse listed kitchens and narrow them down", async ({ page }) =
   await page.goto("/kitchens?trial=1&max=1200&sort=name");
   await expect(names(page)).toHaveText([BURNABY, SURREY]);
 
+  // The price range (two handles): moving the top handle down with the keyboard narrows the list.
+  await page.goto("/kitchens?sort=name");
+  const top = page.getByRole("slider", { name: "Highest price a meal" });
+  const bottom = page.getByRole("slider", { name: "Lowest price a meal" });
+  await expect(page.getByText("Any price")).toBeVisible();
+  const lowest = Number(await bottom.getAttribute("min"));
+  const highest = Number(await top.getAttribute("max"));
+  await top.focus();
+  for (let v = highest; v > lowest; v -= 100) await page.keyboard.press("ArrowLeft");
+  await expect(page.getByText(`Up to $${lowest / 100}`)).toBeVisible();
+  await page.getByRole("button", { name: "Show kitchens" }).click();
+  await expect(page).toHaveURL(new RegExp(`max=${lowest}`));
+  await expect(
+    page.getByRole("heading", { name: new RegExp(`up to \\$${lowest / 100} a meal`) }),
+  ).toBeVisible();
+  await expectAccessible(page);
+
   await page.goto("/kitchens?city=chilliwack");
   await expect(page.getByText("No kitchens match yet")).toBeVisible();
 

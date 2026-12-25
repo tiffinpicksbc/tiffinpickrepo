@@ -27,7 +27,7 @@ describe("What should I eat?", () => {
       diets: ["veg"],
       avoid: ["peanuts"],
       styles: ["high_protein"],
-      max: "1200",
+      max: "1400",
       day: 1,
       trial: true,
     });
@@ -42,10 +42,10 @@ describe("What should I eat?", () => {
     expect(parseFinder("nonsense", cities)).toBeNull();
   });
 
-  it("picks the tightest price the budget allows", () => {
-    expect(maxChoice(25)).toBe("2000");
-    expect(maxChoice(15)).toBe("1500");
-    expect(maxChoice(9)).toBe("1200");
+  it("turns the budget into whole dollars", () => {
+    expect(maxChoice(25)).toBe("2500");
+    expect(maxChoice(14.5)).toBe("1400");
+    expect(maxChoice(0.5)).toBeUndefined();
     expect(maxChoice(undefined)).toBeUndefined();
   });
 
@@ -55,7 +55,7 @@ describe("What should I eat?", () => {
       diets: ["veg"],
       avoid: ["peanuts", "tree_nuts"],
       styles: ["high_protein"],
-      max: "1500",
+      max: "1600",
       day: undefined,
       trial: false,
     });

@@ -1,4 +1,5 @@
 import { SignedInSwitch } from "@/components/account/signed-in-switch";
+import { PriceRange } from "@/components/kitchens/price-range";
 import { TIFFY } from "@/lib/tiffy/answer";
 import type { Metadata } from "next";
 import { MEAL_STYLES } from "@/lib/constants/meal-styles";
@@ -18,7 +19,9 @@ import {
   cardOpensSoon,
   filterKitchens,
   LIVE_SORTS,
-  MAX_PER_MEAL_CHOICES,
+  dollars,
+  priceBounds,
+  priceParam,
   sortKitchens,
   type LiveKitchen,
 } from "@/lib/marketplace/listing";
@@ -88,7 +91,17 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
   ).map((a) => ({ value: a.value, label: a.label.replace(" (gluten)", "") }));
   const avoid = avoidChoices.map((a) => a.value).filter((v) => many(params.avoid).includes(v));
   const sort = pick(params.sort, (v) => LIVE_SORTS.some((s) => s.value === v)) || "per_meal";
-  const max = pick(params.max, (v) => MAX_PER_MEAL_CHOICES.some((m) => m.value === v));
+  const bounds = priceBounds(all);
+  const minCents = priceParam(
+    pick(params.min, () => true),
+    bounds,
+    "min",
+  );
+  const maxCents = priceParam(
+    pick(params.max, () => true),
+    bounds,
+    "max",
+  );
   const day = pick(params.day, (v) => /^[1-7]$/.test(v));
   const trial = params.trial === "1";
   const styles = MEAL_STYLES.map((s) => s.value as string).filter((v) => many(params.style).includes(v));
@@ -98,14 +111,27 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
       city: city || undefined,
       diets,
       avoid,
-      maxPerMealCents: max ? Number(max) : undefined,
+      minPerMealCents: minCents,
+      maxPerMealCents: maxCents,
       weekday: day ? Number(day) : undefined,
       trialOnly: trial,
       styles,
     }),
     sort,
   );
-  const filterKey = [city, sort, max, day, trial, ...styles, "/", ...diets, "/", ...avoid].join("|");
+  const filterKey = [
+    city,
+    sort,
+    minCents,
+    maxCents,
+    day,
+    trial,
+    ...styles,
+    "/",
+    ...diets,
+    "/",
+    ...avoid,
+  ].join("|");
   const href = (next: {
     diets?: readonly string[];
     avoid?: readonly string[];
@@ -117,7 +143,8 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
     for (const d of next.diets ?? diets) q.append("diet", d);
     for (const a of next.avoid ?? avoid) q.append("avoid", a);
     if (sort !== "per_meal") q.set("sort", sort);
-    if (max) q.set("max", max);
+    if (minCents) q.set("min", String(minCents));
+    if (maxCents) q.set("max", String(maxCents));
     if (day) q.set("day", day);
     if (trial) q.set("trial", "1");
     const query = q.toString();
@@ -130,6 +157,11 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
     city
       ? `${one ? "delivers" : "deliver"} to ${shortCityLabel(city)}`
       : "across Metro Vancouver and the Fraser Valley",
+    minCents && maxCents
+      ? `from ${dollars(minCents)} to ${dollars(maxCents)} a meal`
+      : maxCents
+        ? `up to ${dollars(maxCents)} a meal`
+        : minCents && `from ${dollars(minCents)} a meal`,
     day && `on ${ISO_WEEKDAYS[Number(day) - 1].label}s`,
     avoid.length > 0 && `without ${andList(avoid.map((a) => allergenLabel(a).toLowerCase()))}`,
   ]
@@ -175,16 +207,9 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
             ))}
           </Select>
         </FilterSelect>
-        <FilterSelect id="kitchens-max" label="Price">
-          <Select id="kitchens-max" name="max" defaultValue={max} className="border-0 bg-cream">
-            <option value="">Any price</option>
-            {MAX_PER_MEAL_CHOICES.map((m) => (
-              <option key={m.value} value={m.value}>
-                {m.label}
-              </option>
-            ))}
-          </Select>
-        </FilterSelect>
+        <div className="col-span-2 lg:col-span-1">
+          <PriceRange low={bounds.low} high={bounds.high} min={minCents} max={maxCents} />
+        </div>
         <FilterSelect id="kitchens-sort" label="Sort by">
           <Select id="kitchens-sort" name="sort" defaultValue={sort} className="border-0 bg-cream">
             {LIVE_SORTS.map((s) => (
