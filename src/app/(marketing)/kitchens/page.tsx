@@ -81,7 +81,7 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
   const cityValues = new Set(cities.map((c) => c.value));
   // Testers (admins and their +tag aliases) also see test kitchens; no one else does.
   const all = [...listed, ...testing];
-  if (all.length === 0) return <NoKitchensYet />;
+  if (all.length === 0) return <NoKitchensYet params={params} />;
 
   const city = pick(params.city, (v) => cityValues.has(v));
   const diets = PICKABLE_DIETS.map((d) => d.value).filter((v) => many(params.diet).includes(v));
@@ -379,43 +379,52 @@ async function AlreadyRegistered({ searchParams }: { searchParams: SearchParams 
 
 /** Before any kitchen is listed. Signed-up customers are told they're set, never sent back to sign up (founder,
  * 2026-12-24: signing up and pressing "See kitchens" went round in a loop). */
-async function NoKitchensYet() {
+async function NoKitchensYet({ params }: { params: Record<string, string | string[] | undefined> }) {
+  const note = <FinderEmptyNote params={params} />;
   const account = await waitlistAccount();
   const home = account?.entry?.city;
   const label = home ? shortCityLabel(home) : null;
   if (account) {
     return (
-      <section className="mt-8 rounded-2xl border border-line p-6 sm:p-8">
-        <h2 className="text-xl font-bold">{label ? `You're signed up for ${label}` : "You're signed in"}</h2>
-        <p className="mt-2 max-w-2xl text-muted">
-          Our first kitchens are getting ready. We list a kitchen only after our team has checked its food
-          permit, and kitchens show up here as they start delivering
-          {label ? ` to ${label}` : " to your city"}. Nothing more to do for now.
-        </p>
-        <div className="mt-5 flex flex-wrap gap-3">
-          <ButtonLink href="/demo">See the sample kitchens</ButtonLink>
-          <ButtonLink href={label ? "/account/welcome?edit=1" : "/account/welcome"} variant="secondary">
-            {label ? "Change city" : "Pick your city"}
-          </ButtonLink>
-        </div>
-      </section>
+      <>
+        {note}
+        <section className="mt-8 rounded-2xl border border-line p-6 sm:p-8">
+          <h2 className="text-xl font-bold">
+            {label ? `You're signed up for ${label}` : "You're signed in"}
+          </h2>
+          <p className="mt-2 max-w-2xl text-muted">
+            Our first kitchens are getting ready. We list a kitchen only after our team has checked its food
+            permit, and kitchens show up here as they start delivering
+            {label ? ` to ${label}` : " to your city"}. Nothing more to do for now.
+          </p>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <ButtonLink href="/demo">See the sample kitchens</ButtonLink>
+            <ButtonLink href={label ? "/account/welcome?edit=1" : "/account/welcome"} variant="secondary">
+              {label ? "Change city" : "Pick your city"}
+            </ButtonLink>
+          </div>
+        </section>
+      </>
     );
   }
   return (
-    <section className="mt-8 rounded-2xl border border-line p-6 sm:p-8">
-      <h2 className="text-xl font-bold">Our first kitchens are getting ready</h2>
-      <p className="mt-2 max-w-2xl text-muted">
-        We list a kitchen only after our team has checked its food permit. Sign up and kitchens show up here
-        as they start delivering to your city. Until then, you can try the{" "}
-        <Link href="/demo" className="font-semibold text-brand underline-offset-4 hover:underline">
-          demo with sample kitchens
-        </Link>
-        .
-      </p>
-      <ButtonLink href="/signup" className="mt-5">
-        Sign up
-      </ButtonLink>
-    </section>
+    <>
+      {note}
+      <section className="mt-8 rounded-2xl border border-line p-6 sm:p-8">
+        <h2 className="text-xl font-bold">Our first kitchens are getting ready</h2>
+        <p className="mt-2 max-w-2xl text-muted">
+          We list a kitchen only after our team has checked its food permit. Sign up and kitchens show up here
+          as they start delivering to your city. Until then, you can try the{" "}
+          <Link href="/demo" className="font-semibold text-brand underline-offset-4 hover:underline">
+            demo with sample kitchens
+          </Link>
+          .
+        </p>
+        <ButtonLink href="/signup" className="mt-5">
+          Sign up
+        </ButtonLink>
+      </section>
+    </>
   );
 }
 
@@ -427,5 +436,28 @@ function FilterSelect({ id, label, children }: { id: string; label: string; chil
       </label>
       {children}
     </div>
+  );
+}
+
+/**
+ * The home page's "tell Tiffy" box before any kitchen is listed: say so plainly, and offer the sample kitchens with
+ * the same city, diets and allergens (the filters the demo has).
+ */
+function FinderEmptyNote({ params }: { params: Record<string, string | string[] | undefined> }) {
+  const asked = String(params.asked ?? "");
+  if (asked !== "tiffy" && asked !== "words") return null;
+  const q = new URLSearchParams();
+  if (typeof params.city === "string") q.set("city", params.city);
+  for (const d of many(params.diet)) q.append("diet", d);
+  for (const a of many(params.avoid)) q.append("avoid", a);
+  const href = `/demo${q.size ? `?${q}` : ""}`;
+  return (
+    <p role="status" className="mt-4 rounded-xl bg-brand-soft px-4 py-3 text-sm">
+      {asked === "tiffy" ? TIFFY : "We"} understood what you&apos;re after, but no kitchens are listed yet.{" "}
+      <Link href={href} className="font-semibold text-brand underline">
+        See sample kitchens like that
+      </Link>
+      .
+    </p>
   );
 }

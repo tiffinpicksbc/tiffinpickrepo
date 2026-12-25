@@ -183,8 +183,21 @@ describe("kitchens and quotes", () => {
     expect(mine.r.quotes[0]).toMatchObject({
       kitchen_name: "Catering Kitchen",
       total_cents: 70000,
+      gst_cents: 0,
       acceptable: true,
     });
+
+    // A kitchen that charges GST: the quote shows it and its total is what checkout charges.
+    await db.query(
+      "update public.vendors set gst_number = '123456789RT0001', charges_gst = true where id = (select vendor_id from public.catering_quotes where id = $1)",
+      [q],
+    );
+    const withGst = await as(customerId, () => one("select public.my_catering_request($1) as r", [id]));
+    expect(withGst.r.quotes[0]).toMatchObject({ gst_rate_bps: 500, gst_cents: 3500, total_cents: 73500 });
+    await db.query(
+      "update public.vendors set charges_gst = false where id = (select vendor_id from public.catering_quotes where id = $1)",
+      [q],
+    );
 
     await as(ownerId, () => db.query("select public.withdraw_catering_quote($1)", [q]));
     expect(

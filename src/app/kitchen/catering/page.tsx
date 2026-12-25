@@ -35,7 +35,7 @@ async function Catering({ searchParams }: { searchParams: SearchParams }) {
   const { data } = await supabase.rpc("kitchen_catering_requests");
   const { data: settings } = await createServiceClient()
     .from("platform_settings")
-    .select("default_catering_cancel_hours")
+    .select("default_catering_cancel_hours, gst_rate_bps")
     .single();
   const cancelHours = kitchen.catering_cancel_hours ?? settings?.default_catering_cancel_hours ?? 24;
   const all = data ?? [];
@@ -102,36 +102,44 @@ async function Catering({ searchParams }: { searchParams: SearchParams }) {
               : "Switch requests on above."}
           </p>
         ) : (
-          <ul className="divide-y divide-line">
-            {toQuote.map((r) => (
-              <li key={r.request_id} className="py-4">
-                <h3 className="font-semibold">
-                  {r.guests} guests, {eventDateLabel(r.event_on)}
-                </h3>
-                <p className="text-sm text-muted">
-                  Food by {timeLabel(r.deliver_at)} in {shortCityLabel(r.city)}, request {r.code}
-                  {r.diets.length > 0 && `. Diets: ${r.diets.map(dietLabel).join(", ")}`}
-                  {r.budget_cents !== null && `. Budget about ${formatCents(r.budget_cents)}`}
-                </p>
-                {r.details && <p className="mt-2 whitespace-pre-wrap">{r.details}</p>}
-                <CateringQuoteForm
-                  requestId={r.request_id}
-                  minValidUntil={today()}
-                  maxValidUntil={r.event_on}
-                  current={
-                    r.quote_id
-                      ? {
-                          food: centsToField(r.food_cents ?? 0),
-                          deliveryFee: centsToField(r.delivery_fee_cents ?? 0),
-                          menu: r.menu ?? "",
-                          validUntil: addDays(today(), 7) < r.event_on ? addDays(today(), 7) : r.event_on,
-                        }
-                      : undefined
-                  }
-                />
-              </li>
-            ))}
-          </ul>
+          <>
+            {kitchen.charges_gst && kitchen.gst_number && (
+              <p className="text-sm text-muted">
+                Quote your prices before GST. You charge GST, so {(settings?.gst_rate_bps ?? 500) / 100}% is
+                added on the food and delivery: the customer sees it on your quote and pays it at checkout.
+              </p>
+            )}
+            <ul className="divide-y divide-line">
+              {toQuote.map((r) => (
+                <li key={r.request_id} className="py-4">
+                  <h3 className="font-semibold">
+                    {r.guests} guests, {eventDateLabel(r.event_on)}
+                  </h3>
+                  <p className="text-sm text-muted">
+                    Food by {timeLabel(r.deliver_at)} in {shortCityLabel(r.city)}, request {r.code}
+                    {r.diets.length > 0 && `. Diets: ${r.diets.map(dietLabel).join(", ")}`}
+                    {r.budget_cents !== null && `. Budget about ${formatCents(r.budget_cents)}`}
+                  </p>
+                  {r.details && <p className="mt-2 whitespace-pre-wrap">{r.details}</p>}
+                  <CateringQuoteForm
+                    requestId={r.request_id}
+                    minValidUntil={today()}
+                    maxValidUntil={r.event_on}
+                    current={
+                      r.quote_id
+                        ? {
+                            food: centsToField(r.food_cents ?? 0),
+                            deliveryFee: centsToField(r.delivery_fee_cents ?? 0),
+                            menu: r.menu ?? "",
+                            validUntil: addDays(today(), 7) < r.event_on ? addDays(today(), 7) : r.event_on,
+                          }
+                        : undefined
+                    }
+                  />
+                </li>
+              ))}
+            </ul>
+          </>
         )}
       </Panel>
 
