@@ -136,6 +136,34 @@ test("customers skip a meal, pause and resume, then cancel with a refund", async
   await expect(page.getByRole("button", { name: /^Skip / })).toHaveCount(0);
 });
 
+test("cancelling a plan keeps the meals of the week already paid to the kitchen", async ({ page }) => {
+  const me = await signInWithLink(page, { next: "/account" });
+  const orderId = await giveOrder(me.id, "TP-SAMPLE1");
+  // One meal this Sunday, the rest in later weeks; this kitchen keeps the paid week.
+  await sql("update public.orders set cancel_notice_weeks = 1 where id = $1", [orderId]);
+  await sql(
+    `update public.deliveries d set deliver_on = public.week_end() + 7 * (r.n - 1)::int
+       from (select id, row_number() over (order by deliver_on) as n from public.deliveries where order_id = $1) r
+      where d.id = r.id`,
+    [orderId],
+  );
+  await page.goto(`/account/orders/${orderId}`);
+  await expect(
+    page.getByText(/If you cancel now, your meal up to .+ still comes: the kitchen is paid/),
+  ).toBeVisible();
+  await page.getByLabel(/Yes, cancel this plan after .+ and refund \$\d+/).check();
+  await page.getByRole("button", { name: "Cancel order" }).click();
+  await expect(
+    page.getByRole("note").filter({ hasText: "You cancelled this plan. Your last meal is on" }),
+  ).toBeVisible();
+  await expect(page.getByRole("note")).toContainText(
+    /the meals after that were cancelled and \$\d+ refunded/,
+  );
+  await expect(page.getByRole("button", { name: /^Skip / })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Pause plan" })).toHaveCount(0);
+  await expectAccessible(page);
+});
+
 test("customers can sign in with the code from the email instead of the link", async ({ page }) => {
   const email = `code-${Date.now()}@example.invalid`;
   await page.goto("/account/login");

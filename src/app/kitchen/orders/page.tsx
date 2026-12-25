@@ -14,26 +14,48 @@ import {
 import { formatCents, isoWeekday } from "@/lib/validation/menu";
 import { todayInVancouver } from "@/lib/validation/kitchen";
 import { requireMyKitchen } from "@/server/kitchen/auth";
+import { SOURCE_LABELS, type CustomerSource } from "@/lib/marketplace/kitchen-link";
+import { formatBps } from "@/lib/marketplace/terms";
+import { claimOwnCustomer } from "@/server/actions/customer-source";
+import { commissionModel } from "@/server/commission-model";
 import { kitchenReceipt } from "@/lib/marketplace/receipts";
 import { PrintButton } from "@/components/receipt/print-button";
 import { ReceiptDocument } from "@/components/receipt/receipt-document";
 
 export const metadata: Metadata = { title: "Orders" };
 
-export default function OrdersPage() {
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+export default function OrdersPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <Suspense fallback={<p>Loading…</p>}>
-      <Orders />
+      <Orders searchParams={searchParams} />
     </Suspense>
   );
 }
 
+const CLAIM_NOTES: Record<string, string> = {
+  sent: "Thanks. We've asked the customer to confirm. Their next orders pay your own-customer rate once they do.",
+  failed: "That customer can't be marked as yours: it's too late, or you asked already.",
+};
+
+/** Who found one customer for this kitchen, and whether the kitchen can still say it knew them. */
+type Who = {
+  source: CustomerSource;
+  since: string;
+  claim_requested_at: string | null;
+  claim_answered_at: string | null;
+  claim_accepted: boolean | null;
+};
+
 const CAPACITY_DAYS = 14;
 const OPEN = ["awaiting_kitchen", "active", "paused"];
 
-async function Orders() {
+async function Orders({ searchParams }: { searchParams: SearchParams }) {
   const { supabase, kitchen } = await requireMyKitchen();
   const today = todayInVancouver();
+  const { claim } = await searchParams;
+  const claimNote = typeof claim === "string" ? CLAIM_NOTES[claim] : undefined;
 
   const [
     { data: orderRows },
@@ -41,11 +63,13 @@ async function Orders() {
     { data: termsRows },
     { data: dayRows },
     { data: waitingCount },
+    { data: sourceRows },
+    model,
   ] = await Promise.all([
     supabase
       .from("orders")
       .select(
-        "id, code, status, plan_name, meals, starts_on, customer_name, delivery_city, delivery_address, delivery_notes, subtotal_cents, delivery_fee_cents, tax_cents, tax_rate_bps, gst_number, total_cents, commission_cents, refunded_cents, decline_reason, decline_refund_status, paid_at, created_at",
+        "id, code, status, cancel_ends_on, customer_id, customer_source, commission_bps, plan_name, meals, starts_on, customer_name, delivery_city, delivery_address, delivery_notes, subtotal_cents, delivery_fee_cents, tax_cents, tax_rate_bps, gst_number, total_cents, commission_cents, refunded_cents, decline_reason, decline_refund_status, paid_at, created_at",
       )
       .eq("vendor_id", kitchen.id)
       .order("created_at", { ascending: false })
@@ -58,7 +82,22 @@ async function Orders() {
     supabase.rpc("vendor_terms", { p_vendor: kitchen.id }),
     supabase.from("vendor_delivery_days").select("weekday").eq("vendor_id", kitchen.id),
     supabase.rpc("kitchen_waitlist_count", { p_vendor: kitchen.id }),
+    supabase
+      .from("customer_sources")
+      .select("customer_id, source, since, claim_requested_at, claim_answered_at, claim_accepted")
+      .eq("vendor_id", kitchen.id),
+    commissionModel(),
   ]);
+  const sources = new Map<string, Who>((sourceRows ?? []).map((w) => [w.customer_id, w]));
+  // From today's date (the database checks the exact time when the kitchen presses it).
+  const claimUntil = Date.parse(`${today}T00:00:00Z`) - model.claimDays * 24 * 60 * 60 * 1000;
+  const whoFound = (o: OrderRow) => {
+    const w = o.customer_id ? sources.get(o.customer_id) : undefined;
+    return {
+      who: w,
+      canClaim: !!w && w.source === "platform" && !w.claim_requested_at && Date.parse(w.since) > claimUntil,
+    };
+  };
   const orders = orderRows ?? [];
   const deliveries = deliveryRows ?? [];
   const terms = termsRows?.[0];
@@ -102,6 +141,12 @@ async function Orders() {
         </Link>
       </nav>
 
+      {claimNote && (
+        <p role="status" className="rounded-xl bg-brand-soft p-4">
+          {claimNote}
+        </p>
+      )}
+
       <Panel id="new-heading" title={`New orders (${waiting.length})`}>
         {waiting.length === 0 ? (
           <p className="text-muted">No new orders. We&apos;ll email you when one comes in.</p>
@@ -109,7 +154,7 @@ async function Orders() {
           <ul className="divide-y divide-line">
             {waiting.map((o) => (
               <li key={o.id} className="space-y-4 py-5 first:pt-0 last:pb-0">
-                <OrderSummary order={o} kitchenName={kitchen.business_name} />
+                <OrderSummary order={o} kitchenName={kitchen.business_name} {...whoFound(o)} />
                 <OrderDecision orderId={o.id} code={o.code} />
               </li>
             ))}
@@ -126,9 +171,12 @@ async function Orders() {
               const p = progress(o.id);
               return (
                 <li key={o.id} className="py-5 first:pt-0 last:pb-0">
-                  <OrderSummary order={o} kitchenName={kitchen.business_name} />
+                  <OrderSummary order={o} kitchenName={kitchen.business_name} {...whoFound(o)} />
                   <p className="mt-2 text-sm">
                     {o.status === "paused" && <strong>Paused by the customer. </strong>}
+                    {o.cancel_ends_on && (
+                      <strong>Cancelled by the customer: last meal {shortDate(o.cancel_ends_on)}. </strong>
+                    )}
                     {p.delivered} of {o.meals} delivered
                     {p.next && <>, next on {shortDate(p.next)}</>}.
                   </p>
@@ -160,7 +208,7 @@ async function Orders() {
           <ul className="divide-y divide-line">
             {past.map((o) => (
               <li key={o.id} className="space-y-2 py-5 first:pt-0 last:pb-0">
-                <OrderSummary order={o} kitchenName={kitchen.business_name} />
+                <OrderSummary order={o} kitchenName={kitchen.business_name} {...whoFound(o)} />
                 {o.status === "declined" && (
                   <p className="text-sm">
                     You declined: {o.decline_reason}.{" "}
@@ -193,7 +241,12 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 type OrderRow = {
+  id: string;
+  cancel_ends_on: string | null;
   code: string;
+  customer_id: string | null;
+  customer_source: CustomerSource | null;
+  commission_bps: number;
   status: string;
   plan_name: string | null;
   meals: number;
@@ -214,7 +267,17 @@ type OrderRow = {
   created_at: string;
 };
 
-function OrderSummary({ order: o, kitchenName }: { order: OrderRow; kitchenName: string }) {
+function OrderSummary({
+  order: o,
+  kitchenName,
+  who,
+  canClaim,
+}: {
+  order: OrderRow;
+  kitchenName: string;
+  who?: Who;
+  canClaim: boolean;
+}) {
   return (
     <div>
       <p className="flex flex-wrap items-baseline justify-between gap-2">
@@ -243,12 +306,34 @@ function OrderSummary({ order: o, kitchenName }: { order: OrderRow; kitchenName:
           {formatCents(o.total_cents)}
           {o.refunded_cents > 0 && <> ({formatCents(o.refunded_cents)} refunded)</>}
         </dd>
+        <dt className="text-muted">Customer</dt>
+        <dd>
+          {SOURCE_LABELS[o.customer_source ?? "platform"]} · {formatBps(o.commission_bps)} commission
+          {who?.claim_requested_at && !who.claim_answered_at && (
+            <span className="text-muted"> · waiting for the customer to confirm they were yours</span>
+          )}
+          {who?.claim_accepted === true && o.customer_source !== "kitchen" && (
+            <span className="text-muted"> · confirmed yours for later orders</span>
+          )}
+          {who?.claim_accepted === false && <span className="text-muted"> · the customer said no</span>}
+        </dd>
         <dt className="text-muted">You earn</dt>
         <dd className="font-semibold">
           {formatCents(kitchenEarnsCents(o))}{" "}
           <span className="font-normal text-muted">after {formatCents(o.commission_cents)} commission</span>
         </dd>
       </dl>
+      {canClaim && (
+        <form action={claimOwnCustomer} className="mt-2">
+          <input type="hidden" name="orderId" value={o.id} />
+          <button
+            type="submit"
+            className="min-h-11 text-sm font-semibold text-brand underline-offset-4 hover:underline"
+          >
+            I already knew this customer<span className="sr-only"> ({o.code})</span>
+          </button>
+        </form>
+      )}
       <details className="group mt-3">
         <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-brand underline-offset-4 hover:underline">
           Receipt<span className="sr-only"> for {o.code}</span>

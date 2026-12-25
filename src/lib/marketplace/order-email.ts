@@ -93,7 +93,7 @@ export function orderConfirmedEmail(o: OrderConfirmed): Email {
     text: [
       `Good news: ${o.kitchen} accepted your order for ${o.planName ?? "your plan"} (${mealsLabel(o.meals)}).${o.firstDay ? ` Your first meal is planned for ${o.firstDay}.` : ""} Your receipt is below.`,
       `Follow your order, and see each meal: ${o.orderUrl}`,
-      `Your order is with ${o.kitchen}, which cooks and delivers your meals. If something is wrong with a meal, report it on your order page: ${o.kitchen} decides what to do under its own policy and answers you. You can change or cancel meals up to ${hoursLabel(o.changeCutoffHours)} before their delivery window; cancelling refunds every meal not yet on its way.`,
+      `Your order is with ${o.kitchen}, which cooks and delivers your meals. If something is wrong with a meal, report it on your order page: ${o.kitchen} decides what to do under its own policy and answers you. You can change or cancel meals up to ${hoursLabel(o.changeCutoffHours)} before their delivery window. If you cancel a plan, the meals of the week already paid to the kitchen still come, and the rest are refunded.`,
       o.receipt,
       FOOTER,
     ].join("\n\n"),

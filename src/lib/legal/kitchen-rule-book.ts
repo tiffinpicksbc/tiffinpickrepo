@@ -81,7 +81,7 @@ Credits come out of our commission, never out of your money. You earn the same e
 5. Skips, pauses and cancelling
 
 - Customers can skip or pause until {change_cutoff_hours} hours before a delivery. A skipped meal moves to the end of the plan, so you still deliver it later and are still paid for it.
-- When a customer cancels, it takes effect after the week already paid to you. Only the meals after that are refunded.
+- When a customer cancels, it takes effect after the week already paid to you (or the week after that too, if you pick that on your Delivery page). Only the meals after that are refunded.
 - Closing for a holiday moves every meal that day to the end of the plan, and we email the customers.
 
 6. When something goes wrong

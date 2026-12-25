@@ -1,5 +1,6 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { checkoutSessionParams, type CheckoutOrder } from "@/lib/stripe/checkout";
 import { site } from "@/lib/site";
@@ -10,6 +11,7 @@ import { stripe, stripeReady } from "@/server/stripe/client";
 import { createServiceClient } from "@/server/supabase/service";
 import { createSessionClient } from "@/server/supabase/session";
 import { logError } from "@/lib/log";
+import { KITCHEN_LINK_COOKIE, isKitchenInviteCode } from "@/lib/marketplace/kitchen-link";
 
 const FIELDS = [
   "planId",
@@ -56,6 +58,12 @@ export async function placeOrder(_prev: FormState, form: FormData): Promise<Form
   }
 
   const f = parsed.data;
+  // Came through a kitchen's own link (still remembered): counts if nothing was decided for this kitchen yet.
+  const link = (await cookies()).get(KITCHEN_LINK_COOKIE)?.value;
+  if (link && isKitchenInviteCode(link)) {
+    const { error: linkError } = await supabase.rpc("note_kitchen_link", { p_code: link });
+    if (linkError) logError("note_kitchen_link failed", { code: linkError.code });
+  }
   const { data: orderId, error } = await supabase.rpc("place_order", {
     p_plan: f.planId,
     p_customer_name: f.name,

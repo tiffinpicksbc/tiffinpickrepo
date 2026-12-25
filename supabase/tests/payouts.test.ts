@@ -76,7 +76,7 @@ beforeEach(async () => {
   );
   await db.query(
     `insert into public.deliveries (order_id, vendor_id, deliver_on, window_start, window_end, status)
-     select $1, $2, current_date - 30 + n, '11:30', '13:30',
+     select $1, $2, case when n = 0 then current_date - 30 else public.week_end() + n end, '11:30', '13:30',
        (case when n = 0 then 'delivered' else 'scheduled' end)::public.delivery_status
      from generate_series(0, 3) n`,
     [orderId, kitchenId],

@@ -9,6 +9,7 @@ import { CATERING_REQUEST_STATUS_LABELS } from "@/lib/validation/catering";
 import { formatCents } from "@/lib/validation/menu";
 import { requireCustomer } from "@/server/account/auth";
 import { signOutCustomer } from "@/server/actions/account-auth";
+import { answerKitchenClaim } from "@/server/actions/customer-source";
 import { creditRules } from "@/server/kitchens";
 
 export const metadata: Metadata = { title: "My orders", robots: { index: false, follow: false } };
@@ -21,14 +22,26 @@ const dateLabel = (iso: string) =>
     timeZone: "UTC",
   });
 
-export default async function AccountPage() {
+const CLAIM_NOTES: Record<string, string> = {
+  answered: "Thanks for answering.",
+  failed: "That didn't save. Please try again.",
+};
+
+export default async function AccountPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const { supabase, user } = await requireCustomer();
+  const { claim } = await searchParams;
+  const claimNote = typeof claim === "string" ? CLAIM_NOTES[claim] : undefined;
   const { data } = await supabase.rpc("my_orders");
   const orders = data ?? [];
-  const [{ data: credits }, rules, { data: referral }] = await Promise.all([
+  const [{ data: credits }, rules, { data: referral }, { data: claims }] = await Promise.all([
     supabase.rpc("my_credits"),
     creditRules(),
     supabase.rpc("my_referrals").maybeSingle(),
+    supabase.rpc("my_kitchen_claims"),
   ]);
   const earnText = earnCreditText(rules);
   const inviteText = referralText(rules);
@@ -51,6 +64,37 @@ export default async function AccountPage() {
           </Button>
         </form>
       </div>
+
+      {claimNote && (
+        <p role="status" className="mt-6 rounded-xl bg-brand-soft p-4">
+          {claimNote}
+        </p>
+      )}
+      {(claims ?? []).map((c) => (
+        <section
+          key={c.vendor_id}
+          aria-label={`Question from ${c.business_name}`}
+          className="mt-6 rounded-2xl border border-line bg-surface p-5"
+        >
+          <p className="font-semibold">
+            {c.business_name} says you were already their customer before you found them on Tiffin Picks. Is
+            that right?
+          </p>
+          <p className="mt-1 text-sm text-muted">
+            Your plan prices stay the same either way. If you say yes, your next orders from this kitchen
+            don&apos;t earn Tiffin Picks thank-you credits.
+          </p>
+          <form action={answerKitchenClaim} className="mt-3 flex flex-wrap gap-3">
+            <input type="hidden" name="vendorId" value={c.vendor_id} />
+            <Button type="submit" name="answer" value="yes">
+              Yes, I was their customer
+            </Button>
+            <Button type="submit" name="answer" value="no" variant="secondary">
+              No
+            </Button>
+          </form>
+        </section>
+      ))}
 
       {orders.length === 0 ? (
         <div className="mt-8 rounded-2xl border border-line p-6 text-center">
