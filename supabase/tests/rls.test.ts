@@ -205,6 +205,36 @@ describe("service role (server)", () => {
     expect(await errorCode(db, "select * from public.rate_limits")).toBe(INSUFFICIENT_PRIVILEGE);
   });
 
+  it("keeps a typed town, alone for a town outside our cities, and still needs a city or a town", async () => {
+    expect(
+      await errorCode(
+        db,
+        "insert into public.waitlist_students (email, town) values ('far@test.invalid', 'Kamloops')",
+      ),
+    ).toBeNull();
+    expect(
+      await errorCode(
+        db,
+        "insert into public.waitlist_students (email, city, town) values ('near@test.invalid', 'surrey', 'Newton')",
+      ),
+    ).toBeNull();
+    expect(
+      await errorCode(
+        db,
+        "update public.waitlist_students set city = 'delta', town = 'Ladner' where email = 'near@test.invalid'",
+      ),
+    ).toBeNull();
+    expect(
+      await errorCode(db, "insert into public.waitlist_students (email) values ('none@test.invalid')"),
+    ).toBe("23514");
+    expect(
+      await errorCode(
+        db,
+        "insert into public.waitlist_students (email, town) values ('x@test.invalid', 'K')",
+      ),
+    ).toBe("23514");
+  });
+
   it("enforces the rate limit per key", async () => {
     const results = [];
     for (let i = 0; i < 4; i++) {

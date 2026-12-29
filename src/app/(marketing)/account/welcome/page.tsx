@@ -6,6 +6,7 @@ import { requireCustomer } from "@/server/account/auth";
 import { cityOptions } from "@/server/cities";
 import { creditRules } from "@/server/kitchens";
 import { waitlistAccount } from "@/server/waitlist-account";
+import { kitchensHref } from "@/lib/geo/where";
 
 export const metadata: Metadata = { title: "Your city", robots: { index: false, follow: false } };
 
@@ -21,7 +22,7 @@ export default async function WelcomePage({ searchParams }: { searchParams: Sear
   // "Already signed up? Log in" lands here too: straight to their kitchens with a welcome back.
   if (account?.entry && edit !== "1") {
     redirect(
-      `/kitchens?city=${account.entry.city}&${login === "1" || login === "google" ? "back" : "registered"}=1`,
+      `${kitchensHref(account.entry)}&${login === "1" || login === "google" ? "back" : "registered"}=1`,
     );
   }
   const known = typeof city === "string" && cities.some((c) => c.value === city) ? city : undefined;

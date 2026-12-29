@@ -155,7 +155,15 @@ export function SiteFooter() {
       </div>
       <div className="border-t border-line">
         <p className="mx-auto max-w-6xl px-4 py-5 text-xs text-muted">
-          © {copyrightYears()} {site.name}
+          © {copyrightYears()} {site.name}. Place names:{" "}
+          <a href="https://www.geonames.org/" className="underline hover:text-ink">
+            GeoNames
+          </a>{" "}
+          (
+          <a href="https://creativecommons.org/licenses/by/4.0/" className="underline hover:text-ink">
+            CC BY 4.0
+          </a>
+          ).
         </p>
       </div>
     </footer>

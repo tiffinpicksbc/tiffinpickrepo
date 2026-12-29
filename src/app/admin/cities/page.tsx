@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Button } from "@/components/ui/button";
 import { AddCityForm } from "@/components/admin/add-city-form";
+import { addablePlaces } from "@/lib/geo/towns";
 import { REGIONS } from "@/lib/constants/cities";
 import { requireAdmin } from "@/server/admin/auth";
 import { findCityOnMap, setCityOrdering } from "@/server/actions/admin-cities";
@@ -67,11 +68,11 @@ async function Cities({ searchParams }: { searchParams: SearchParams }) {
           Add a city
         </h2>
         <p className="mt-1 mb-5 max-w-2xl text-sm text-muted">
-          It appears in every city list (sign-up, kitchen delivery areas, browse) and gets its own page.
-          Ordering there opens once a kitchen delivers there. A city can&apos;t be removed once added, because
-          orders and kitchens point to it.
+          Pick the place from the list. It appears in every city list (sign-up, kitchen delivery areas,
+          browse) and gets its own page. Ordering there opens once a kitchen delivers there. A city can&apos;t
+          be removed once added, because orders and kitchens point to it.
         </p>
-        <AddCityForm />
+        <AddCityForm places={addablePlaces(cities)} />
       </section>
 
       {REGIONS.map((region) => (

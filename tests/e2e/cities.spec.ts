@@ -71,7 +71,18 @@ test("admins add a city: it gets a page and shows in every city list, with order
   await page.getByRole("button", { name: "Add city" }).click();
   await expect(page.getByText("Surrey is already on the list.")).toBeVisible();
 
+  // Picked from the place list (founder, 2026-12-29): a neighbourhood of a city we serve is refused, and a name the
+  // list doesn't have needs "Are you sure?".
+  await page.getByLabel("City name").fill("Newton");
+  await page.getByRole("button", { name: "Add city" }).click();
+  await expect(page.getByText(/Newton is part of Surrey/)).toBeVisible();
+
   await page.getByLabel("City name").fill(name);
+  await page.getByRole("button", { name: "Add city" }).click();
+  await expect(page.getByText("Are you sure?")).toBeVisible();
+  await expect(page.getByText(`"${name}" isn't on our list`)).toBeVisible();
+  await expect(page.getByRole("button", { name: `Pause ordering in ${name}` })).toHaveCount(0);
+  await page.getByRole("checkbox", { name: `Yes, ${name} is a real place we should serve` }).check();
   await page.getByRole("button", { name: "Add city" }).click();
   await expect(page.getByText(`${name} added.`)).toBeVisible();
   await expect(page.getByRole("button", { name: `Pause ordering in ${name}` })).toBeVisible();

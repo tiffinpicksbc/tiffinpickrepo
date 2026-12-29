@@ -472,6 +472,19 @@ pnpm exec supabase migration new <name>
   the name up on the BC government's free geocoder when it is added (`lib/geo/bc-geocoder.ts`: a town with the same
   name, not a street; only the city's name is sent), and the list offers "Find on the map" for one without
   (`set_city_centre()`, admin, added cities only, audited).
+- **City search** (founder, 2026-12-29, `20270223000000_customer_town`): `src/lib/geo/places.ts` is our place list, 280
+  towns and neighbourhoods in Metro Vancouver and the Fraser Valley from GeoNames (CC BY 4.0, saved once; the site never
+  loads it from elsewhere; credited in the footer), each mapped by hand to the city it belongs to, or `null` for rural
+  areas and First Nations communities that aren't part of a city we list (founder approved the table). Our own city
+  list stays the main one. Sign-up and `/account/welcome` have "Town or neighbourhood" (`TownField`, a native datalist)
+  that fills the city dropdown as they type; without JavaScript the server does the same (`resolveWhere()`,
+  `lib/geo/towns.ts`). The dropdown's "Somewhere else" (`OUTSIDE_CITY`) signs up a town outside our cities with
+  `city` null and `waitlist_students.town` set (a city or a town is required). `/kitchens?town=` uses the town's city
+  when none is picked, sorts nearest first by each kitchen's base-city centre (`nearestFirst()`, "Nearest to <town>"),
+  and for a town outside our cities shows "No kitchen delivers to <town> yet" and no kitchens: never suggest a kitchen
+  that doesn't deliver to that person. The admin demand page counts "Towns outside our cities"; `/admin/customers`
+  and the CSV show the town. Admins add a city by picking a place from the list (`checkNewCity()`): a neighbourhood of
+  a city we serve is refused, and any other name needs "Are you sure?" (after the test city "axu" went live).
 - Kitchen prospects (founder, 2026-12-23, `20270202000000_kitchen_prospects`, `/admin/prospects`): tiffin services and
   restaurants with tiffin plans found in public sources, to invite. Admin-only table `kitchen_prospects`: business
   details only, base city and the service cities they say they deliver to (`serves`, checked against

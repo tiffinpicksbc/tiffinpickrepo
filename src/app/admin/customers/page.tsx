@@ -34,7 +34,7 @@ async function Customers({ searchParams }: { searchParams: SearchParams }) {
   const filter = cities.find((c) => c.value === city)?.value;
   let query = supabase
     .from("waitlist_students")
-    .select("id, email, city, campus, diets, consent_email, created_at", { count: "exact" })
+    .select("id, email, city, town, campus, diets, consent_email, created_at", { count: "exact" })
     .is("deleted_at", null)
     .order("created_at", { ascending: false })
     .limit(LIMIT);
@@ -122,7 +122,13 @@ async function Customers({ searchParams }: { searchParams: SearchParams }) {
               {rows.map((r) => (
                 <tr key={r.id}>
                   <td className="p-3 break-all">{r.email}</td>
-                  <td className="p-3">{r.city ? (cityLabel.get(r.city) ?? r.city) : ""}</td>
+                  <td className="p-3">
+                    {r.city
+                      ? (cityLabel.get(r.city) ?? r.city)
+                      : r.town
+                        ? `${r.town} (outside our cities)`
+                        : ""}
+                  </td>
                   <td className="p-3">{r.campus ? labelFor(CAMPUSES, r.campus) : ""}</td>
                   <td className="p-3">{r.diets.map((d) => labelFor(DIETS, d)).join(", ")}</td>
                   <td className="p-3">{r.consent_email ? "Yes" : "No"}</td>

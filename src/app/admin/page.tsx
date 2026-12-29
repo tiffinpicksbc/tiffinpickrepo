@@ -18,7 +18,7 @@ export default function AdminPage() {
 async function Dashboard() {
   const { supabase, user } = await requireAdmin();
 
-  const [customers, consented, kitchens, byCity, byCampus, byDiet, kitchenRows] = await Promise.all([
+  const [customers, consented, kitchens, byCity, byCampus, byDiet, kitchenRows, outside] = await Promise.all([
     supabase.from("waitlist_students").select("*", { count: "exact", head: true }).is("deleted_at", null),
     supabase
       .from("waitlist_students")
@@ -38,9 +38,19 @@ async function Dashboard() {
       .is("deleted_at", null)
       .order("created_at", { ascending: false })
       .limit(200),
+    // Towns outside the cities we serve (city search, founder 2026-12-29): where people ask from.
+    supabase
+      .from("waitlist_students")
+      .select("town")
+      .is("deleted_at", null)
+      .is("city", null)
+      .not("town", "is", null)
+      .limit(5000),
   ]);
 
-  const cities = (byCity.data ?? []).map((r) => ({ city: r.city ?? "", students: r.students ?? 0 }));
+  const cities = (byCity.data ?? [])
+    .filter((r) => r.city)
+    .map((r) => ({ city: r.city ?? "", students: r.students ?? 0 }));
   const areaLabel = (area: string) => {
     const city = toCityValue(area);
     return city ? shortCityLabel(city) : area;
@@ -88,6 +98,10 @@ async function Dashboard() {
         <CountTable
           title="Students by campus"
           rows={(byCampus.data ?? []).map((r) => [labelFor(CAMPUSES, r.campus ?? ""), r.students ?? 0])}
+        />
+        <CountTable
+          title="Towns outside our cities"
+          rows={townCounts((outside.data ?? []).map((r) => r.town ?? ""))}
         />
         <CountTable
           title="Customers by diet"
@@ -200,4 +214,17 @@ function CountTable({ title, rows }: { title: string; rows: [string, number][] }
       )}
     </section>
   );
+}
+
+/** Sign-ups per town, most first; the same town typed in different case counts once, under its first spelling. */
+function townCounts(towns: readonly string[]): [string, number][] {
+  const counts = new Map<string, [string, number]>();
+  for (const t of towns) {
+    const key = t.trim().toLowerCase();
+    if (!key) continue;
+    const row = counts.get(key) ?? [t.trim(), 0];
+    row[1] += 1;
+    counts.set(key, row);
+  }
+  return [...counts.values()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 }

@@ -1,6 +1,8 @@
 "use server";
 
-import { isServiceCity, serviceCities } from "@/server/cities";
+import { cityOptions, serviceCities } from "@/server/cities";
+import { resolveWhere } from "@/lib/geo/towns";
+import { kitchensHref } from "@/lib/geo/where";
 
 import { CONSENT_VERSION, CUSTOMER_CONSENT_TEXT, KITCHEN_CONSENT_TEXT } from "@/lib/validation/consent";
 import {
@@ -52,9 +54,8 @@ export async function joinCustomerWaitlist(_prev: FormState, form: FormData): Pr
   if (!parsed.success) {
     return { status: "error", errors: fieldErrors(parsed.error), values: raw };
   }
-  if (!(await isServiceCity(parsed.data.city))) {
-    return { status: "error", errors: { city: "Please choose your city from the list." }, values: raw };
-  }
+  const where = resolveWhere(parsed.data, await cityOptions());
+  if (!where.ok) return { status: "error", errors: { [where.field]: where.message }, values: raw };
   if (!(await allowRequest("customer-waitlist"))) {
     return { status: "error", message: RATE_LIMITED, values: raw };
   }
@@ -65,7 +66,8 @@ export async function joinCustomerWaitlist(_prev: FormState, form: FormData): Pr
     .from("waitlist_students")
     .insert({
       email: d.email,
-      city: d.city,
+      city: where.city,
+      town: where.town,
       campus: d.campus ?? null,
       diets: d.diets,
       ...consent(d.consentEmail, CUSTOMER_CONSENT_TEXT),
@@ -76,7 +78,8 @@ export async function joinCustomerWaitlist(_prev: FormState, form: FormData): Pr
     const { error: updateError } = await createServiceClient()
       .from("waitlist_students")
       .update({
-        city: d.city,
+        city: where.city,
+        town: where.town,
         campus: d.campus ?? null,
         diets: d.diets,
         ...(d.consentEmail ? consent(true, CUSTOMER_CONSENT_TEXT) : {}),
@@ -87,14 +90,14 @@ export async function joinCustomerWaitlist(_prev: FormState, form: FormData): Pr
       logError("customer waitlist update failed", { code: updateError.code });
       return { status: "error", message: FAILED, values: raw };
     }
-    redirect(`/kitchens?city=${d.city}`);
+    redirect(kitchensHref(where));
   }
   if (error) {
     logError("customer waitlist insert failed", { code: error.code });
     return { status: "error", message: FAILED, values: raw };
   }
   await recordReferral(d.email, d.inviteCode);
-  redirect(`/kitchens?city=${d.city}`);
+  redirect(kitchensHref(where));
 }
 
 /**
@@ -107,9 +110,8 @@ export async function startSignUp(_prev: FormState, form: FormData): Promise<For
   if (raw[HONEYPOT_FIELD]) return { status: "success", values: raw };
   const parsed = customerWaitlistSchema.safeParse(raw);
   if (!parsed.success) return { status: "error", errors: fieldErrors(parsed.error), values: raw };
-  if (!(await isServiceCity(parsed.data.city))) {
-    return { status: "error", errors: { city: "Please choose your city from the list." }, values: raw };
-  }
+  const where = resolveWhere(parsed.data, await cityOptions());
+  if (!where.ok) return { status: "error", errors: { [where.field]: where.message }, values: raw };
   if (!(await allowRequest("account-login", 5, 900))) {
     return { status: "error", message: RATE_LIMITED, values: raw };
   }
@@ -118,7 +120,7 @@ export async function startSignUp(_prev: FormState, form: FormData): Promise<For
     email: parsed.data.email,
     options: {
       shouldCreateUser: true,
-      emailRedirectTo: `${site.url}/auth/confirm?next=${encodeURIComponent(`/account/welcome?city=${parsed.data.city}`)}`,
+      emailRedirectTo: `${site.url}/auth/confirm?next=${encodeURIComponent(where.city ? `/account/welcome?city=${where.city}` : "/account/welcome")}`,
     },
   });
   if (error && !isResendTooSoon(error)) {
@@ -147,6 +149,8 @@ export async function finishSignUp(_prev: FormState, form: FormData): Promise<Fo
   if (!code.success)
     return { status: "error", errors: { code: "Enter the code from the email." }, values: raw };
   if (!parsed.success) return { status: "error", message: FAILED, values: raw };
+  const where = resolveWhere(parsed.data, await cityOptions());
+  if (!where.ok) return { status: "error", message: FAILED, values: raw };
   if (!(await allowRequest("email-code", 10, 900))) {
     return { status: "error", message: RATE_LIMITED, values: raw };
   }
@@ -167,17 +171,18 @@ export async function finishSignUp(_prev: FormState, form: FormData): Promise<Fo
   const db = createServiceClient();
   const { data: existing } = await db
     .from("waitlist_students")
-    .select("city")
+    .select("city, town")
     .ilike("email", exactEmailPattern(accountEmail))
     .is("deleted_at", null)
     .maybeSingle();
   // Already registered (founder: "if I was already registered say i was registered already"): keep their details.
-  if (existing?.city) redirect(`/kitchens?city=${existing.city}&registered=1`);
+  if (existing?.city || existing?.town) redirect(`${kitchensHref(existing)}&registered=1`);
 
   const d = parsed.data;
   const { error: insertError } = await db.from("waitlist_students").insert({
     email: accountEmail,
-    city: d.city,
+    city: where.city,
+    town: where.town,
     campus: d.campus ?? null,
     diets: d.diets,
     ...consent(d.consentEmail, CUSTOMER_CONSENT_TEXT),
@@ -185,10 +190,10 @@ export async function finishSignUp(_prev: FormState, form: FormData): Promise<Fo
   if (insertError && insertError.code !== UNIQUE_VIOLATION) {
     logError("sign-up insert failed", { code: insertError.code });
     // Signed in already: the details step lets them finish.
-    redirect(`/account/welcome?city=${d.city}`);
+    redirect(where.city ? `/account/welcome?city=${where.city}` : "/account/welcome");
   }
   await recordReferral(accountEmail, d.inviteCode);
-  redirect(`/kitchens?city=${d.city}`);
+  redirect(kitchensHref(where));
 }
 
 /**

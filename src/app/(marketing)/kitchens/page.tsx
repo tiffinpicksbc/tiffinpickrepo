@@ -28,6 +28,8 @@ import {
 import { ISO_WEEKDAYS } from "@/lib/validation/menu";
 import { kitchenRatings, liveKitchens, openCities, testKitchensForMe } from "@/server/kitchens";
 import { cityOptions } from "@/server/cities";
+import { CITY_CENTRES } from "@/lib/constants/city-centres";
+import { cityCentre, cleanTown, matchTown, nearestFirst } from "@/lib/geo/towns";
 import { waitlistAccount } from "@/server/waitlist-account";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -46,6 +48,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const pick = (value: unknown, allowed: (v: string) => boolean) =>
   typeof value === "string" && allowed(value) ? value : "";
+const NEAREST = "nearest";
 const many = (value: unknown) => [value].flat().filter((v): v is string => typeof v === "string");
 
 /** What the home page's "tell Tiffy" box did (`findMeals`). */
@@ -83,14 +86,23 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
   const all = [...listed, ...testing];
   if (all.length === 0) return <NoKitchensYet params={params} />;
 
-  const city = pick(params.city, (v) => cityValues.has(v));
+  // The town they signed up with (city search): nearest kitchens first. A town names its city when none is picked, so
+  // only kitchens that deliver there show. A town outside the cities we serve has no city, and then no kitchen
+  // delivers there: we say so and suggest none.
+  const town = cleanTown(pick(params.town, () => true));
+  const match = town ? matchTown(town, cities) : undefined;
+  const city = pick(params.city, (v) => cityValues.has(v)) || (match?.city ?? "");
+  const outside = !!town && !city;
+  const from = match?.place && (!city || match.city === city) ? match.place : undefined;
   const diets = PICKABLE_DIETS.map((d) => d.value).filter((v) => many(params.diet).includes(v));
   // Only allergens some kitchen lists, so every chip changes the results.
   const avoidChoices = ALLERGENS.filter((a) =>
     all.some((k) => k.allergens_contains.includes(a.value) || k.allergens_may_contain.includes(a.value)),
   ).map((a) => ({ value: a.value, label: a.label.replace(" (gluten)", "") }));
   const avoid = avoidChoices.map((a) => a.value).filter((v) => many(params.avoid).includes(v));
-  const sort = pick(params.sort, (v) => LIVE_SORTS.some((s) => s.value === v)) || "per_meal";
+  const sort =
+    pick(params.sort, (v) => LIVE_SORTS.some((s) => s.value === v) || (v === NEAREST && !!from)) ||
+    (from ? NEAREST : "per_meal");
   const bounds = priceBounds(all);
   const minCents = priceParam(
     pick(params.min, () => true),
@@ -106,19 +118,20 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
   const trial = params.trial === "1";
   const styles = MEAL_STYLES.map((s) => s.value as string).filter((v) => many(params.style).includes(v));
 
-  const kitchens = sortKitchens(
-    filterKitchens(all, {
-      city: city || undefined,
-      diets,
-      avoid,
-      minPerMealCents: minCents,
-      maxPerMealCents: maxCents,
-      weekday: day ? Number(day) : undefined,
-      trialOnly: trial,
-      styles,
-    }),
-    sort,
-  );
+  const filtered = filterKitchens(outside ? [] : all, {
+    city: city || undefined,
+    diets,
+    avoid,
+    minPerMealCents: minCents,
+    maxPerMealCents: maxCents,
+    weekday: day ? Number(day) : undefined,
+    trialOnly: trial,
+    styles,
+  });
+  const kitchens =
+    sort === NEAREST && from
+      ? nearestFirst(filtered, [from.lat, from.lng], (c) => cityCentre(c, cities, CITY_CENTRES))
+      : sortKitchens(filtered, sort);
   const filterKey = [
     city,
     sort,
@@ -139,10 +152,11 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
   }) => {
     const q = new URLSearchParams();
     if (city) q.set("city", city);
+    if (town) q.set("town", town);
     for (const s of next.styles ?? styles) q.append("style", s);
     for (const d of next.diets ?? diets) q.append("diet", d);
     for (const a of next.avoid ?? avoid) q.append("avoid", a);
-    if (sort !== "per_meal") q.set("sort", sort);
+    if (sort !== (from ? NEAREST : "per_meal")) q.set("sort", sort);
     if (minCents) q.set("min", String(minCents));
     if (maxCents) q.set("max", String(maxCents));
     if (day) q.set("day", day);
@@ -155,7 +169,7 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
     `${kitchens.length} ${one ? "kitchen" : "kitchens"}`,
     diets.length > 0 && `with ${andList(diets.map((d) => labelFor(PICKABLE_DIETS, d)))} meals`,
     city
-      ? `${one ? "delivers" : "deliver"} to ${shortCityLabel(city)}`
+      ? `${one ? "delivers" : "deliver"} to ${shortCityLabel(city)}${sort === NEAREST && from ? `, nearest to ${from.name} first` : ""}`
       : "across Metro Vancouver and the Fraser Valley",
     minCents && maxCents
       ? `from ${dollars(minCents)} to ${dollars(maxCents)} a meal`
@@ -212,12 +226,14 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
         </div>
         <FilterSelect id="kitchens-sort" label="Sort by">
           <Select id="kitchens-sort" name="sort" defaultValue={sort} className="border-0 bg-cream">
+            {from && <option value={NEAREST}>Nearest to {from.name}</option>}
             {LIVE_SORTS.map((s) => (
               <option key={s.value} value={s.value}>
                 {s.label}
               </option>
             ))}
           </Select>
+          {town && <input type="hidden" name="town" value={town} />}
         </FilterSelect>
         <div className="col-span-2 flex items-end justify-between gap-3 lg:col-span-4">
           <label className="flex min-h-11 items-center gap-2 text-sm font-semibold whitespace-nowrap">
@@ -303,42 +319,70 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
         </p>
       )}
 
-      <section aria-labelledby="results-heading" className="mt-10">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <h2 id="results-heading" className="text-xl font-bold">
-            {heading}
-          </h2>
-          <p className="text-sm text-muted">Tap Compare on up to 3 kitchens to see them side by side.</p>
-        </div>
-        {kitchens.length === 0 ? (
-          <div className="mt-4 rounded-2xl border border-dashed border-line p-8 text-center">
-            <p className="font-semibold">No kitchens match yet</p>
-            <p className="mx-auto mt-1 max-w-md text-muted">
-              Try fewer filters. New kitchens show up here as they join.
-            </p>
-            <div className="mt-4 flex flex-wrap justify-center gap-3">
-              <ButtonLink href="/kitchens" variant="secondary">
-                Clear filters
-              </ButtonLink>
-              <SignedInSwitch signedIn={null} signedOut={<ButtonLink href="/signup">Sign up</ButtonLink>} />
-            </div>
+      {outside ? (
+        <OutsideTown town={town} />
+      ) : (
+        <section aria-labelledby="results-heading" className="mt-10">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+            <h2 id="results-heading" className="text-xl font-bold">
+              {heading}
+            </h2>
+            <p className="text-sm text-muted">Tap Compare on up to 3 kitchens to see them side by side.</p>
           </div>
-        ) : (
-          <ul className="mt-5 grid gap-x-6 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
-            {kitchens.map((k) => (
-              <li key={k.slug} className="flex">
-                <LiveKitchenCard
-                  kitchen={k}
-                  rating={ratings.get(k.slug)}
-                  opensSoon={cardOpensSoon(k.cities, open, city || undefined)}
-                />
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+          {kitchens.length === 0 ? (
+            <div className="mt-4 rounded-2xl border border-dashed border-line p-8 text-center">
+              <p className="font-semibold">No kitchens match yet</p>
+              <p className="mx-auto mt-1 max-w-md text-muted">
+                Try fewer filters. New kitchens show up here as they join.
+              </p>
+              <div className="mt-4 flex flex-wrap justify-center gap-3">
+                <ButtonLink href="/kitchens" variant="secondary">
+                  Clear filters
+                </ButtonLink>
+                <SignedInSwitch signedIn={null} signedOut={<ButtonLink href="/signup">Sign up</ButtonLink>} />
+              </div>
+            </div>
+          ) : (
+            <ul className="mt-5 grid gap-x-6 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
+              {kitchens.map((k) => (
+                <li key={k.slug} className="flex">
+                  <LiveKitchenCard
+                    kitchen={k}
+                    rating={ratings.get(k.slug)}
+                    opensSoon={cardOpensSoon(k.cities, open, city || undefined)}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
       <CompareTray scope="live" names={names(all)} />
     </>
+  );
+}
+
+/** A town outside the cities we serve: no kitchen delivers there, so none is suggested (founder, 2026-12-29). */
+async function OutsideTown({ town }: { town: string }) {
+  const account = await waitlistAccount();
+  const theirs = account?.entry?.town === town && !account.entry.city;
+  return (
+    <section role="status" className="mt-8 rounded-2xl border border-line p-6 sm:p-8">
+      <h2 className="text-xl font-bold">No kitchen delivers to {town} yet</h2>
+      <p className="mt-2 max-w-2xl text-muted">
+        {theirs
+          ? `You're signed up for ${town}, so we know people want tiffins there. Nothing more to do for now.`
+          : `Kitchens on Tiffin Picks deliver to the cities in the list above. Pick one if you can get meals delivered there.`}
+      </p>
+      <div className="mt-5 flex flex-wrap gap-3">
+        <ButtonLink href="/demo">See the sample kitchens</ButtonLink>
+        {theirs && (
+          <ButtonLink href="/account/welcome?edit=1" variant="secondary">
+            Change your details
+          </ButtonLink>
+        )}
+      </div>
+    </section>
   );
 }
 

@@ -3,6 +3,7 @@ import { CAMPUSES } from "@/lib/constants/campuses";
 import { cityValue } from "@/lib/constants/cities";
 import { PERMIT_STATUSES, PICKABLE_DIETS, valuesOf } from "@/lib/constants/options";
 import { checkbox, email, optionalText, requiredPhone } from "@/lib/validation/fields";
+import { cleanTown } from "@/lib/geo/towns";
 
 const optionalEnum = <T extends readonly [string, ...string[]]>(values: T) =>
   z
@@ -10,29 +11,46 @@ const optionalEnum = <T extends readonly [string, ...string[]]>(values: T) =>
     .optional()
     .transform((v) => (v ? v : undefined));
 
-const city = cityValue("Please choose your city.");
+const CHOOSE_CITY = "Please choose your city.";
 
-/** Customer waitlist: as short as possible. Only email and city are required. */
-export const customerWaitlistSchema = z.object({
-  email,
-  city,
-  campus: optionalEnum(valuesOf(CAMPUSES)),
-  // Tick any that apply; none means no preference.
-  diets: z
-    .array(z.enum(valuesOf(PICKABLE_DIETS)))
-    .max(PICKABLE_DIETS.length)
-    .default([])
-    .transform((d) => Array.from(new Set(d))),
-  consentEmail: checkbox,
-  // A friend's invite code (founder, 2026-12-24), typed in; optional. Spaces and dashes are ignored.
-  inviteCode: z
-    .string()
-    .trim()
-    .transform((v) => v.replace(/[\s-]/g, "").toUpperCase())
-    .refine((v) => v === "" || /^[A-HJ-NP-Z2-9]{8}$/.test(v), "Check the code: it has 8 letters and numbers.")
-    .transform((v) => v || undefined)
-    .optional(),
-});
+/** Customer waitlist: as short as possible. Only email and a city (or a town) are required. */
+export const customerWaitlistSchema = z
+  .object({
+    email,
+    // A city from the list, "other" (Somewhere else), or empty when the town says it (resolveWhere decides).
+    city: z
+      .string()
+      .trim()
+      .optional()
+      .transform((v) => v || undefined)
+      .refine((v) => !v || /^[a-z][a-z0-9_]{1,39}$/.test(v), CHOOSE_CITY),
+    // The town or neighbourhood they typed (founder, 2026-12-29: city search).
+    town: z
+      .string()
+      .max(200)
+      .optional()
+      .transform((v) => cleanTown(v ?? "") || undefined),
+    campus: optionalEnum(valuesOf(CAMPUSES)),
+    // Tick any that apply; none means no preference.
+    diets: z
+      .array(z.enum(valuesOf(PICKABLE_DIETS)))
+      .max(PICKABLE_DIETS.length)
+      .default([])
+      .transform((d) => Array.from(new Set(d))),
+    consentEmail: checkbox,
+    // A friend's invite code (founder, 2026-12-24), typed in; optional. Spaces and dashes are ignored.
+    inviteCode: z
+      .string()
+      .trim()
+      .transform((v) => v.replace(/[\s-]/g, "").toUpperCase())
+      .refine(
+        (v) => v === "" || /^[A-HJ-NP-Z2-9]{8}$/.test(v),
+        "Check the code: it has 8 letters and numbers.",
+      )
+      .transform((v) => v || undefined)
+      .optional(),
+  })
+  .refine((d) => d.city || d.town, { message: CHOOSE_CITY, path: ["city"] });
 
 export type CustomerWaitlistInput = z.infer<typeof customerWaitlistSchema>;
 

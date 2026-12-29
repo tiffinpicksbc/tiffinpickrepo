@@ -150,6 +150,60 @@ test.describe("customer sign-up", () => {
     ).toEqual([{ city: "chilliwack", consent_email: false, consent_text: null }]);
   });
 
+  // City search (founder, 2026-12-29): a town or neighbourhood picks its city; a town outside our cities still signs up.
+  test("typing a neighbourhood picks its city, and the town is kept", async ({ page }) => {
+    const { email } = await signInWithLink(page, { next: "/account/welcome" });
+    await page.getByLabel("Town or neighbourhood").fill("Ladner");
+    await expect(page.getByLabel("City")).toHaveValue("delta");
+    await expect(page.getByText("Ladner is in Delta.")).toBeVisible();
+    await expectAccessible(page);
+    await page.getByRole("button", { name: "See kitchens" }).click();
+    await expect(page).toHaveURL(/\/kitchens\?city=delta&town=Ladner$/);
+    expect(await sql("select city, town from public.waitlist_students where email = $1", [email])).toEqual([
+      { city: "delta", town: "Ladner" },
+    ]);
+  });
+
+  test("without JavaScript the server works the city out from the town", async ({ browser }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    const page = await context.newPage();
+    const { email } = await signInWithLink(page, { next: "/account/welcome" });
+    await page.getByLabel("Town or neighbourhood").fill("newton");
+    await page.getByRole("button", { name: "See kitchens" }).click();
+    await expect(page).toHaveURL(/\/kitchens\?city=surrey&town=Newton$/);
+    expect(await sql("select city, town from public.waitlist_students where email = $1", [email])).toEqual([
+      { city: "surrey", town: "Newton" },
+    ]);
+    await context.close();
+  });
+
+  test("a town outside our cities signs up, is told plainly, and shows on the demand page", async ({
+    page,
+    browser,
+  }) => {
+    const town = `Farville ${Date.now().toString(36)}`;
+    await signInWithLink(page, { next: "/account/welcome" });
+    await page.getByLabel("Town or neighbourhood").fill(town);
+    await page.getByRole("button", { name: "See kitchens" }).click();
+    await expect(page.locator("#c-city-error")).toContainText(`We don't know "${town}"`);
+    await page.getByLabel("City").selectOption({ label: "Somewhere else (type your town)" });
+    await page.getByRole("button", { name: "See kitchens" }).click();
+    await expect(page).toHaveURL(
+      new RegExp(`/kitchens\\?town=${encodeURIComponent(town).replace("%20", "\\+")}$`),
+    );
+    await expect(page.getByRole("heading", { name: `No kitchen delivers to ${town} yet` })).toBeVisible();
+    await expect(page.getByText(`You're signed up for ${town}`)).toBeVisible();
+    await expect(page.locator("#results-heading")).toHaveCount(0);
+
+    const admin = await browser.newPage();
+    await signInWithLink(admin, { admin: true, next: "/admin" });
+    const towns = admin
+      .locator("section")
+      .filter({ has: admin.getByRole("heading", { name: "Towns outside our cities" }) });
+    await expect(towns.getByRole("row").filter({ hasText: town })).toContainText("1");
+    await admin.close();
+  });
+
   test("the city step needs a signed-in customer", async ({ page }) => {
     await page.goto("/account/welcome");
     await expect(page).toHaveURL(/\/account\/login\?next=%2Faccount%2Fwelcome$/);
