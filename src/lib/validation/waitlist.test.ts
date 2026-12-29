@@ -14,6 +14,7 @@ describe("customerWaitlistSchema", () => {
     expect(customerWaitlistSchema.parse(valid)).toEqual({
       email: "priya@example.com",
       city: "surrey",
+      town: undefined,
       campus: undefined,
       diets: [],
       consentEmail: false,

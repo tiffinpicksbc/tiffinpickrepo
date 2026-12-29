@@ -1,4 +1,4 @@
-import { shortCityLabel } from "@/lib/constants/cities";
+import { kitchensHref, whereLabel } from "@/lib/geo/where";
 import { Suspense } from "react";
 import { ButtonLink } from "@/components/ui/button";
 import { GoogleSignIn } from "@/components/account/google-button";
@@ -53,19 +53,24 @@ async function Promo() {
 async function SignedInNote({ city }: Pick<Props, "city">) {
   const account = await waitlistAccount();
   if (!account) return null;
-  const home = account.entry?.city;
-  const label = home ? shortCityLabel(home) : null;
+  const entry = account.entry;
+  const label = entry ? whereLabel(entry) : null;
   return (
     <div data-signed-in="" className="peer space-y-4">
-      {home ? (
+      {entry && label ? (
         <>
           <p>
             You&apos;re signed up for <strong>{label}</strong>. Kitchens show up for you as they start
             delivering there.
           </p>
           <div className="flex flex-wrap gap-3">
-            <ButtonLink href={`/kitchens?city=${home}`}>See kitchens in {label}</ButtonLink>
-            <ButtonLink href={`${welcomeHref(home)}&edit=1`} variant="secondary">
+            <ButtonLink href={kitchensHref(entry)}>
+              See kitchens {entry.city ? `in ${label}` : "near you"}
+            </ButtonLink>
+            <ButtonLink
+              href={`${welcomeHref(entry.city ?? undefined)}${entry.city ? "&" : "?"}edit=1`}
+              variant="secondary"
+            >
               Change city
             </ButtonLink>
           </div>

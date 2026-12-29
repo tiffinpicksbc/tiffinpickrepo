@@ -60,6 +60,29 @@ test("customers browse listed kitchens and narrow them down", async ({ page }) =
   await expect(page.getByText("No kitchens match yet")).toBeVisible();
 });
 
+// City search (founder, 2026-12-29): a town shows only kitchens that deliver to its city, nearest first, and a town
+// outside our cities gets none.
+test("a town shows the kitchens that deliver there, nearest first, and never others", async ({ page }) => {
+  await page.goto("/kitchens?town=Ladner");
+  await expect(
+    page.getByRole("heading", { name: "1 kitchen delivers to Delta, nearest to Ladner first" }),
+  ).toBeVisible();
+  await expect(names(page)).toHaveText([SURREY]);
+  await expect(page.getByLabel("Sort by")).toHaveValue("nearest");
+  await expect(page.getByLabel("Your city")).toHaveValue("delta");
+
+  // Changing the sort keeps the town.
+  await page.getByLabel("Sort by").selectOption("name");
+  await page.getByRole("button", { name: "Show kitchens" }).click();
+  await expect(page).toHaveURL(/town=Ladner/);
+  await expect(page).toHaveURL(/sort=name/);
+
+  await page.goto("/kitchens?town=Kamloops");
+  await expect(page.getByRole("heading", { name: "No kitchen delivers to Kamloops yet" })).toBeVisible();
+  await expect(names(page)).toHaveCount(0);
+  await expectAccessible(page);
+});
+
 test("the filter form works with chips and selects", async ({ page }) => {
   await page.goto("/kitchens");
   await page.locator("label").filter({ hasText: "Non-vegetarian" }).click();

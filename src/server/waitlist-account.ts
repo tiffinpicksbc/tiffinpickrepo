@@ -10,7 +10,13 @@ import { createSessionClient } from "@/server/supabase/session";
  */
 export type WaitlistAccount = {
   email: string;
-  entry: { city: string | null; campus: string | null; diets: string[]; consentEmail: boolean } | null;
+  entry: {
+    city: string | null;
+    town: string | null;
+    campus: string | null;
+    diets: string[];
+    consentEmail: boolean;
+  } | null;
 };
 
 export async function signedInEmail(): Promise<string | null> {
@@ -26,14 +32,20 @@ export async function waitlistAccount(): Promise<WaitlistAccount | null> {
   if (!email) return null;
   const { data } = await createServiceClient()
     .from("waitlist_students")
-    .select("city, campus, diets, consent_email")
+    .select("city, town, campus, diets, consent_email")
     .ilike("email", exactEmailPattern(email))
     .is("deleted_at", null)
     .maybeSingle();
   return {
     email,
     entry: data
-      ? { city: data.city, campus: data.campus, diets: data.diets, consentEmail: data.consent_email }
+      ? {
+          city: data.city,
+          town: data.town,
+          campus: data.campus,
+          diets: data.diets,
+          consentEmail: data.consent_email,
+        }
       : null,
   };
 }

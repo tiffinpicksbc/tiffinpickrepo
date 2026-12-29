@@ -5,6 +5,7 @@ export function GET() {
     "created_at",
     "email",
     "city",
+    "town",
     "campus",
     "diets",
     "consent_email",

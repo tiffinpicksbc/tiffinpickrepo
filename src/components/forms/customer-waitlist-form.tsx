@@ -1,6 +1,8 @@
 "use client";
 
 import { CREDIT_OFFER_TERMS } from "@/lib/marketplace/credits";
+import { TownField } from "@/components/forms/town-field";
+import { OUTSIDE_CITY } from "@/lib/geo/towns";
 import type { CityOption } from "@/lib/constants/cities";
 
 import { useActionState } from "react";
@@ -31,7 +33,7 @@ export function CustomerWaitlistForm({
   promo?: string | null;
 }) {
   const entry = account?.entry ?? null;
-  const onList = entry?.city ? cities.find((c) => c.value === entry.city)?.label : undefined;
+  const onList = entry?.city ? cities.find((c) => c.value === entry.city)?.label : (entry?.town ?? undefined);
   const [state, action, pending] = useActionState(joinCustomerWaitlist, initialFormState);
 
   return (
@@ -99,17 +101,29 @@ export function CustomerDetailsFields({
   return (
     <>
       <div className="grid gap-5 sm:grid-cols-2">
+        <TownField
+          cities={cities}
+          citySelectId="c-city"
+          defaultValue={value(state, "town") ?? entry?.town ?? ""}
+          error={e.town}
+        />
         <Field id="c-city" label="City" error={e.city}>
           {(d) => (
             <Select
               id="c-city"
               name="city"
-              required
-              defaultValue={value(state, "city") ?? entry?.city ?? defaultCity ?? ""}
+              defaultValue={
+                value(state, "city") ??
+                entry?.city ??
+                (entry?.town ? OUTSIDE_CITY : undefined) ??
+                defaultCity ??
+                ""
+              }
               aria-invalid={!!e.city}
               aria-describedby={d}
             >
               <CityOptions placeholder="Choose your city" cities={cities} />
+              <option value={OUTSIDE_CITY}>Somewhere else (type your town)</option>
             </Select>
           )}
         </Field>

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { kitchensHref } from "@/lib/geo/where";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AllergenList, AllergenNotice } from "@/components/demo/allergens";
@@ -199,7 +200,7 @@ async function AccountPrompt() {
         You&apos;re logged in as <span className="font-semibold text-ink">{account.email}</span>. See the real
         kitchens that deliver {city ? `to ${shortCityLabel(city)}` : "to you"}.
       </p>
-      <ButtonLink href={city ? `/kitchens?city=${city}` : "/kitchens"} className="mt-4 w-full">
+      <ButtonLink href={account.entry ? kitchensHref(account.entry) : "/kitchens"} className="mt-4 w-full">
         See real kitchens
       </ButtonLink>
     </>

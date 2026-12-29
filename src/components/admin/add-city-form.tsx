@@ -9,8 +9,11 @@ import { HEALTH_AUTHORITIES } from "@/lib/constants/health-authorities";
 import { addServiceCity } from "@/server/actions/admin-cities";
 import { initialFormState } from "@/server/actions/form-state";
 
-/** Name, region and permit authority for a new service city. */
-export function AddCityForm() {
+/**
+ * Name (picked from our place list; anything else needs "Are you sure?"), region and permit authority for a new
+ * service city.
+ */
+export function AddCityForm({ places }: { places: readonly string[] }) {
   const [state, action, pending] = useActionState(addServiceCity, initialFormState);
   const e = state.errors ?? {};
   const keep = state.status === "error";
@@ -23,17 +26,31 @@ export function AddCityForm() {
     >
       <FormMessage state={state} />
       <div className="grid gap-4 sm:grid-cols-3">
-        <Field id="city-label" label="City name" hint="As people say it, e.g. Squamish." error={e.label}>
+        <Field
+          id="city-label"
+          label="City name"
+          hint="Start typing and pick it from the list, e.g. Cultus Lake."
+          error={e.label}
+        >
           {(d) => (
-            <Input
-              id="city-label"
-              name="label"
-              maxLength={60}
-              required
-              defaultValue={keep ? (value(state, "label") ?? "") : ""}
-              aria-invalid={!!e.label}
-              aria-describedby={d}
-            />
+            <>
+              <Input
+                id="city-label"
+                name="label"
+                list="city-label-list"
+                autoComplete="off"
+                maxLength={60}
+                required
+                defaultValue={keep ? (value(state, "label") ?? "") : ""}
+                aria-invalid={!!e.label}
+                aria-describedby={d}
+              />
+              <datalist id="city-label-list">
+                {places.map((p) => (
+                  <option key={p} value={p} />
+                ))}
+              </datalist>
+            </>
           )}
         </Field>
         <Field id="city-region" label="Region" error={e.region}>
@@ -80,6 +97,16 @@ export function AddCityForm() {
           )}
         </Field>
       </div>
+      {e.confirm && (
+        <div role="alert" className="space-y-3 rounded-xl border border-danger bg-surface p-4">
+          <p className="font-semibold">Are you sure?</p>
+          <p>{e.confirm}</p>
+          <label className="flex items-center gap-3">
+            <input type="checkbox" name="confirm" value="yes" className="size-5 accent-[#0e6b4f]" />
+            Yes, {value(state, "label")} is a real place we should serve
+          </label>
+        </div>
+      )}
       <Button type="submit" disabled={pending}>
         {pending ? "Adding…" : "Add city"}
       </Button>

@@ -9,6 +9,7 @@ import { adminOrNull } from "@/server/admin/auth";
 import { logError } from "@/lib/log";
 import { serviceCities } from "@/server/cities";
 import { locateCity } from "@/server/cities-locate";
+import { checkNewCity } from "@/lib/geo/towns";
 
 /** Opens or closes ordering in one city. set_city_orders_open() checks the admin and writes the audit entry. */
 export async function setCityOrdering(form: FormData): Promise<void> {
@@ -32,8 +33,15 @@ export async function addServiceCity(_prev: FormState, form: FormData): Promise<
   if (!parsed.success) return { status: "error", errors: fieldErrors(parsed.error), values: raw };
   const admin = await adminOrNull();
   if (!admin) return { status: "error", message: "Your session has ended. Please sign in again." };
+  // Picked from the place list, so a typo or a test can't go live again (founder, 2026-12-29, after "axu").
+  const check = checkNewCity(parsed.data.label, raw.confirm === "yes", await serviceCities());
+  if (!check.ok) {
+    const message = check.errors.confirm ? "Check the city name below." : undefined;
+    return { status: "error", message, errors: check.errors, values: raw };
+  }
+  const label = check.label;
   const { data, error } = await admin.supabase.rpc("add_service_city", {
-    p_label: parsed.data.label,
+    p_label: label,
     p_region: parsed.data.region,
     p_health_authority: parsed.data.healthAuthority,
   });
@@ -44,8 +52,9 @@ export async function addServiceCity(_prev: FormState, form: FormData): Promise<
     logError("add_service_city failed", { code: error.code });
     return { status: "error", message: "Could not add the city. Please try again.", values: raw };
   }
-  // Its map centre, for "Use my location" (an admin can try again from the list if the lookup fails).
-  const centre = await locateCity(parsed.data.label);
+  // Its map centre, for "Use my location": from the place list, else the BC geocoder (an admin can try again from the
+  // list if the lookup fails).
+  const centre = check.place ? { lat: check.place.lat, lng: check.place.lng } : await locateCity(label);
   if (centre) {
     const { error: centreError } = await admin.supabase.rpc("set_city_centre", {
       p_city: String(data),
@@ -58,7 +67,7 @@ export async function addServiceCity(_prev: FormState, form: FormData): Promise<
   revalidatePath("/", "layout");
   return {
     status: "success",
-    message: `${parsed.data.label} added. Ordering there opens once a kitchen delivers there. Its page: /tiffin/${String(data).replaceAll("_", "-")}.${centre ? "" : ' We couldn\'t find it on the map, so "Use my location" doesn\'t know it yet: press "Find on the map" in the list to try again.'}`,
+    message: `${label} added. Ordering there opens once a kitchen delivers there. Its page: /tiffin/${String(data).replaceAll("_", "-")}.${centre ? "" : ' We couldn\'t find it on the map, so "Use my location" doesn\'t know it yet: press "Find on the map" in the list to try again.'}`,
   };
 }
 
