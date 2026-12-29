@@ -87,6 +87,8 @@ async function acceptedOrder(days: number[]) {
   const meals = (
     await db.query("select id from public.deliveries where order_id = $1 order by deliver_on", [id])
   ).rows;
+  // Out of the way first, so no move lands on a day another meal still has (one meal a day per order).
+  await db.query("update public.deliveries set deliver_on = deliver_on + 1000 where order_id = $1", [id]);
   for (const [i, m] of meals.entries()) {
     await db.query("update public.deliveries set deliver_on = public.week_end() + $2::int where id = $1", [
       m.id,
