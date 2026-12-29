@@ -141,6 +141,8 @@ test("cancelling a plan keeps the meals of the week already paid to the kitchen"
   const orderId = await giveOrder(me.id, "TP-SAMPLE1");
   // One meal this Sunday, the rest in later weeks; this kitchen keeps the paid week.
   await sql("update public.orders set cancel_notice_weeks = 1 where id = $1", [orderId]);
+  // Out of the way first, so no move lands on a day another meal still has (one meal a day per order).
+  await sql("update public.deliveries set deliver_on = deliver_on + 1000 where order_id = $1", [orderId]);
   await sql(
     `update public.deliveries d set deliver_on = public.week_end() + 7 * (r.n - 1)::int
        from (select id, row_number() over (order by deliver_on) as n from public.deliveries where order_id = $1) r

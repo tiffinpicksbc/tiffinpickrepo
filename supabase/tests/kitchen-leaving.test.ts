@@ -85,7 +85,11 @@ beforeEach(async () => {
       ).id,
   );
   await db.query("select public.mark_order_paid($1, 'cs', 'pi_leave', 'ch_leave', 6000)", [orderId]);
-  await db.query("update public.orders set status = 'active' where id = $1", [orderId]);
+  // No cancellation notice, as for orders placed before 2026-12-25, so cancelling refunds every meal on any day of
+  // the week (cancel-notice.test.ts covers the notice).
+  await db.query("update public.orders set status = 'active', cancel_notice_weeks = null where id = $1", [
+    orderId,
+  ]);
 });
 
 const leave = (lastDay: string, reason: string | null = null) =>
