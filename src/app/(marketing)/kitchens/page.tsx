@@ -30,6 +30,7 @@ import { kitchenRatings, liveKitchens, openCities, testKitchensForMe } from "@/s
 import { cityOptions } from "@/server/cities";
 import { CITY_CENTRES } from "@/lib/constants/city-centres";
 import { cityCentre, cleanTown, matchTown, nearestFirst } from "@/lib/geo/towns";
+import { whereLabel } from "@/lib/geo/where";
 import { waitlistAccount } from "@/server/waitlist-account";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -395,9 +396,8 @@ async function AlreadyRegistered({ searchParams }: { searchParams: SearchParams 
   const back = params.back === "1";
   if (params.registered !== "1" && !back) return null;
   const account = await waitlistAccount();
-  const home = account?.entry?.city;
-  if (!account || !home) return null;
-  const label = shortCityLabel(home);
+  const label = account?.entry ? whereLabel(account.entry) : null;
+  if (!account || !label) return null;
   return (
     <p role="status" className="mt-5 rounded-2xl border border-line bg-surface px-4 py-3">
       {back ? (
@@ -426,8 +426,28 @@ async function AlreadyRegistered({ searchParams }: { searchParams: SearchParams 
 async function NoKitchensYet({ params }: { params: Record<string, string | string[] | undefined> }) {
   const note = <FinderEmptyNote params={params} />;
   const account = await waitlistAccount();
-  const home = account?.entry?.city;
-  const label = home ? shortCityLabel(home) : null;
+  const entry = account?.entry;
+  const label = entry ? whereLabel(entry) : null;
+  if (account && entry && !entry.city && label) {
+    return (
+      <>
+        {note}
+        <section className="mt-8 rounded-2xl border border-line p-6 sm:p-8">
+          <h2 className="text-xl font-bold">You&apos;re signed up for {label}</h2>
+          <p className="mt-2 max-w-2xl text-muted">
+            No kitchen delivers to {label} yet. You&apos;re signed up, so we know people want tiffins there.
+            Nothing more to do for now.
+          </p>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <ButtonLink href="/demo">See the sample kitchens</ButtonLink>
+            <ButtonLink href="/account/welcome?edit=1" variant="secondary">
+              Change your details
+            </ButtonLink>
+          </div>
+        </section>
+      </>
+    );
+  }
   if (account) {
     return (
       <>
