@@ -10,6 +10,12 @@ it("drafts an invitation that names the business and never promises a permit che
   expect(message).not.toMatch(/inspected|verified/i);
 });
 
+it("says joining costs nothing: no sign-up or monthly fee, only a commission on orders", () => {
+  const { message } = invitationDraft("Desi Swaad", "https://tiffinpicks.ca");
+  expect(message).toContain("no sign-up fee and no monthly fee");
+  expect(message).toContain("We only take a commission when a customer orders from you");
+});
+
 it("ends every email with who we are, a mailing address and a way to opt out", () => {
   const footer = outreachFooter(
     "PO Box 1, Surrey BC",
