@@ -116,3 +116,51 @@ export function readableWebsite(url: string | null): URL | null {
     return null;
   }
 }
+
+const CONTACT_WORDS = /contact|get[\s-]*in[\s-]*touch|reach[\s-]*us|about|order[\s-]*now|find[\s-]*us/i;
+
+/**
+ * The pages worth reading after the home page (founder, 2026-12-30: a business's email and phone were only on its
+ * /contact page): same-site links whose address or words say contact or about, at most 2; with none, the usual
+ * /contact address. Never another website.
+ */
+export function contactPages(html: string, home: URL): URL[] {
+  const out: URL[] = [];
+  const seen = new Set([home.pathname.replace(/\/$/, "") || "/"]);
+  const add = (href: string) => {
+    let url: URL;
+    try {
+      url = new URL(href, home);
+    } catch {
+      return;
+    }
+    if (url.host !== home.host || !/^https?:$/.test(url.protocol)) return;
+    url.hash = "";
+    const path = url.pathname.replace(/\/$/, "") || "/";
+    if (seen.has(path) || /\.(pdf|jpe?g|png|webp|gif|svg|zip)$/i.test(path)) return;
+    seen.add(path);
+    out.push(url);
+  };
+  for (const m of html.matchAll(/<a\b[^>]*href=["']([^"'#][^"']*)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
+    const words = m[2].replace(/<[^>]+>/g, " ");
+    if (CONTACT_WORDS.test(m[1]) || CONTACT_WORDS.test(words)) add(m[1]);
+    if (out.length === 2) break;
+  }
+  if (out.length === 0) add("/contact");
+  return out;
+}
+
+/** What several pages of one website mention together: the home page's title, every phone, email and city once. */
+export function mergeFound(pages: readonly ProspectFound[]): ProspectFound {
+  const phones = [...new Set(pages.flatMap((p) => p.phones))];
+  const emails = [...new Set(pages.flatMap((p) => p.emails))];
+  const title = pages.find((p) => p.title)?.title;
+  return {
+    ...(title ? { title } : {}),
+    ...(phones[0] ? { phone: phones[0] } : {}),
+    phones,
+    ...(emails[0] ? { email: emails[0] } : {}),
+    emails,
+    serves: [...new Set(pages.flatMap((p) => p.serves))].sort(),
+  };
+}

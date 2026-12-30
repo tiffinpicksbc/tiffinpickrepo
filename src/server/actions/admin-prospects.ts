@@ -6,9 +6,10 @@ import { PROSPECT_STATUSES } from "@/lib/prospects/status";
 import { formDataToObject } from "@/lib/validation/waitlist";
 import { logError } from "@/lib/log";
 import { adminOrNull } from "@/server/admin/auth";
-import { checkWebsite, fetchPage } from "@/server/prospects/fetch-page";
+import { checkWebsite, readSite } from "@/server/prospects/fetch-page";
 import { businessName, instagramHandle } from "@/lib/prospects/discover";
-import { extractProspect, readableWebsite } from "@/lib/prospects/extract";
+import { CHECK_ALL_BATCH, fillsMissingContact } from "@/lib/prospects/contact";
+import { readableWebsite } from "@/lib/prospects/extract";
 import { isServiceCity } from "@/server/cities";
 import { findMoreProspects as findMore } from "@/server/prospects/find-more";
 import { outreachFooter, withFooter } from "@/lib/prospects/email";
@@ -57,6 +58,67 @@ export async function checkProspect(form: FormData): Promise<void> {
   });
   if (error) logError("record_prospect_check failed", { code: error.code });
   revalidatePath("/admin/prospects");
+}
+
+/**
+ * "Check all websites": reads the next CHECK_ALL_BATCH prospects' websites (checked longest ago first, together),
+ * records each check and fills in a missing phone or email by itself (fillsMissingContact()); a different value
+ * waits for "Use these". Joined, not-a-fit and do-not-contact prospects are skipped.
+ */
+export async function checkAllProspects(): Promise<FormState> {
+  const admin = await adminOrNull();
+  if (!admin) return { status: "error", message: "Your session has ended. Please sign in again." };
+  const { data: rows, error } = await admin.supabase
+    .from("kitchen_prospects")
+    .select("id, website, phone, email, latest_check_at")
+    .not("website", "is", null)
+    .not("status", "in", "(joined,not_a_fit,do_not_contact)")
+    .order("latest_check_at", { ascending: true, nullsFirst: true })
+    .limit(200);
+  if (error) {
+    logError("check_all_prospects failed", { code: error.code });
+    return { status: "error", message: "We couldn't load the list. Please try again." };
+  }
+  const readable = (rows ?? []).filter((r) => readableWebsite(r.website));
+  const batch = readable.slice(0, CHECK_ALL_BATCH);
+  if (batch.length === 0) return { status: "success", message: "No prospect has a website we can read." };
+  const results = await Promise.all(
+    batch.map(async (row) => {
+      const found = await checkWebsite(row.website);
+      const { error: recordError } = await admin.supabase.rpc("record_prospect_check", {
+        p_id: row.id,
+        p_found: found,
+      });
+      if (recordError) {
+        logError("record_prospect_check failed", { code: recordError.code });
+        return "failed";
+      }
+      if ("error" in found) return "failed";
+      if (!fillsMissingContact(row, found)) return found.phone || found.email ? "review" : "nothing";
+      const { error: applyError } = await admin.supabase.rpc("apply_prospect_check", { p_id: row.id });
+      if (applyError) logError("apply_prospect_check failed", { code: applyError.code });
+      return applyError ? "review" : "filled";
+    }),
+  );
+  revalidatePath("/admin/prospects");
+  revalidatePath("/tiffin", "layout");
+  const count = (r: string) => results.filter((x) => x === r).length;
+  const parts = [
+    `${count("filled")} filled in`,
+    `${count("review")} to check by hand ("Use these")`,
+    `${count("nothing")} with no phone or email on their site`,
+    `${count("failed")} didn't answer`,
+  ];
+  const left =
+    readable.filter((r) => !r.latest_check_at).length - batch.filter((r) => !r.latest_check_at).length;
+  return {
+    status: "success",
+    message: `Checked ${batch.length} websites: ${parts.join(", ")}. ${
+      left > 0
+        ? `${left} never checked yet: press again.`
+        : "Every website has been checked; pressing again re-checks the oldest."
+    }`,
+  };
 }
 
 /** "Use these": copies what the last check found onto the prospect (apply_prospect_check(), audited). */
@@ -238,10 +300,15 @@ export async function addProspectFromLink(_prev: FormState, form: FormData): Pro
   const url = readableWebsite(link);
   let found: { name?: string; phone?: string; email?: string; serves: string[] } = { serves: [] };
   if (url) {
-    const page = await fetchPage(url);
-    if (typeof page === "string") {
-      const read = extractProspect(page);
-      found = { name: businessName(page, url), phone: read.phone, email: read.email, serves: read.serves };
+    const site = await readSite(url);
+    if (!("error" in site)) {
+      const read = site.found;
+      found = {
+        name: businessName(site.home, url),
+        phone: read.phone,
+        email: read.email,
+        serves: read.serves,
+      };
     }
   }
   const name = parsed.data.name || found.name || instagram;

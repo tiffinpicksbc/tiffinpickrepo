@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { AddProspectLink } from "@/components/admin/add-prospect-link";
+import { CheckAllProspects } from "@/components/admin/check-all-prospects";
 import { FindMoreProspects } from "@/components/admin/find-more-prospects";
 import { MailingAddressForm } from "@/components/admin/mailing-address-form";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -12,7 +13,13 @@ import {
   PROSPECT_STATUSES,
   type ProspectStatus,
 } from "@/lib/prospects/status";
-import { CONTACT_FILTERS, contactEmail, isContactFilter, matchesContact } from "@/lib/prospects/contact";
+import {
+  CHECK_ALL_BATCH,
+  CONTACT_FILTERS,
+  contactEmail,
+  isContactFilter,
+  matchesContact,
+} from "@/lib/prospects/contact";
 import { requireAdmin } from "@/server/admin/auth";
 import { applyProspectCheck, checkProspect, setProspectStatus } from "@/server/actions/admin-prospects";
 import { serviceCities } from "@/server/cities";
@@ -130,6 +137,15 @@ async function Prospects({ searchParams }: { searchParams: SearchParams }) {
             {lastSearch ? ` Last search: ${day(lastSearch.searched_at)}.` : ""}
           </p>
           <FindMoreProspects />
+        </div>
+        <div>
+          <h2 className="text-xl font-bold">Check all websites</h2>
+          <p className="mt-1 mb-4 text-sm text-muted">
+            Reads each prospect&apos;s own website, its home page and contact page, {CHECK_ALL_BATCH} at a
+            time, never checked first. A missing phone or email is filled in; a different one waits for you
+            under &quot;Use these&quot;. Social media and delivery apps are skipped, so check those by hand.
+          </p>
+          <CheckAllProspects />
         </div>
         <div id="emails">
           <h2 className="text-xl font-bold">Emails</h2>
