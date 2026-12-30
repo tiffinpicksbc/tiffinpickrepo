@@ -12,6 +12,7 @@ import {
   PROSPECT_STATUSES,
   type ProspectStatus,
 } from "@/lib/prospects/status";
+import { CONTACT_FILTERS, contactEmail, isContactFilter, matchesContact } from "@/lib/prospects/contact";
 import { requireAdmin } from "@/server/admin/auth";
 import { applyProspectCheck, checkProspect, setProspectStatus } from "@/server/actions/admin-prospects";
 import { serviceCities } from "@/server/cities";
@@ -42,6 +43,7 @@ async function Prospects({ searchParams }: { searchParams: SearchParams }) {
   const { supabase } = await requireAdmin();
   const params = await searchParams;
   const city = typeof params.city === "string" ? params.city : "";
+  const contact = isContactFilter(params.contact) ? params.contact : "";
   const [{ data }, cities, { data: settings }, { data: lastSearch }] = await Promise.all([
     supabase
       .from("kitchen_prospects")
@@ -60,7 +62,21 @@ async function Prospects({ searchParams }: { searchParams: SearchParams }) {
   ]);
   const label = new Map(cities.map((c) => [c.value, c.short]));
   const all = data ?? [];
-  const shown = city ? all.filter((p) => p.serves.includes(city) || p.base_city === city) : all;
+  const inCity = city ? all.filter((p) => p.serves.includes(city) || p.base_city === city) : all;
+  const shown = contact ? inCity.filter((p) => matchesContact(p, contact)) : inCity;
+  const contactCounts = CONTACT_FILTERS.map(
+    (f) => [f, inCity.filter((p) => matchesContact(p, f.value)).length] as const,
+  );
+  // Filter links keep the other filter.
+  const href = (next: { city?: string; contact?: string }) => {
+    const q = new URLSearchParams();
+    const c = next.city ?? city;
+    const k = next.contact ?? contact;
+    if (c) q.set("city", c);
+    if (k) q.set("contact", k);
+    const query = q.toString();
+    return query ? `/admin/prospects?${query}` : "/admin/prospects";
+  };
   const byStatus = PROSPECT_STATUSES.map(
     (s) => [s, all.filter((p) => p.status === s).length] as const,
   ).filter(([, n]) => n > 0);
@@ -127,7 +143,7 @@ async function Prospects({ searchParams }: { searchParams: SearchParams }) {
 
       <nav aria-label="Filter by city" className="flex flex-wrap gap-2 text-sm">
         <Link
-          href="/admin/prospects"
+          href={href({ city: "" })}
           aria-current={city ? undefined : "page"}
           className={`rounded-lg border px-3 py-1.5 ${city ? "border-line" : "border-ink font-semibold"}`}
         >
@@ -136,7 +152,7 @@ async function Prospects({ searchParams }: { searchParams: SearchParams }) {
         {cityCounts.map(([c, n]) => (
           <Link
             key={c.value}
-            href={`/admin/prospects?city=${c.value}`}
+            href={href({ city: c.value })}
             aria-current={city === c.value ? "page" : undefined}
             className={`rounded-lg border px-3 py-1.5 ${city === c.value ? "border-ink font-semibold" : "border-line"}`}
           >
@@ -145,10 +161,35 @@ async function Prospects({ searchParams }: { searchParams: SearchParams }) {
         ))}
       </nav>
 
+      <nav aria-label="Filter by contact" className="flex flex-wrap gap-2 text-sm">
+        <Link
+          href={href({ contact: "" })}
+          aria-current={contact ? undefined : "page"}
+          className={`rounded-lg border px-3 py-1.5 ${contact ? "border-line" : "border-ink font-semibold"}`}
+        >
+          Any contact
+        </Link>
+        {contactCounts.map(([f, n]) => (
+          <Link
+            key={f.value}
+            href={href({ contact: f.value })}
+            aria-current={contact === f.value ? "page" : undefined}
+            className={`rounded-lg border px-3 py-1.5 ${contact === f.value ? "border-ink font-semibold" : "border-line"}`}
+          >
+            {f.label} ({n})
+          </Link>
+        ))}
+      </nav>
+      <p className="text-sm text-muted">
+        Showing {shown.length} of {all.length}. Email and phone count when they are saved, found by
+        &ldquo;Check for updates&rdquo; or written in the notes.
+      </p>
+
       <ul className="space-y-4">
         {shown.map((p) => {
           const found = p.latest_check as Found | null;
           const newCities = (found?.serves ?? []).filter((c) => !p.serves.includes(c));
+          const writeTo = contactEmail(p);
           return (
             <li key={p.id} className="rounded-2xl border border-line bg-surface p-5">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -198,12 +239,13 @@ async function Prospects({ searchParams }: { searchParams: SearchParams }) {
                       {p.phone}
                     </a>
                   )}
-                  {p.email && (
-                    <a href={`mailto:${p.email}`} className="underline">
-                      {p.email}
+                  {writeTo && (
+                    <a href={`mailto:${writeTo.email}`} className="underline">
+                      {writeTo.email}
+                      {writeTo.from === "saved" ? "" : ` (from the ${writeTo.from}, not saved yet)`}
                     </a>
                   )}
-                  {!p.website && !p.instagram && !p.phone && !p.email && <span>None found yet</span>}
+                  {!p.website && !p.instagram && !p.phone && !writeTo && <span>None found yet</span>}
                 </dd>
                 <dt className="text-muted">Source</dt>
                 <dd>

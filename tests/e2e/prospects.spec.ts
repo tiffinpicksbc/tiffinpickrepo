@@ -95,6 +95,51 @@ test("an admin drafts an invitation: editable, with the fixed footer, and needs 
   expect(await sql("select 1 from public.prospect_emails")).toEqual([]);
 });
 
+// Founder, 2026-12-30: filter by email, phone, website or no contact; Email fills in an address they mention.
+test("an admin filters by contact, and Email fills in the address the website or notes mention", async ({
+  page,
+}) => {
+  await sql(
+    `update public.kitchen_prospects set instagram = null, latest_check = '{"email": "orders@sample.invalid", "serves": []}'
+     where name = $1`,
+    [name],
+  );
+  await signInWithLink(page, { admin: true, next: "/admin/prospects?city=hope" });
+  const card = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name }) });
+  await expect(
+    card.getByRole("link", { name: /orders@sample\.invalid \(from the website check, not saved yet\)/ }),
+  ).toBeVisible();
+
+  const filters = page.getByRole("navigation", { name: "Filter by contact" });
+  await filters.getByRole("link", { name: /^Has email/ }).click();
+  await expect(page).toHaveURL(/city=hope&contact=email/);
+  await expect(card).toBeVisible();
+  await page
+    .getByRole("navigation", { name: "Filter by contact" })
+    .getByRole("link", { name: /^Has phone/ })
+    .click();
+  await expect(card).toHaveCount(0);
+  await expectAccessible(page);
+
+  await page.goto("/admin/prospects?city=hope&contact=email");
+  await card.getByRole("link", { name: `Email ${name}` }).click();
+  await expect(page.getByLabel("To")).toHaveValue("orders@sample.invalid");
+  await expect(page.getByText("Filled in from the website check.")).toBeVisible();
+
+  // Nothing saved, found or noted: "No contact".
+  await sql("update public.kitchen_prospects set latest_check = null, notes = null where name = $1", [name]);
+  await page.goto("/admin/prospects?city=hope&contact=none");
+  await expect(card).toBeVisible();
+  await expect(card.getByText("None found yet")).toBeVisible();
+  // An email written in the notes counts too.
+  await sql(
+    "update public.kitchen_prospects set notes = 'Owner: write to Hi@Sample.invalid' where name = $1",
+    [name],
+  );
+  await page.goto("/admin/prospects?city=hope&contact=email");
+  await expect(card).toBeVisible();
+});
+
 test("the opt-out link stops emails only when its button is pressed", async ({ page }) => {
   const [{ unsubscribe_token: token }] = await sql(
     "select unsubscribe_token from public.kitchen_prospects where name = $1",

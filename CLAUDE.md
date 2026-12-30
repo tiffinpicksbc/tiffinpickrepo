@@ -521,6 +521,9 @@ pnpm exec supabase migration new <name>
   website if it may (`readableWebsite()`) for name, phone, email and cities, takes the Instagram handle from the link,
   and adds it (`add_prospect()`, admin, audited, found_by = admin; duplicates by name or website refused). Find more
   stops at `MONTHLY_SEARCH_LIMIT` (400) searches a month, inside Brave's free monthly credit, so it never costs money.
+  **Contact filter** (founder, 2026-12-30): "Has email", "Has phone", "Has website", "No contact" beside the city
+  filter (`?contact=`, `lib/prospects/contact.ts`); an email or phone counts when saved, found by Check for updates (not
+  applied yet) or written in the notes, and Email fills "To" the same way (`contactEmail()`), saying where it came from.
   Supabase's API refuses `update` without `where` (error 21000) though direct test connections allow it: always add
   one, even on the one-row `platform_settings` (`where id`).
 - Finding customers (founder, 2026-12-23, `20270207000000_customer_communities`, `/admin/communities`): groups where
