@@ -141,9 +141,10 @@ async function Prospects({ searchParams }: { searchParams: SearchParams }) {
         <div>
           <h2 className="text-xl font-bold">Check all websites</h2>
           <p className="mt-1 mb-4 text-sm text-muted">
-            Reads each prospect&apos;s own website, its home page and contact page, {CHECK_ALL_BATCH} at a
-            time, never checked first. A missing phone or email is filled in; a different one waits for you
-            under &quot;Use these&quot;. Social media and delivery apps are skipped, so check those by hand.
+            Reads every prospect&apos;s own website, its home page and contact page, {CHECK_ALL_BATCH} at a
+            time until the whole list is done (a minute or two; keep this page open). A missing phone or email
+            is filled in; a different one waits for you under &quot;Use these&quot;. Social media and delivery
+            apps are skipped, so check those by hand.
           </p>
           <CheckAllProspects />
         </div>

@@ -65,15 +65,21 @@ test("Find more says when searching isn't set up", async ({ page }) => {
   await expect(page.getByRole("alert").filter({ hasText: "Searching isn't set up yet" })).toBeVisible();
 });
 
-test("Check all websites reads the next few and says what it filled in", async ({ page }) => {
-  test.setTimeout(90_000);
+test("Check all websites works through the list with progress, and Stop ends it", async ({ page }) => {
+  test.setTimeout(120_000);
   await signInWithLink(page, { admin: true, next: "/admin/prospects" });
   await page.getByRole("button", { name: "Check all websites" }).click();
+  // after the first batch: how far through the list it is
+  await expect(page.getByRole("status").filter({ hasText: /Checking… \d+ of \d+ websites/ })).toBeVisible({
+    timeout: 60_000,
+  });
+  await page.getByRole("button", { name: "Stop" }).click();
   await expect(
-    page.getByRole("status").filter({ hasText: /Checked \d+ websites: \d+ filled in/ }),
+    page.getByRole("status").filter({ hasText: /Done: checked \d+ websites\. \d+ filled in/ }),
   ).toBeVisible({
     timeout: 60_000,
   });
+  await expect(page.getByRole("button", { name: "Check all websites" })).toBeEnabled();
 });
 
 test("an admin drafts an invitation: editable, with the fixed footer, and needs the mailing address", async ({

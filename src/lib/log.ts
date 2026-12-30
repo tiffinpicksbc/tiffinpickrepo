@@ -50,3 +50,8 @@ export function redact(fields: Fields, depth = 0): Fields {
 export function logError(event: string, fields: Fields = {}): void {
   console.error(JSON.stringify({ level: "error", event, ...redact(fields) }));
 }
+
+/** Logs a summary as one line of JSON, like logError but `"level":"info"`. Counts and codes only. */
+export function logInfo(event: string, fields: Fields = {}): void {
+  console.log(JSON.stringify({ level: "info", event, ...redact(fields) }));
+}
