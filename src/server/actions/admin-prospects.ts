@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { PROSPECT_STATUSES } from "@/lib/prospects/status";
 import { formDataToObject } from "@/lib/validation/waitlist";
-import { logError } from "@/lib/log";
+import { logError, logInfo } from "@/lib/log";
 import { adminOrNull } from "@/server/admin/auth";
 import { checkWebsite, readSite } from "@/server/prospects/fetch-page";
 import { businessName, instagramHandle } from "@/lib/prospects/discover";
@@ -60,28 +60,53 @@ export async function checkProspect(form: FormData): Promise<void> {
   revalidatePath("/admin/prospects");
 }
 
+/** What one batch of "Check all websites" did, for the button's progress line. */
+export type CheckBatchResult =
+  | { ok: false; message: string }
+  | {
+      ok: true;
+      checked: number;
+      filled: number;
+      review: number;
+      nothing: number;
+      failed: number;
+      /** Prospects with a readable website not checked since the run started, after this batch. */
+      left: number;
+      total: number;
+      /** When the run started (server time): pass it back for the next batch. */
+      since: string;
+    };
+
+const runStart = z.iso.datetime().optional();
+
 /**
- * "Check all websites": reads the next CHECK_ALL_BATCH prospects' websites (checked longest ago first, together),
- * records each check and fills in a missing phone or email by itself (fillsMissingContact()); a different value
- * waits for "Use these". Joined, not-a-fit and do-not-contact prospects are skipped.
+ * "Check all websites", one batch: reads the CHECK_ALL_BATCH prospects not checked since `since` (the moment the admin
+ * pressed the button, set here on the first batch; never-checked first), records each check and fills in a missing phone or email by itself
+ * (fillsMissingContact()); a different value waits for "Use these". The button calls it again until `left` is 0, so
+ * one press checks the whole list (founder, 2026-12-30). Joined, not-a-fit and do-not-contact prospects are skipped.
  */
-export async function checkAllProspects(): Promise<FormState> {
+export async function checkProspectBatch(since?: string): Promise<CheckBatchResult> {
+  const parsed = runStart.safeParse(since);
+  if (!parsed.success) return { ok: false, message: "Please press the button again." };
   const admin = await adminOrNull();
-  if (!admin) return { status: "error", message: "Your session has ended. Please sign in again." };
+  if (!admin) return { ok: false, message: "Your session has ended. Please sign in again." };
   const { data: rows, error } = await admin.supabase
     .from("kitchen_prospects")
     .select("id, website, phone, email, latest_check_at")
     .not("website", "is", null)
     .not("status", "in", "(joined,not_a_fit,do_not_contact)")
     .order("latest_check_at", { ascending: true, nullsFirst: true })
-    .limit(200);
+    .order("id")
+    .limit(500);
   if (error) {
     logError("check_all_prospects failed", { code: error.code });
-    return { status: "error", message: "We couldn't load the list. Please try again." };
+    return { ok: false, message: "We couldn't load the list. Please try again." };
   }
   const readable = (rows ?? []).filter((r) => readableWebsite(r.website));
-  const batch = readable.slice(0, CHECK_ALL_BATCH);
-  if (batch.length === 0) return { status: "success", message: "No prospect has a website we can read." };
+  const start = parsed.data ?? new Date().toISOString();
+  const due = readable.filter((r) => !r.latest_check_at || Date.parse(r.latest_check_at) < Date.parse(start));
+  const batch = due.slice(0, CHECK_ALL_BATCH);
+  const reasons: Record<string, number> = {};
   const results = await Promise.all(
     batch.map(async (row) => {
       const found = await checkWebsite(row.website);
@@ -93,32 +118,34 @@ export async function checkAllProspects(): Promise<FormState> {
         logError("record_prospect_check failed", { code: recordError.code });
         return "failed";
       }
-      if ("error" in found) return "failed";
+      if ("error" in found) {
+        reasons[found.error] = (reasons[found.error] ?? 0) + 1;
+        return "failed";
+      }
       if (!fillsMissingContact(row, found)) return found.phone || found.email ? "review" : "nothing";
       const { error: applyError } = await admin.supabase.rpc("apply_prospect_check", { p_id: row.id });
       if (applyError) logError("apply_prospect_check failed", { code: applyError.code });
       return applyError ? "review" : "filled";
     }),
   );
-  revalidatePath("/admin/prospects");
-  revalidatePath("/tiffin", "layout");
   const count = (r: string) => results.filter((x) => x === r).length;
-  const parts = [
-    `${count("filled")} filled in`,
-    `${count("review")} to check by hand ("Use these")`,
-    `${count("nothing")} with no phone or email on their site`,
-    `${count("failed")} didn't answer`,
-  ];
-  const left =
-    readable.filter((r) => !r.latest_check_at).length - batch.filter((r) => !r.latest_check_at).length;
-  return {
-    status: "success",
-    message: `Checked ${batch.length} websites: ${parts.join(", ")}. ${
-      left > 0
-        ? `${left} never checked yet: press again.`
-        : "Every website has been checked; pressing again re-checks the oldest."
-    }`,
+  const result = {
+    ok: true as const,
+    checked: batch.length,
+    filled: count("filled"),
+    review: count("review"),
+    nothing: count("nothing"),
+    failed: count("failed"),
+    left: due.length - batch.length,
+    total: readable.length,
+    since: start,
   };
+  logInfo("check_all_prospects", { ...result, reasons });
+  if (batch.length > 0) {
+    revalidatePath("/admin/prospects");
+    revalidatePath("/tiffin", "layout");
+  }
+  return result;
 }
 
 /** "Use these": copies what the last check found onto the prospect (apply_prospect_check(), audited). */

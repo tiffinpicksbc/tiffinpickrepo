@@ -526,10 +526,12 @@ pnpm exec supabase migration new <name>
   applied yet) or written in the notes, and Email fills "To" the same way (`contactEmail()`), saying where it came from.
   **Website reading** (founder, 2026-12-30): Check for updates and Add from a link read the home page **and** its
   contact page (`readSite()`: up to 2 same-site links whose address or words say contact or about, else `/contact`;
-  `contactPages()`, `mergeFound()`). **Check all websites** (`checkAllProspects`, `CHECK_ALL_BATCH` = 6 a press, never
-  checked first, skips joined, not-a-fit and do-not-contact) records each check and applies it by itself only when it
-  fills a missing phone or email without changing a saved one (`fillsMissingContact()`); anything else waits for "Use
-  these". The first list (`20270202000100`) was saved without phones or emails, so this is how they get filled in.
+  `contactPages()`, `mergeFound()`). **Check all websites** (`CheckAllProspects` calls `checkProspectBatch()` again and again, `CHECK_ALL_BATCH` = 6 at a
+  time, so one press works through the whole list with a progress line and Stop; the server sets the run's start and
+  each batch takes prospects not checked since then, never checked first; skips joined, not-a-fit and do-not-contact;
+  each batch logs `check_all_prospects` with counts and failure reasons only) records each check and applies it by
+  itself only when it fills a missing phone or email without changing a saved one (`fillsMissingContact()`); anything
+  else waits for "Use these". The first list (`20270202000100`) was saved without phones or emails, so this is how they get filled in.
   Supabase's API refuses `update` without `where` (error 21000) though direct test connections allow it: always add
   one, even on the one-row `platform_settings` (`where id`).
 - Finding customers (founder, 2026-12-23, `20270207000000_customer_communities`, `/admin/communities`): groups where
