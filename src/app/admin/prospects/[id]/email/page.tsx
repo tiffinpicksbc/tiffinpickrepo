@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ProspectEmailForm } from "@/components/admin/prospect-email-form";
+import { contactEmail } from "@/lib/prospects/contact";
 import { shortCityLabel } from "@/lib/constants/cities";
 import {
   cleanOpening,
@@ -87,7 +88,9 @@ async function EmailProspect({ params, searchParams }: { params: Params; searchP
   const [{ data: p }, { data: settings }, { data: sent }] = await Promise.all([
     supabase
       .from("kitchen_prospects")
-      .select("id, name, email, status, unsubscribe_token, kind, cuisine, base_city, serves")
+      .select(
+        "id, name, email, phone, website, instagram, notes, latest_check, status, unsubscribe_token, kind, cuisine, base_city, serves",
+      )
       .eq("id", id)
       .maybeSingle(),
     supabase.from("platform_settings").select("business_mailing_address").maybeSingle(),
@@ -98,6 +101,8 @@ async function EmailProspect({ params, searchParams }: { params: Params; searchP
       .order("sent_at", { ascending: false }),
   ]);
   if (!p) notFound();
+  // The saved email, else the one their website showed, else one in the notes (founder, 2026-12-30).
+  const writeTo = contactEmail(p);
   const blocked = NO_EMAIL.includes(p.status as ProspectStatus);
   const address = settings?.business_mailing_address ?? null;
   const personal = tiffy === "1" && !blocked ? await tiffyOpening(p) : null;
@@ -171,7 +176,14 @@ async function EmailProspect({ params, searchParams }: { params: Params; searchP
           <ProspectEmailForm
             key={draft.message}
             id={p.id}
-            to={p.email ?? ""}
+            to={writeTo?.email ?? ""}
+            toNote={
+              writeTo && writeTo.from !== "saved"
+                ? `Filled in from the ${writeTo.from}. Check it is the business's own published address.`
+                : !writeTo
+                  ? "No email found for this business. Check their website or Instagram, or use Check for updates."
+                  : undefined
+            }
             subject={draft.subject}
             message={draft.message}
             footer={footer}

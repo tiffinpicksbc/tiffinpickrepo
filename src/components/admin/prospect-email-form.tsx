@@ -7,10 +7,19 @@ import { Field, Input, Textarea } from "@/components/ui/field";
 import { sendProspectEmail } from "@/server/actions/admin-prospects";
 import { initialFormState } from "@/server/actions/form-state";
 
-type Props = { id: string; to: string; subject: string; message: string; footer: string; ready: boolean };
+type Props = {
+  id: string;
+  to: string;
+  /** Where the address came from, when it isn't the saved one. */
+  toNote?: string;
+  subject: string;
+  message: string;
+  footer: string;
+  ready: boolean;
+};
 
 /** The invitation, editable, with the fixed footer shown underneath. Sent from hello@tiffinpicks.ca. */
-export function ProspectEmailForm({ id, to, subject, message, footer, ready }: Props) {
+export function ProspectEmailForm({ id, to, toNote, subject, message, footer, ready }: Props) {
   const [state, action, pending] = useActionState(sendProspectEmail, initialFormState);
   // One key per page load, so a double press sends once. Open the page again to send another email.
   const [key] = useState(() => crypto.randomUUID());
@@ -28,7 +37,7 @@ export function ProspectEmailForm({ id, to, subject, message, footer, ready }: P
       <FormMessage state={state} />
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="key" value={key} />
-      <Field id="email-to" label="To" error={e.to}>
+      <Field id="email-to" label="To" hint={toNote} error={e.to}>
         {(d) => (
           <Input
             id="email-to"
