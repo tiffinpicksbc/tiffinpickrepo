@@ -21,7 +21,7 @@ How it works for kitchens:
 - Customers order and pay online, and you're paid to your bank account.
 - You deliver yourself, as you do today.
 - We list a kitchen once we've checked its food permit.
-- We take a commission on each order. You'll see the rate before you agree to anything.
+- Joining Tiffin Picks costs nothing: no sign-up fee and no monthly fee. We only take a commission when a customer orders from you, and you'll see the rate before you agree to anything.
 
 Would you like to hear more? Just reply to this email, or have a look at ${site}/vendors.
 
