@@ -54,3 +54,22 @@ export function matchesContact(row: ContactRow, filter: ContactFilter): boolean 
 }
 
 export const isContactFilter = (v: unknown): v is ContactFilter => CONTACT_FILTERS.some((f) => f.value === v);
+
+/** How many prospects one "Check all websites" press reads (each up to 3 pages, inside Cloudflare's free limits). */
+export const CHECK_ALL_BATCH = 6;
+
+/**
+ * Whether "Check all websites" may copy a check onto the prospect by itself (founder, 2026-12-30: "search for entire
+ * vendors and update the contact accordingly"): only when it fills a missing phone or email and changes nothing
+ * already saved. A different phone or email waits for an admin's "Use these".
+ */
+export function fillsMissingContact(
+  saved: { phone: string | null; email: string | null },
+  found: { phone?: string; email?: string; error?: string },
+): boolean {
+  if (found.error) return false;
+  const differs = (a: string | null, b: string | undefined) =>
+    !!a && !!b && a.toLowerCase() !== b.toLowerCase();
+  if (differs(saved.phone, found.phone) || differs(saved.email, found.email)) return false;
+  return (!saved.phone && !!found.phone) || (!saved.email && !!found.email);
+}

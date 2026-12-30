@@ -1,18 +1,39 @@
 import "server-only";
-import { extractProspect, type ProspectFound, readableWebsite } from "@/lib/prospects/extract";
+import {
+  contactPages,
+  extractProspect,
+  mergeFound,
+  type ProspectFound,
+  readableWebsite,
+} from "@/lib/prospects/extract";
 
 const MAX_BYTES = 1_500_000;
 
 /**
- * Reads a prospect's own website for "Check for updates": one GET, 10 seconds at most, HTML only, at most 1.5 MB.
+ * Reads a prospect's own website for "Check for updates": the home page and its contact page, 10 seconds at most
+ * each, HTML only, at most 1.5 MB each.
  * Returns what the page mentions, or a plain reason it couldn't be read.
  */
 export async function checkWebsite(website: string | null): Promise<ProspectFound | { error: string }> {
   const url = readableWebsite(website);
   if (!url)
     return { error: "No website we can read (social media and delivery apps need checking by hand)." };
-  const page = await fetchPage(url);
-  return typeof page === "string" ? extractProspect(page) : page;
+  const site = await readSite(url);
+  return "error" in site ? site : site.found;
+}
+
+/**
+ * A business's home page and its contact page (at most 2 more pages, read together), and what they mention. Many
+ * small sites keep the email and phone only on /contact (founder, 2026-12-30). A contact page that fails is skipped.
+ */
+export async function readSite(
+  url: URL,
+): Promise<{ home: string; found: ProspectFound } | { error: string }> {
+  const home = await fetchPage(url);
+  if (typeof home !== "string") return home;
+  const more = await Promise.all(contactPages(home, url).map((page) => fetchPage(page, 8_000)));
+  const pages = [home, ...more.filter((p): p is string => typeof p === "string")];
+  return { home, found: mergeFound(pages.map(extractProspect)) };
 }
 
 /** One web page's HTML, or a plain reason it couldn't be read. Only for URLs readableWebsite() accepted. */

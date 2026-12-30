@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contactEmail, matchesContact, type ContactRow } from "./contact";
+import { contactEmail, fillsMissingContact, matchesContact, type ContactRow } from "./contact";
 
 const row = (r: Partial<ContactRow>): ContactRow => ({
   email: null,
@@ -45,5 +45,31 @@ describe("matchesContact", () => {
     expect(matchesContact(nothing, "none")).toBe(true);
     expect(matchesContact(instaOnly, "none")).toBe(false);
     expect(matchesContact(withSite, "none")).toBe(false);
+  });
+});
+
+describe("fillsMissingContact", () => {
+  const none = { phone: null, email: null };
+  it("fills a missing phone or email", () => {
+    expect(fillsMissingContact(none, { email: "hello@kitchen.example" })).toBe(true);
+    expect(
+      fillsMissingContact(
+        { phone: "604-555-0100", email: null },
+        { phone: "604-555-0100", email: "a@b.example" },
+      ),
+    ).toBe(true);
+  });
+  it("never changes a saved value", () => {
+    expect(
+      fillsMissingContact(
+        { phone: "604-555-0100", email: null },
+        { phone: "778-555-0199", email: "a@b.example" },
+      ),
+    ).toBe(false);
+    expect(fillsMissingContact({ phone: null, email: "A@b.example" }, { email: "a@b.example" })).toBe(false);
+  });
+  it("skips failed checks and checks that found nothing", () => {
+    expect(fillsMissingContact(none, { error: "Their website didn't answer." })).toBe(false);
+    expect(fillsMissingContact(none, {})).toBe(false);
   });
 });
