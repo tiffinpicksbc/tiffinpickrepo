@@ -2,6 +2,7 @@ import Link from "next/link";
 import { OutsideKitchenCard } from "@/components/kitchens/outside-kitchen-card";
 import { shortCityLabel } from "@/lib/constants/cities";
 import { deliversHere, OUTSIDE_SOURCE } from "@/lib/outside/kitchens";
+import { sharedAsked } from "@/server/outside/asked";
 import { myOutsideMarks, outsideKitchens } from "@/server/outside/read";
 
 const FIRST = 6;
@@ -41,11 +42,15 @@ export async function OutsideKitchens({
   doneKitchen?: string;
 }) {
   if (!city && !town) return null;
-  const [all, marks] = await Promise.all([outsideKitchens(), myOutsideMarks()]);
+  const [all, marks, waiting] = await Promise.all([outsideKitchens(), myOutsideMarks(), sharedAsked()]);
   const here = all
     .filter((k) => deliversHere(k, { city, town }))
-    // kitchens with prices and the most asked-for first
-    .sort((a, b) => Number(b.plans.length > 0) - Number(a.plans.length > 0) || b.requests - a.requests);
+    // the most asked-for first, then kitchens with prices
+    .sort(
+      (a, b) =>
+        (waiting.get(b.id)?.people ?? 0) - (waiting.get(a.id)?.people ?? 0) ||
+        Number(b.plans.length > 0) - Number(a.plans.length > 0),
+    );
   if (here.length === 0) return null;
   const place = city ? shortCityLabel(city) : town;
   const shown = showAll ? here : here.slice(0, FIRST);
@@ -91,6 +96,8 @@ export async function OutsideKitchens({
           <li key={k.id} className="flex">
             <OutsideKitchenCard
               kitchen={k}
+              waiting={waiting.get(k.id)}
+              place={place}
               saved={marks.get(k.id)?.saved}
               requested={marks.get(k.id)?.requested}
               back={back}

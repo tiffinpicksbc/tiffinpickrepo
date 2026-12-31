@@ -4,6 +4,7 @@ import { OutsideKitchenCard } from "@/components/kitchens/outside-kitchen-card";
 import { ButtonLink } from "@/components/ui/button";
 import { logError } from "@/lib/log";
 import { outsideKitchenId, OUTSIDE_SOURCE } from "@/lib/outside/kitchens";
+import { sharedAsked } from "@/server/outside/asked";
 import { myOutsideMarks, outsideKitchen } from "@/server/outside/read";
 import { createSessionClient } from "@/server/supabase/session";
 
@@ -57,7 +58,7 @@ export default async function SavePage({ searchParams }: { searchParams: SearchP
   }
 
   const here = `/save?kitchen=${kitchen.id}`;
-  const marks = user ? await myOutsideMarks() : new Map();
+  const [marks, waiting] = await Promise.all([user ? myOutsideMarks() : new Map(), sharedAsked()]);
   const mark = marks.get(kitchen.id);
   const note = done
     ? DONE[done]
@@ -87,6 +88,7 @@ export default async function SavePage({ searchParams }: { searchParams: SearchP
       <div className="mt-6">
         <OutsideKitchenCard
           kitchen={kitchen}
+          waiting={waiting.get(kitchen.id)}
           saved={mark?.saved}
           requested={mark?.requested}
           back={here}

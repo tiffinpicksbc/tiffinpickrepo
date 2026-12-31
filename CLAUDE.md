@@ -392,7 +392,9 @@ pnpm exec supabase migration new <name>
   nothing back. If the kitchen has no room in the coming weeks, closing still works (`20270115000000`): the meal stays
   skipped and owed (`meals_owed()`, refunded on cancel, added back at the next top-up) and the email says so.
 - Scheduled jobs (`20270104000000_scheduled_jobs`, workflow "Scheduled jobs"): `.github/workflows/jobs.yml` calls
-  `POST https://tiffinpicks.ca/api/jobs/<name>` with `Authorization: Bearer <JOBS_SECRET>` (daily
+  `POST https://tiffinpicks.ca/api/jobs/<name>` with `Authorization: Bearer <JOBS_SECRET>`; the workflow runs in the
+  `production` GitHub environment, where the founder keeps `JOBS_SECRET` (until 2026-12-31 it didn't, so every run
+  skipped with "JOBS_SECRET is not set") (daily
   `permit-reminders`, `health` every 6 hours, or by hand). The route answers 503 while `JOBS_SECRET` is unset, 401
   for a wrong token (compared in constant time, `lib/jobs/auth.ts`), 404 for an unknown job. `JOBS_SECRET` is a
   declared Worker secret in `cloudflare.config.ts` (set in Cloudflare 2026-12-22; deploys keep only declared
@@ -550,9 +552,20 @@ pnpm exec supabase migration new <name>
   **Where**: `/kitchens` (every branch: kitchens listed, none yet, a town outside our cities) shows `OutsideKitchens`
   for the visitor's city or town, else what they signed up with; nothing while we don't know where they are, and never
   one that doesn't deliver there (`deliversHere()`). The prospects table stays separate and admin-only.
-  **Buttons** post forms (`server/actions/outside-kitchens.ts`), so prefetches and mail scanners never change
-  anything: "Ask them to join Tiffin Picks" (`request_outside_kitchen()`, once per customer, the count shows on the
-  card) and Save (`save_outside_kitchen()`, at most 100). Signed out, they go to sign-in with `next=/save?...`
+  **One "people waiting" count with Tiffin Finder** (founder, 2026-12-31: "That number should match what we have in
+  Tiffin Finder"): Clever Puffin keeps it. We read `https://cleverpuffin.ca/api/tiffin?asked` on the server, kept 60 s
+  per Worker (`server/outside/asked.ts`, `lib/outside/asked.ts`); cards show it from `ASKED_PUBLIC_FROM` (5) people on,
+  with the towns ("7 people want to order from them on Tiffin Picks: 6 from Surrey, 1 from Abbotsford"), and
+  `/admin/asked` shows every number. "Ask them to join Tiffin Picks" (`AskButton`, client) is sent **by the visitor's
+  own browser** (Clever Puffin counts a person once per kitchen across both sites by a scrambled IP address; only the
+  origin https://tiffinpicks.ca is allowed; no Content-Type header, no preflight) with the kitchen id and the town
+  being looked at ("Surrey, BC"), no sign-in needed; it is remembered in `localStorage`, and signed in it is also noted
+  on the account (`noteOutsideAsk()` → `request_outside_kitchen()`). Without JavaScript, or if Clever Puffin can't be
+  reached, the form posts to our server as before (sign-in, then `/save?...&ask=1`, which records ours only). The CSP
+  `connect-src` allows https://cleverpuffin.ca and the privacy page says what is sent. Tests answer for Clever Puffin
+  (`page.route`): never send test votes for real kitchens.
+  **Buttons** otherwise post forms (`server/actions/outside-kitchens.ts`), so prefetches and mail scanners never change
+  anything: Save (`save_outside_kitchen()`, at most 100). Signed out, they go to sign-in with `next=/save?...`
   (`safeAccountNext` allows `/save`). **`/save?kitchen=<id>`** is the link Clever Puffin uses: unknown keys get "We
   don't know that kitchen"; signed in, opening it saves (and with `&ask=1` asks); signed out, "Sign in to save".
   **My orders** has "Saved kitchens" (`my_saved_kitchens()`) and the price-alert tick box (CASL: unticked, stores
@@ -560,8 +573,8 @@ pnpm exec supabase migration new <name>
   who ticked it when a saved kitchen's prices change (`priceChanges()`, one email a customer a day, key
   `price-alert/<day>/<customer>`, our mailing address and a stop link `/stop-price-alerts?t=` plus `List-Unsubscribe`;
   nothing is sent without `business_mailing_address`). Opening the stop link changes nothing; its button calls
-  `stop_price_alerts()` (anon). **Admins**: `/admin/asked`, asked-for and saved counts per kitchen
-  (`outside_kitchen_demand()`), never who; invite them through Prospects. Clever Puffin's terms ask other sites to write
+  `stop_price_alerts()` (anon). **Admins**: `/admin/asked`, the shared people-waiting count (with towns) and how
+  many saved each kitchen here (`outside_kitchen_demand()`), never who; invite them through Prospects. Clever Puffin's terms ask other sites to write
   first; we are their own sister site.
 - Finding customers (founder, 2026-12-23, `20270207000000_customer_communities`, `/admin/communities`): groups where
   customers gather (student groups and clubs, Facebook and housing groups, campus pages, community organisations) for

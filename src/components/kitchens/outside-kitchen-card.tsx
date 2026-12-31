@@ -1,22 +1,19 @@
 import { Button } from "@/components/ui/button";
 import { andList } from "@/lib/marketplace/listing";
 import { fromPrice, planLabel, type OutsideKitchen } from "@/lib/outside/kitchens";
-import {
-  askOutsideKitchen,
-  removeOutsideKitchen,
-  saveOutsideKitchen,
-} from "@/server/actions/outside-kitchens";
-
-/** "3 people asked them to join". */
-export const askedLabel = (n: number) =>
-  n === 0 ? null : `${n} ${n === 1 ? "person" : "people"} asked them to join Tiffin Picks`;
+import { AskButton } from "@/components/kitchens/ask-button";
+import { askedText, askTown, type Asked } from "@/lib/outside/asked";
+import { removeOutsideKitchen, saveOutsideKitchen } from "@/server/actions/outside-kitchens";
 
 /**
  * A kitchen not on Tiffin Picks yet (founder, 2026-12-31). Its own words only: no photos, no Order button and never
- * "permit checked". Save and "Ask them to join" post forms; signed out, they lead to sign-in and back.
+ * "permit checked". Save posts a form (signed out, it leads to sign-in and back); "Ask them to join" adds to the count
+ * we share with Clever Puffin's Tiffin Finder, which shows once 5 people asked.
  */
 export function OutsideKitchenCard({
   kitchen: k,
+  waiting,
+  place,
   saved = false,
   requested = false,
   back,
@@ -25,7 +22,11 @@ export function OutsideKitchenCard({
   kitchen: Pick<
     OutsideKitchen,
     "id" | "name" | "town" | "delivers_to" | "phone" | "website" | "delivery_note" | "plans"
-  > & { requests?: number };
+  >;
+  /** The shared people-waiting count for this kitchen. */
+  waiting?: Asked;
+  /** Where the visitor is looking, sent with "Ask them to join". */
+  place?: string | null;
   saved?: boolean;
   requested?: boolean;
   /** The page to come back to after a button (an /account, /kitchens or /save path). */
@@ -34,7 +35,7 @@ export function OutsideKitchenCard({
 }) {
   const Heading = `h${headingLevel}` as const;
   const price = fromPrice(k.plans);
-  const asked = askedLabel(k.requests ?? 0);
+  const asked = askedText(waiting);
   const others = k.delivers_to.filter((t) => t !== k.town);
   return (
     <article id={`outside-${k.id}`} className="flex w-full flex-col rounded-2xl border border-line p-5">
@@ -78,17 +79,7 @@ export function OutsideKitchenCard({
       </p>
       {asked && <p className="mt-3 text-sm text-muted">{asked}</p>}
       <div className="mt-auto flex flex-wrap gap-2 pt-4">
-        {requested ? (
-          <p className="text-sm font-semibold">You asked them to join</p>
-        ) : (
-          <form action={askOutsideKitchen}>
-            <input type="hidden" name="kitchen" value={k.id} />
-            <input type="hidden" name="back" value={back} />
-            <Button type="submit" className="min-h-10 px-4 text-sm">
-              Ask them to join Tiffin Picks
-            </Button>
-          </form>
-        )}
+        <AskButton kitchen={k.id} town={askTown(place ?? k.town)} back={back} asked={requested} />
         <form action={saved ? removeOutsideKitchen : saveOutsideKitchen}>
           <input type="hidden" name="kitchen" value={k.id} />
           <input type="hidden" name="back" value={back} />
