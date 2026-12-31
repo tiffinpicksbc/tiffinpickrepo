@@ -9,10 +9,11 @@ import { FilterChips } from "@/components/demo/filter-chips";
 import { LocationButton } from "@/components/demo/location-button";
 import { CityOptions } from "@/components/forms/form-parts";
 import { LiveKitchenCard } from "@/components/kitchens/kitchen-card";
+import { OutsideKitchens } from "@/components/kitchens/outside-kitchens";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Select } from "@/components/ui/field";
 import { ALLERGENS, allergenLabel } from "@/lib/constants/allergens";
-import { shortCityLabel } from "@/lib/constants/cities";
+import { shortCityLabel, type CityOption } from "@/lib/constants/cities";
 import { labelFor, PICKABLE_DIETS } from "@/lib/constants/options";
 import {
   andList,
@@ -47,6 +48,26 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
+/** Props for the "Not on Tiffin Picks yet" section: where they are, and this page's address for its buttons. */
+function outsideProps(
+  params: Record<string, string | string[] | undefined>,
+  city: string | null,
+  town: string | null,
+) {
+  const keep = ["city", "town", "diet", "style", "trial", "avoid", "day", "min", "max", "sort"]
+    .flatMap((key) => many(params[key]).map((v) => `${key}=${encodeURIComponent(v)}`))
+    .join("&");
+  const one = (v: unknown) => (typeof v === "string" ? v : undefined);
+  return {
+    city,
+    town,
+    back: `/kitchens${keep ? `?${keep}` : ""}`,
+    showAll: params.outside === "all",
+    done: one(params.done),
+    doneKitchen: one(params.k),
+  };
+}
+
 const pick = (value: unknown, allowed: (v: string) => boolean) =>
   typeof value === "string" && allowed(value) ? value : "";
 const NEAREST = "nearest";
@@ -64,8 +85,8 @@ export default async function KitchensPage({ searchParams }: { searchParams: Sea
     <div className="mx-auto max-w-6xl px-4 pt-6 pb-28">
       <h1 className="font-display text-4xl leading-tight sm:text-5xl">Find tiffin that delivers to you</h1>
       <p className="mt-1 text-muted">
-        Every kitchen here has had its food permit checked by our team. Kitchens cook and deliver their own
-        food.
+        Every kitchen you can order from here has had its food permit checked by our team. Kitchens cook and
+        deliver their own food.
       </p>
       <AlreadyRegistered searchParams={searchParams} />
       <Results searchParams={searchParams} />
@@ -85,7 +106,7 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
   const cityValues = new Set(cities.map((c) => c.value));
   // Testers (admins and their +tag aliases) also see test kitchens; no one else does.
   const all = [...listed, ...testing];
-  if (all.length === 0) return <NoKitchensYet params={params} />;
+  if (all.length === 0) return <NoKitchensYet params={params} cities={cities} />;
 
   // The town they signed up with (city search): nearest kitchens first. A town names its city when none is picked, so
   // only kitchens that deliver there show. A town outside the cities we serve has no city, and then no kitchen
@@ -358,6 +379,7 @@ async function Results({ searchParams }: { searchParams: SearchParams }) {
           )}
         </section>
       )}
+      <OutsideKitchens {...outsideProps(params, city || null, town || null)} />
       <CompareTray scope="live" names={names(all)} />
     </>
   );
@@ -423,10 +445,24 @@ async function AlreadyRegistered({ searchParams }: { searchParams: SearchParams 
 
 /** Before any kitchen is listed. Signed-up customers are told they're set, never sent back to sign up (founder,
  * 2026-12-24: signing up and pressing "See kitchens" went round in a loop). */
-async function NoKitchensYet({ params }: { params: Record<string, string | string[] | undefined> }) {
-  const note = <FinderEmptyNote params={params} />;
+async function NoKitchensYet({
+  params,
+  cities,
+}: {
+  params: Record<string, string | string[] | undefined>;
+  cities: CityOption[];
+}) {
   const account = await waitlistAccount();
   const entry = account?.entry;
+  // Where they are: the page's city or town, else what they signed up with.
+  const typedTown = cleanTown(pick(params.town, () => true));
+  const typedCity = pick(params.city, (v) => cities.some((c) => c.value === v));
+  const where =
+    typedCity || typedTown
+      ? { city: typedCity || matchTown(typedTown, cities)?.city || null, town: typedTown || null }
+      : { city: entry?.city ?? null, town: entry?.town ?? null };
+  const outside = <OutsideKitchens {...outsideProps(params, where.city, where.town)} />;
+  const note = <FinderEmptyNote params={params} />;
   const label = entry ? whereLabel(entry) : null;
   if (account && entry && !entry.city && label) {
     return (
@@ -445,6 +481,7 @@ async function NoKitchensYet({ params }: { params: Record<string, string | strin
             </ButtonLink>
           </div>
         </section>
+        {outside}
       </>
     );
   }
@@ -468,6 +505,7 @@ async function NoKitchensYet({ params }: { params: Record<string, string | strin
             </ButtonLink>
           </div>
         </section>
+        {outside}
       </>
     );
   }
@@ -488,6 +526,7 @@ async function NoKitchensYet({ params }: { params: Record<string, string | strin
           Sign up
         </ButtonLink>
       </section>
+      {outside}
     </>
   );
 }

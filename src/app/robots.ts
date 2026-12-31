@@ -18,6 +18,8 @@ export default function robots(): MetadataRoute.Robots {
           "/k/",
           "/r/",
           "/stop-emails",
+          "/stop-price-alerts",
+          "/save",
         ],
       },
     ],

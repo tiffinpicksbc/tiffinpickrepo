@@ -45,6 +45,10 @@ Three surfaces, one backend: customer app (mobile-first PWA), vendor portal, adm
   welcome credit and no thank-you credits; everyone can earn the referral credit. Kitchens never upload customer lists.
   Kitchens are paid weekly in advance on Mondays for that week's meals; cancelling takes effect after the paid week.
   All numbers are settings on `/admin/terms`; orders keep the rate they were placed with.
+- Kitchens not on Tiffin Picks yet may be shown (founder, 2026-12-31: "We will show kitchens but show not on-boarded
+  yet. And give option on screen for customer to ask the kitchen to onboard"), always labelled "Not on Tiffin Picks
+  yet", only where they say they deliver, with their own website's details: never an Order button, photos, "permit
+  checked" or "verified". They are not listed vendors and nobody orders them through us.
 - Not in the MVP: unverified vendors, cash on delivery, in-app chat, native apps. Loyalty was on this list; the founder
   approved Tiffin Picks credit on 2026-12-23 ("yes build all"): credits come off the food and out of our commission
   only, so kitchens always earn the same, and are used only where our commission covers them.
@@ -495,7 +499,8 @@ pnpm exec supabase migration new <name>
   delivery apps, 10 s, 1.5 MB) and stores the BC phone numbers, emails and service cities it names
   (`lib/prospects/extract.ts`, `record_prospect_check()`); nothing changes until an admin presses "Use these"
   (`apply_prospect_check()`, audited, adds cities, never removes). Prospects have not joined and nobody checked
-  their permits, so they are **never shown by name** (rules of the model). The public sees only a count on city pages
+  their permits, so the prospect list is **never shown by name** (kitchens from Clever Puffin's list are shown as "Not
+  on Tiffin Picks yet", below). The public sees only a count on city pages
   ("We've found N tiffin services that deliver to X", founder: "show just the count"), from `prospect_city_counts()`,
   leaving out declined, do-not-contact, joined and not-a-fit. Email only openly published business addresses (CASL).
   Part 2 (founder, 2026-12-23, `20270203000000_prospect_finder_and_emails`; 11 more in `20270203000100`):
@@ -534,6 +539,30 @@ pnpm exec supabase migration new <name>
   else waits for "Use these". The first list (`20270202000100`) was saved without phones or emails, so this is how they get filled in.
   Supabase's API refuses `update` without `where` (error 21000) though direct test connections allow it: always add
   one, even on the one-row `platform_settings` (`where id`).
+- **Not on Tiffin Picks yet** (founder, 2026-12-31: "Do what clever puffin said", `20270224000000_outside_kitchens`):
+  kitchens from Clever Puffin's Tiffin Finder (our sister site, `https://cleverpuffin.ca/api/tiffin?list&province=BC`),
+  copied once a day by the `outside-kitchens` job (`server/outside/sync.ts`, pure parts in `lib/outside/kitchens.ts`)
+  into `outside_kitchens`, keyed by Clever Puffin's own `id` (their `page` isn't unique). Their towns become our cities
+  (`citiesFor()`: "Langley" and "North Vancouver" mean both; neighbourhoods through the place list) in `serves`, every
+  named town in `towns` (for towns outside our cities). A kitchen gone from the list is hidden (`removed_at`; saves
+  stay and show "No longer on the list"), unless more than half vanished at once (a broken list hides nothing).
+  Anyone reads public fields through `outside_kitchen_list()` / `outside_kitchen(id)`; the table is admin-only.
+  **Where**: `/kitchens` (every branch: kitchens listed, none yet, a town outside our cities) shows `OutsideKitchens`
+  for the visitor's city or town, else what they signed up with; nothing while we don't know where they are, and never
+  one that doesn't deliver there (`deliversHere()`). The prospects table stays separate and admin-only.
+  **Buttons** post forms (`server/actions/outside-kitchens.ts`), so prefetches and mail scanners never change
+  anything: "Ask them to join Tiffin Picks" (`request_outside_kitchen()`, once per customer, the count shows on the
+  card) and Save (`save_outside_kitchen()`, at most 100). Signed out, they go to sign-in with `next=/save?...`
+  (`safeAccountNext` allows `/save`). **`/save?kitchen=<id>`** is the link Clever Puffin uses: unknown keys get "We
+  don't know that kitchen"; signed in, opening it saves (and with `&ask=1` asks); signed out, "Sign in to save".
+  **My orders** has "Saved kitchens" (`my_saved_kitchens()`) and the price-alert tick box (CASL: unticked, stores
+  `PRICE_ALERT_CONSENT`, its version and time in `price_alerts`, `set_price_alerts()`). The daily job emails customers
+  who ticked it when a saved kitchen's prices change (`priceChanges()`, one email a customer a day, key
+  `price-alert/<day>/<customer>`, our mailing address and a stop link `/stop-price-alerts?t=` plus `List-Unsubscribe`;
+  nothing is sent without `business_mailing_address`). Opening the stop link changes nothing; its button calls
+  `stop_price_alerts()` (anon). **Admins**: `/admin/asked`, asked-for and saved counts per kitchen
+  (`outside_kitchen_demand()`), never who; invite them through Prospects. Clever Puffin's terms ask other sites to write
+  first; we are their own sister site.
 - Finding customers (founder, 2026-12-23, `20270207000000_customer_communities`, `/admin/communities`): groups where
   customers gather (student groups and clubs, Facebook and housing groups, campus pages, community organisations) for
   the founder to contact or post in personally. **Groups only, never individual people** (PIPEDA, BC PIPA, CASL): we
@@ -710,7 +739,7 @@ eta_to)` (Vancouver times; defaults to the delivery window), `mark_delivered(pho
 - SEO (founder, 2026-12-24: "find it yourself"): `htmlLimitedBots: /.*/` in next.config so titles, descriptions and
   canonical links are in the `<head>` for every crawler (Googlebot otherwise got them streamed into the body on dynamic
   pages); `src/app/favicon.ico` (made from `icon.svg`); robots.txt keeps accounts, the kitchen portal (`/kitchen$`,
-  `/kitchen/`, never `/kitchens`), `/api/`, `/r/` and `/stop-emails` out. `pages.spec.ts` checks the head as Googlebot.
+  `/kitchen/`, never `/kitchens`), `/api/`, `/r/`, `/save`, `/stop-emails` and `/stop-price-alerts` out. `pages.spec.ts` checks the head as Googlebot.
   Private photos open through Supabase signed URLs, so the CSP's `img-src` includes the Supabase origin.
 - Look and feel (design pass, 2026-12-22): white pages, one brand green (`brand`), turmeric only in the logo and
   notices, tiffin steel (`steel`, `steel-dark`) for rules and outlines. Type: Mukta for text (`font-sans`) and Rozha One

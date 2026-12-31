@@ -447,6 +447,66 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"outside_kitchen_requests": {
+                  Row: {
+                    "customer_id": string,"kitchen_id": string,"requested_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "customer_id": string,"kitchen_id": string,"requested_at"?: string
+                  }
+                  Update: {
+                    "customer_id"?: string,"kitchen_id"?: string,"requested_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "outside_kitchen_requests_kitchen_id_fkey"
+      columns: ["kitchen_id"]
+isOneToOne: false
+      referencedRelation: "outside_kitchens"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"outside_kitchen_saves": {
+                  Row: {
+                    "customer_id": string,"kitchen_id": string,"saved_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "customer_id": string,"kitchen_id": string,"saved_at"?: string
+                  }
+                  Update: {
+                    "customer_id"?: string,"kitchen_id"?: string,"saved_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "outside_kitchen_saves_kitchen_id_fkey"
+      columns: ["kitchen_id"]
+isOneToOne: false
+      referencedRelation: "outside_kitchens"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"outside_kitchens": {
+                  Row: {
+                    "checked_on": string | null,"city": string | null,"created_at": string,"delivers_to": (string)[],"delivery_note": string | null,"id": string,"name": string,"note": string | null,"phone": string | null,"plans": NonNullable<Json>,"removed_at": string | null,"serves": (string)[],"synced_at": string,"town": string | null,"towns": (string)[],"website": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "checked_on"?: string | null,"city"?: string | null,"created_at"?: string,"delivers_to"?: (string)[],"delivery_note"?: string | null,"id": string,"name": string,"note"?: string | null,"phone"?: string | null,"plans"?: NonNullable<Json>,"removed_at"?: string | null,"serves"?: (string)[],"synced_at"?: string,"town"?: string | null,"towns"?: (string)[],"website"?: string | null
+                  }
+                  Update: {
+                    "checked_on"?: string | null,"city"?: string | null,"created_at"?: string,"delivers_to"?: (string)[],"delivery_note"?: string | null,"id"?: string,"name"?: string,"note"?: string | null,"phone"?: string | null,"plans"?: NonNullable<Json>,"removed_at"?: string | null,"serves"?: (string)[],"synced_at"?: string,"town"?: string | null,"towns"?: (string)[],"website"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "outside_kitchens_city_fkey"
+      columns: ["city"]
+isOneToOne: false
+      referencedRelation: "service_cities"
+      referencedColumns: ["city"]
+    }
+                  ]
                 },"payouts": {
                   Row: {
                     "amount_cents": number,"balance_cents": number,"created_at": string,"currency": string,"decided_at": string | null,"decided_by": string | null,"failure_code": string | null,"held_cents": number,"id": string,"note": string | null,"reserve_cents": number,"run_on": string,"status": Database["public"]['Enums']["payout_status"],"stripe_payout_id": string | null,"vendor_id": string
@@ -531,6 +591,20 @@ isOneToOne: false
                   }
                   Update: {
                     "business_mailing_address"?: string | null,"catering_min_days_ahead"?: number,"change_cutoff_hours"?: number,"checkout_hold_minutes"?: number,"credit_amount_cents"?: number,"credit_days"?: number,"credit_every_cents"?: number,"credit_min_order_cents"?: number,"default_cancel_notice_weeks"?: number,"default_catering_cancel_hours"?: number,"default_commission_bps"?: number,"default_first_payout_delay_days"?: number,"default_new_kitchen_daily_order_limit"?: number | null,"default_new_kitchen_days"?: number,"default_payout_frequency"?: Database["public"]['Enums']["payout_frequency"],"default_payout_weekday"?: number,"default_reserve_bps"?: number,"found_intro_months"?: number,"found_later_commission_bps"?: number,"gst_rate_bps"?: number,"home_design"?: string,"id"?: boolean,"kitchen_link_days"?: number,"launch_credit_cents"?: number,"leaving_notice_days"?: number,"own_claim_days"?: number,"own_customer_commission_bps"?: number,"own_welcome_credit_cents"?: number,"referral_credit_cents"?: number,"referral_monthly_limit"?: number,"tiffy_daily_neurons"?: number,"tiffy_on"?: boolean,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"price_alerts": {
+                  Row: {
+                    "consent_text": string,"consent_version": string,"consented_at": string,"customer_id": string,"stopped_at": string | null,"unsubscribe_token": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "consent_text": string,"consent_version": string,"consented_at"?: string,"customer_id": string,"stopped_at"?: string | null,"unsubscribe_token"?: string
+                  }
+                  Update: {
+                    "consent_text"?: string,"consent_version"?: string,"consented_at"?: string,"customer_id"?: string,"stopped_at"?: string | null,"unsubscribe_token"?: string
                   }
                   Relationships: [
                     
@@ -1262,9 +1336,19 @@ isOneToOne: false
               "code": string,"created_at": string,"id": string,"kitchen_name": string,"kitchen_slug": string,"meals": number,"meals_left": number,"next_delivery": string,"plan_name": string,"refunded_cents": number,"starts_on": string,"status": Database["public"]['Enums']["order_status"],"total_cents": number
             }[]
                            },
+"my_outside_marks":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "kitchen_id": string,"requested": boolean,"saved": boolean
+            }[]
+                           },
 "my_referrals":
 { Args: Record<PropertyKey, never>; Returns: {
               "code": string,"joined": number,"rewarded": number
+            }[]
+                           },
+"my_saved_kitchens":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "checked_on": string,"delivers_to": (string)[],"delivery_note": string,"gone": boolean,"id": string,"name": string,"note": string,"phone": string,"plans": Json,"requested": boolean,"saved_at": string,"town": string,"website": string
             }[]
                            },
 "my_terms_accepted":
@@ -1284,6 +1368,21 @@ isOneToOne: false
               "catering_min_days_ahead": number,"change_cutoff_hours": number,"default_catering_cancel_hours": number,"leaving_notice_days": number
             }[]
                            },
+"outside_kitchen":
+{ Args: { "p_id": string }; Returns: {
+              "checked_on": string,"city": string,"delivers_to": (string)[],"delivery_note": string,"id": string,"name": string,"note": string,"phone": string,"plans": Json,"requests": number,"serves": (string)[],"town": string,"towns": (string)[],"website": string
+            }[]
+                           },
+"outside_kitchen_demand":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "id": string,"last_requested_at": string,"name": string,"phone": string,"removed": boolean,"requests": number,"saves": number,"town": string,"website": string
+            }[]
+                           },
+"outside_kitchen_list":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "checked_on": string,"city": string,"delivers_to": (string)[],"delivery_note": string,"id": string,"name": string,"note": string,"phone": string,"plans": Json,"requests": number,"serves": (string)[],"town": string,"towns": (string)[],"website": string
+            }[]
+                           },
 "owns_vendor":
 { Args: { "p_vendor": string }; Returns: boolean
                            },
@@ -1295,6 +1394,11 @@ isOneToOne: false
                            },
 "prepare_payouts":
 { Args: Record<PropertyKey, never>; Returns: number
+                           },
+"price_alert_recipients":
+{ Args: { "p_kitchens": (string)[] }; Returns: {
+              "customer_id": string,"email": string,"kitchen_id": string,"unsubscribe_token": string
+            }[]
                            },
 "prospect_city_counts":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -1350,6 +1454,9 @@ isOneToOne: false
 "report_issue":
 { Args: { "p_delivery": string,"p_description": string,"p_kind": Database["public"]['Enums']["issue_kind"],"p_photo_path": string }; Returns: string
                            },
+"request_outside_kitchen":
+{ Args: { "p_id": string }; Returns: number
+                           },
 "resolve_reconciliation_finding":
 { Args: { "p_finding": string,"p_note": string }; Returns: undefined
                            },
@@ -1367,6 +1474,9 @@ isOneToOne: false
                            },
 "save_kitchen_rule_book":
 { Args: { "p_body": string }; Returns: number
+                           },
+"save_outside_kitchen":
+{ Args: { "p_id": string,"p_saved"?: boolean }; Returns: undefined
                            },
 "save_plan_template":
 { Args: { "p_id"?: string,"p_kind": Database["public"]['Enums']["plan_kind"],"p_meals": number,"p_name": string,"p_note"?: string,"p_sort_order"?: number,"p_what_is_in_a_meal": string }; Returns: string
@@ -1417,6 +1527,9 @@ isOneToOne: false
 "set_plan_template_active":
 { Args: { "p_active": boolean,"p_id": string }; Returns: undefined
                            },
+"set_price_alerts":
+{ Args: { "p_consent_text": string,"p_consent_version": string,"p_on": boolean }; Returns: undefined
+                           },
 "set_prospect_status":
 { Args: { "p_id": string,"p_notes": string,"p_status": string }; Returns: undefined
                            },
@@ -1446,6 +1559,9 @@ isOneToOne: false
                            },
 "start_job_run":
 { Args: { "p_job": string }; Returns: number
+                           },
+"stop_price_alerts":
+{ Args: { "p_token": string }; Returns: boolean
                            },
 "submit_my_kitchen":
 { Args: Record<PropertyKey, never>; Returns: undefined

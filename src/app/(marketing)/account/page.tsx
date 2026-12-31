@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { InviteLink } from "@/components/account/invite-link";
+import { SavedKitchens } from "@/components/account/saved-kitchens";
 import { CREDIT_OFFER_TERMS, creditLine, earnCreditText, referralText } from "@/lib/marketplace/credits";
 import { site } from "@/lib/site";
 import { orderStatusLabel } from "@/lib/marketplace/orders";
@@ -33,7 +34,7 @@ export default async function AccountPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { supabase, user } = await requireCustomer();
-  const { claim } = await searchParams;
+  const { claim, alerts, done } = await searchParams;
   const claimNote = typeof claim === "string" ? CLAIM_NOTES[claim] : undefined;
   const { data } = await supabase.rpc("my_orders");
   const orders = data ?? [];
@@ -184,6 +185,12 @@ export default async function AccountPage({
           )}
         </section>
       )}
+
+      <SavedKitchens
+        supabase={supabase}
+        alerts={typeof alerts === "string" ? alerts : undefined}
+        done={typeof done === "string" ? done : undefined}
+      />
 
       <section aria-labelledby="catering-heading" className="mt-12 border-t border-line pt-8">
         <div className="flex flex-wrap items-baseline justify-between gap-3">

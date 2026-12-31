@@ -8,6 +8,7 @@ import {
   reviewsForSummary,
 } from "@/lib/tiffy/reviews";
 import { sendEmail } from "@/server/email";
+import { syncOutsideKitchens } from "@/server/outside/sync";
 import { stripeReady } from "@/server/stripe/client";
 import { reconcileStripe } from "@/server/stripe/reconcile";
 import { createServiceClient } from "@/server/supabase/service";
@@ -236,7 +237,17 @@ async function reviewSummaries(db: Db): Promise<JobResult> {
   });
 }
 
+/** Copies Clever Puffin's list of kitchens not on Tiffin Picks yet and sends price alerts (`server/outside/sync.ts`). */
+async function outsideKitchens(db: Db): Promise<JobResult> {
+  return onceToday(db, "outside-kitchens", async () => {
+    const { data: today, error } = await db.rpc("vancouver_today");
+    if (error) throw new Error(`vancouver_today failed: ${error.code}`);
+    return syncOutsideKitchens(db, today);
+  });
+}
+
 const JOBS: Record<string, (db: Db) => Promise<JobResult>> = {
+  "outside-kitchens": outsideKitchens,
   "review-summaries": reviewSummaries,
   "permit-reminders": permitReminders,
   "renewal-reminders": renewalReminders,
