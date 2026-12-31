@@ -1,6 +1,10 @@
 import Link from "next/link";
 import { OutsideKitchenCard } from "@/components/kitchens/outside-kitchen-card";
+import { CityOptions } from "@/components/forms/form-parts";
+import { Button } from "@/components/ui/button";
+import { Select } from "@/components/ui/field";
 import { shortCityLabel } from "@/lib/constants/cities";
+import { cityOptions } from "@/server/cities";
 import { deliversHere, OUTSIDE_SOURCE } from "@/lib/outside/kitchens";
 import { sharedAsked } from "@/server/outside/asked";
 import { myOutsideMarks, outsideKitchens } from "@/server/outside/read";
@@ -23,7 +27,8 @@ const DONE: Record<string, string> = {
 
 /**
  * Kitchens not on Tiffin Picks yet that say they deliver where the visitor is (founder, 2026-12-31). Never one that
- * doesn't deliver there; nothing at all while we don't know where they are.
+ * doesn't deliver there. While we don't know where they are, every kitchen that delivers somewhere we serve, with a
+ * city picker (founder: "I don't see there yet").
  */
 export async function OutsideKitchens({
   city,
@@ -41,10 +46,15 @@ export async function OutsideKitchens({
   done?: string;
   doneKitchen?: string;
 }) {
-  if (!city && !town) return null;
-  const [all, marks, waiting] = await Promise.all([outsideKitchens(), myOutsideMarks(), sharedAsked()]);
+  const anywhere = !city && !town;
+  const [all, marks, waiting, cities] = await Promise.all([
+    outsideKitchens(),
+    myOutsideMarks(),
+    sharedAsked(),
+    anywhere ? cityOptions() : Promise.resolve([]),
+  ]);
   const here = all
-    .filter((k) => deliversHere(k, { city, town }))
+    .filter((k) => (anywhere ? k.serves.length > 0 : deliversHere(k, { city, town })))
     // the most asked-for first, then kitchens with prices
     .sort(
       (a, b) =>
@@ -66,12 +76,31 @@ export async function OutsideKitchens({
         Not on Tiffin Picks yet
       </h2>
       <p className="mt-1 max-w-3xl text-muted">
-        {here.length === 1 ? "This kitchen delivers" : `These ${here.length} kitchens deliver`} to {place} but
-        {here.length === 1 ? " hasn't" : " haven't"} joined, so you can&apos;t order here and our team
-        hasn&apos;t checked {here.length === 1 ? "its permit" : "their permits"}. Call, visit the website, or
-        ask them to join. Details are from their own websites, read by {OUTSIDE_SOURCE}
+        {anywhere
+          ? `${here.length} kitchens in Metro Vancouver and the Fraser Valley`
+          : here.length === 1
+            ? `This kitchen delivers to ${place} but`
+            : `These ${here.length} kitchens deliver to ${place} but`}
+        {here.length === 1 && !anywhere ? " hasn't" : " haven't"} joined, so you can&apos;t order here and our
+        team hasn&apos;t checked {here.length === 1 ? "its permit" : "their permits"}. Call, visit the
+        website, or ask them to join. Details are from their own websites, read by {OUTSIDE_SOURCE}
         {checked ? ` on ${dayLabel(checked)}` : ""}; prices may have changed.
       </p>
+      {anywhere && (
+        <form action="/kitchens" className="mt-4 flex max-w-md flex-wrap items-end gap-3">
+          <div className="min-w-48 flex-1">
+            <label htmlFor="outside-city" className="mb-1 block text-sm font-semibold">
+              Show the ones that deliver to
+            </label>
+            <Select id="outside-city" name="city" required defaultValue="">
+              <CityOptions placeholder="Pick your city" cities={cities} />
+            </Select>
+          </div>
+          <Button type="submit" variant="secondary">
+            Show
+          </Button>
+        </form>
+      )}
       {note && (
         <p role="status" className="mt-4 rounded-xl bg-brand-soft p-4">
           {note}
