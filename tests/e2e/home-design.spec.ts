@@ -33,8 +33,9 @@ test("the new design on a computer: photo hero, kitchen carousel, every link wor
   await expect(page.getByRole("navigation", { name: "Meal styles" }).getByRole("link")).toHaveCount(4);
 
   // The kitchen carousel: sample kitchens, marked as samples, with real links.
+  // It loads once the page is scrolled near it.
+  await page.locator("#orbit-heading").scrollIntoViewIfNeeded();
   const carousel = page.getByRole("region", { name: "Kitchens", exact: true });
-  await carousel.scrollIntoViewIfNeeded();
   await expect(carousel).toBeVisible();
   await expect(carousel.getByText("Sample", { exact: true }).first()).toBeVisible();
   await carousel.getByRole("button", { name: "Next kitchen" }).click();
@@ -68,20 +69,42 @@ test("scrolling goes past the kitchen carousel both ways", async ({ page }, test
   await expect.poll(() => page.evaluate(() => scrollY)).toBeLessThan(50);
 });
 
-test("phones keep their own layout with the new design on", async ({ page }, testInfo) => {
+test("phones keep their own hero, and get the kitchen carousel once they scroll to it", async ({
+  page,
+}, testInfo) => {
   test.skip(testInfo.project.name !== "mobile", "Phone check");
-  await page.goto("/");
-  await expect(page.locator(".ed-hero")).toBeHidden();
-  await expect(page.getByRole("region", { name: "Kitchens", exact: true })).toHaveCount(0);
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  // Phones never download the large hero photo or the carousel's code.
+  test.slow();
+  // Phones never download the large hero photo, nor the carousel's code before they scroll near it.
   const big: string[] = [];
   page.on("request", (r) => {
     if (/hero-desktop|kitchen-orbit|gsap/.test(r.url())) big.push(r.url());
   });
-  await page.reload();
+  await page.goto("/");
+  await expect(page.locator(".ed-hero")).toBeHidden();
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await page.waitForLoadState("networkidle");
   expect(big).toEqual([]);
+
+  // founder, 2026-12-31: the dish carousel on phones too
+  await page.locator("#orbit-heading").scrollIntoViewIfNeeded();
+  const carousel = page.getByRole("region", { name: "Kitchens", exact: true });
+  await expect(carousel).toBeVisible();
+  await expect(carousel.getByText("Sample", { exact: true }).first()).toBeVisible();
+  expect(big.some((u) => /hero-desktop/.test(u))).toBe(false);
+  await expectAccessible(page);
+
+  // Scrolling passes it both ways, never trapped.
+  const joinTop = () => page.evaluate(() => document.getElementById("join")!.getBoundingClientRect().top);
+  for (let i = 0; i < 200 && (await joinTop()) > 300; i++) {
+    await page.mouse.wheel(0, 300);
+    await page.waitForTimeout(40);
+  }
+  await expect.poll(joinTop).toBeLessThan(700);
+  for (let i = 0; i < 300 && (await page.evaluate(() => scrollY)) > 0; i++) {
+    await page.mouse.wheel(0, -300);
+    await page.waitForTimeout(40);
+  }
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeLessThan(50);
 });
 
 test("an admin switches the home page back to the original, and it is logged", async ({ page }, testInfo) => {
