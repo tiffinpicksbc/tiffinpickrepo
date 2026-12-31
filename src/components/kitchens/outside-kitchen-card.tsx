@@ -8,7 +8,7 @@ import { removeOutsideKitchen, saveOutsideKitchen } from "@/server/actions/outsi
 /**
  * A kitchen not on Tiffin Picks yet (founder, 2026-12-31). Its own words only: no photos, no Order button and never
  * "permit checked". Save posts a form (signed out, it leads to sign-in and back); "Ask them to join" adds to the count
- * we share with Clever Puffin's Tiffin Finder, which shows once 5 people asked.
+ * we share with Clever Puffin's Tiffin Finder, shown from 1 person on.
  */
 export function OutsideKitchenCard({
   kitchen: k,

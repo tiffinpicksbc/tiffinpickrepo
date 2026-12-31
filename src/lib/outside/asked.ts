@@ -5,8 +5,9 @@ import { z } from "zod";
 // adds to it, so one person counts once per kitchen across both sites.
 
 export const ASKED_URL = "https://cleverpuffin.ca/api/tiffin?asked";
-/** Visitors see the number from this many people on, as on Tiffin Finder ("1 person asked" looks weak); admins see all. */
-export const ASKED_PUBLIC_FROM = 5;
+/** Visitors see the number from this many people on, as on Tiffin Finder (founder, 2026-12-31: "Just show 1 or 2
+ * people also"). */
+export const ASKED_PUBLIC_FROM = 1;
 
 export type Asked = { people: number; towns: Record<string, number> };
 

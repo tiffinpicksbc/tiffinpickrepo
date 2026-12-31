@@ -554,7 +554,7 @@ pnpm exec supabase migration new <name>
   one that doesn't deliver there (`deliversHere()`). The prospects table stays separate and admin-only.
   **One "people waiting" count with Tiffin Finder** (founder, 2026-12-31: "That number should match what we have in
   Tiffin Finder"): Clever Puffin keeps it. We read `https://cleverpuffin.ca/api/tiffin?asked` on the server, kept 60 s
-  per Worker (`server/outside/asked.ts`, `lib/outside/asked.ts`); cards show it from `ASKED_PUBLIC_FROM` (5) people on,
+  per Worker (`server/outside/asked.ts`, `lib/outside/asked.ts`); cards show it from `ASKED_PUBLIC_FROM` (1; founder, 2026-12-31: "Just show 1 or 2 people also") person on,
   with the towns ("7 people want to order from them on Tiffin Picks: 6 from Surrey, 1 from Abbotsford"), and
   `/admin/asked` shows every number. "Ask them to join Tiffin Picks" (`AskButton`, client) is sent **by the visitor's
   own browser** (Clever Puffin counts a person once per kitchen across both sites by a scrambled IP address; only the

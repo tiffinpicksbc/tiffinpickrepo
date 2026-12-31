@@ -13,13 +13,15 @@ describe("the shared people-waiting count", () => {
     expect(readAsked({ kitchens: { x: { people: 2 } } }).get("x")).toEqual({ people: 2, towns: {} });
   });
 
-  it("shows visitors the number from 5 people on, with the towns, and admins every number", () => {
+  it("shows the number from 1 person on, with the towns", () => {
     const a = { people: 7, towns: { "Surrey, BC": 6, "Abbotsford, BC": 1 } };
     expect(askedText(a)).toBe(
       "7 people want to order from them on Tiffin Picks: 6 from Surrey, 1 from Abbotsford",
     );
-    expect(askedText({ people: 4, towns: {} })).toBeNull();
-    expect(askedText({ people: 1, towns: {} }, 0)).toBe("1 person wants to order from them on Tiffin Picks");
+    expect(askedText({ people: 0, towns: {} })).toBeNull();
+    expect(askedText({ people: 1, towns: { "Surrey, BC": 1 } })).toBe(
+      "1 person wants to order from them on Tiffin Picks: 1 from Surrey",
+    );
     expect(askedText(undefined)).toBeNull();
     expect(
       askedText({ people: 9, towns: { "A, BC": 3, "B, BC": 2, "C, BC": 2, "D, BC": 1, "E, BC": 1 } }),
