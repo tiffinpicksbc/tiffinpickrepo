@@ -1,0 +1,127 @@
+import { expect, test } from "@playwright/test";
+import { expectAccessible, resetRateLimits, signInWithLink, sql } from "./support";
+
+// Kitchens not on Tiffin Picks yet (founder, 2026-12-31), from the SAMPLE rows in seed.sql: Guildford Home Tiffin
+// delivers to Surrey and Delta, Metrotown Dabba to Burnaby and Vancouver.
+
+test.beforeEach(resetRateLimits);
+
+const SURREY = "SAMPLE Guildford Home Tiffin";
+
+test("visitors see only the kitchens not on Tiffin Picks yet that deliver to their city", async ({
+  page,
+}) => {
+  await page.goto("/kitchens?city=surrey");
+  const section = page.getByRole("region", { name: /Not on Tiffin Picks yet/ });
+  await expect(section).toBeVisible();
+  await expect(section.getByRole("heading", { name: SURREY })).toBeVisible();
+  await expect(section.getByText("SAMPLE Metrotown Dabba")).toHaveCount(0);
+  await expect(section.getByText("From $14 a day")).toBeVisible();
+  await expect(section.getByRole("link", { name: "Call 604-555-0181" })).toHaveAttribute(
+    "href",
+    "tel:+16045550181",
+  );
+  // never "permit checked", never an order button
+  await expect(section.getByText(/permit checked|verified/i)).toHaveCount(0);
+  await expect(section.getByRole("link", { name: /order/i })).toHaveCount(0);
+  await expectAccessible(page);
+
+  // a town in Surrey finds it too; a city it doesn't deliver to doesn't
+  await page.goto("/kitchens?town=Guildford");
+  await expect(page.getByRole("heading", { name: SURREY })).toBeVisible();
+  await page.goto("/kitchens?city=richmond");
+  await expect(page.getByRole("region", { name: /Not on Tiffin Picks yet/ })).toHaveCount(0);
+
+  // signed out, Ask goes to sign-in and comes back to the kitchen
+  await page.goto("/kitchens?city=surrey");
+  await page.getByRole("button", { name: "Ask them to join Tiffin Picks" }).first().click();
+  await expect(page).toHaveURL(/\/account\/login\?next=%2Fsave%3Fkitchen%3Dsample-outside-surrey%26ask%3D1/);
+});
+
+test("the save link refuses unknown kitchens and asks visitors to sign in", async ({ page }) => {
+  await page.goto("/save?kitchen=not-a-real-kitchen");
+  await expect(page.getByRole("heading", { name: "We don't know that kitchen" })).toBeVisible();
+  await page.goto("/save?kitchen=Bad%20Key!");
+  await expect(page.getByRole("heading", { name: "We don't know that kitchen" })).toBeVisible();
+  await page.goto("/save?kitchen=sample-outside-surrey");
+  await expect(page.getByRole("heading", { name: "Save this kitchen" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Sign in to save" })).toHaveAttribute(
+    "href",
+    "/account/login?next=%2Fsave%3Fkitchen%3Dsample-outside-surrey",
+  );
+  await expectAccessible(page);
+});
+
+test("customers save a kitchen from its link, ask it to join, turn on price alerts and remove it", async ({
+  page,
+}) => {
+  const { id } = await signInWithLink(page, { next: "/save?kitchen=sample-outside-surrey%26ask=1" });
+  await expect(page.getByRole("heading", { name: "Your saved kitchen" })).toBeVisible();
+  await expect(page.getByRole("status")).toContainText("Thanks for asking them to join");
+  await expect(page.getByText("You asked them to join")).toBeVisible();
+  await expect(page.getByText(/1 person asked them to join|people asked them to join/)).toBeVisible();
+  await expectAccessible(page);
+
+  await page.goto("/account");
+  const saved = page.getByRole("region", { name: "Saved kitchens" });
+  await expect(saved.getByRole("heading", { name: SURREY })).toBeVisible();
+  const box = saved.getByRole("checkbox", { name: /Email me when a kitchen I saved changes its prices/ });
+  await expect(box).not.toBeChecked();
+  await box.check();
+  await saved.getByRole("button", { name: "Save email choice" }).click();
+  await expect(page.getByText("Price alerts are on.")).toBeVisible();
+  const [alert] = await sql(
+    "select consent_version, consent_text, stopped_at from public.price_alerts where customer_id = $1",
+    [id],
+  );
+  expect(alert).toMatchObject({ consent_version: "2026-12-31", stopped_at: null });
+  expect(alert.consent_text).toMatch(/^Email me when a kitchen I saved changes its prices/);
+
+  // the stop link: opening it changes nothing, the button stops them
+  const [{ unsubscribe_token: token }] = await sql(
+    "select unsubscribe_token from public.price_alerts where customer_id = $1",
+    [id],
+  );
+  await page.goto(`/stop-price-alerts?t=${token}`);
+  expect(
+    (await sql("select stopped_at from public.price_alerts where customer_id = $1", [id]))[0].stopped_at,
+  ).toBeNull();
+  await page.getByRole("button", { name: "Stop price alerts" }).click();
+  await expect(page.getByText("Done. We won't email you about prices again.")).toBeVisible();
+
+  await page.goto("/account");
+  await expect(
+    page.getByRole("checkbox", { name: /Email me when a kitchen I saved changes its prices/ }),
+  ).not.toBeChecked();
+  await page
+    .getByRole("region", { name: "Saved kitchens" })
+    .getByRole("button", { name: "Remove from saved" })
+    .click();
+  await expect(page.getByText("Removed from your saved kitchens.")).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Saved kitchens" }).getByRole("heading", { name: SURREY }),
+  ).toHaveCount(0);
+});
+
+test("customers save from the kitchens page and come back to it", async ({ page }) => {
+  await signInWithLink(page, { next: "/kitchens?city=burnaby" });
+  const card = page.locator("#outside-sample-outside-burnaby");
+  await card.getByRole("button", { name: "Save" }).click();
+  await expect(page).toHaveURL(/\/kitchens\?city=burnaby&done=saved/);
+  await expect(page.getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
+  await expect(
+    page.locator("#outside-sample-outside-burnaby").getByRole("button", { name: "Remove from saved" }),
+  ).toBeVisible();
+});
+
+test("admins see which kitchens customers asked for, as counts", async ({ page }) => {
+  const customer = await signInWithLink(page, { next: "/save?kitchen=sample-outside-burnaby%26ask=1" });
+  await expect(page.getByText("You asked them to join")).toBeVisible();
+  await page.context().clearCookies();
+  await signInWithLink(page, { admin: true, next: "/admin/asked" });
+  await expect(page.getByRole("heading", { name: "Asked-for kitchens" })).toBeVisible();
+  const row = page.getByRole("row", { name: /SAMPLE Metrotown Dabba/ });
+  await expect(row).toBeVisible();
+  await expect(page.getByText(customer.email)).toHaveCount(0);
+  await expectAccessible(page);
+});

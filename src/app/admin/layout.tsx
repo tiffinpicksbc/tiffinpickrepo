@@ -129,6 +129,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               </Link>
             </li>
             <li>
+              <Link href="/admin/asked" className="block border-b-2 border-transparent py-3 hover:border-ink">
+                Asked-for kitchens
+              </Link>
+            </li>
+            <li>
               <Link
                 href="/admin/communities"
                 className="block border-b-2 border-transparent py-3 hover:border-ink"

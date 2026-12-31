@@ -30,7 +30,8 @@ export function phoneLabel(e164: string): string {
 
 /** Pages a customer may be sent back to after signing in (no other sites, no other areas). Otherwise My orders. */
 export const safeAccountNext = (next: unknown) =>
-  typeof next === "string" && /^\/(account|kitchens)(\/[a-z0-9\-/]*)?(\?[a-zA-Z0-9=&\-_%.,]*)?$/.test(next)
+  typeof next === "string" &&
+  /^\/(account|kitchens|save)(\/[a-z0-9\-/]*)?(\?[a-zA-Z0-9=&\-_%.,]*)?$/.test(next)
     ? next
     : "/account";
 

@@ -180,3 +180,13 @@ set confirmation_token = coalesce(confirmation_token, ''), recovery_token = coal
     raw_app_meta_data = coalesce(raw_app_meta_data, '{"provider":"email","providers":["email"]}'),
     raw_user_meta_data = coalesce(raw_user_meta_data, '{}')
 where email like 'sample-%@example.invalid';
+
+-- Kitchens not on Tiffin Picks yet (SAMPLE, local development only; production copies Clever Puffin's list daily).
+insert into public.outside_kitchens (id, name, town, city, serves, towns, delivers_to, phone, website, delivery_note, plans, checked_on)
+values
+  ('sample-outside-surrey', 'SAMPLE Guildford Home Tiffin', 'Surrey', 'surrey', '{surrey,delta}', '{delta,guildford,surrey}',
+   '{Surrey,Guildford,Delta}', '604-555-0181', 'https://outside-sample-one.example/', 'Free delivery over 10 meals',
+   '[{"name":"Trial","per":"day","price_cents":1400,"food":"veg","box":"Dal, sabji, rice, 4 rotis","meals":1,"days":null},
+     {"name":"Monthly veg","per":"month","price_cents":22000,"food":"veg","box":null,"meals":24,"days":6}]', '2026-12-31'),
+  ('sample-outside-burnaby', 'SAMPLE Metrotown Dabba', 'Burnaby', 'burnaby', '{burnaby,vancouver}', '{burnaby,vancouver}',
+   '{Burnaby,Vancouver}', null, 'https://outside-sample-two.example/', null, '[]', '2026-12-31');

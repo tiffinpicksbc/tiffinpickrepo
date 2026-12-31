@@ -12,12 +12,15 @@ describe("orders", () => {
   it("only sends customers back to their own pages after signing in", () => {
     expect(safeAccountNext("/account/orders/123")).toBe("/account/orders/123");
     expect(safeAccountNext("/kitchens/sample-kitchen?plan=abc")).toBe("/kitchens/sample-kitchen?plan=abc");
+    expect(safeAccountNext("/save?kitchen=sample-tiffin&ask=1")).toBe("/save?kitchen=sample-tiffin&ask=1");
     for (const bad of [
       "//evil.example",
       "https://evil.example",
       "/admin",
       "/kitchen",
       "/account\\..",
+      "/saved",
+      "/save//evil.example",
       null,
       3,
     ]) {
