@@ -71,7 +71,7 @@ export async function OutsideKitchens({
     .sort()
     .at(-1);
   return (
-    <section aria-labelledby="outside-heading" className="mt-14 border-t border-line pt-8">
+    <section aria-labelledby="outside-heading" className="mt-8">
       <h2 id="outside-heading" className="text-xl font-bold">
         Not on Tiffin Picks yet
       </h2>

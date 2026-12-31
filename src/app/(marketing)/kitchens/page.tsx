@@ -468,6 +468,7 @@ async function NoKitchensYet({
     return (
       <>
         {note}
+        {outside}
         <section className="mt-8 rounded-2xl border border-line p-6 sm:p-8">
           <h2 className="text-xl font-bold">You&apos;re signed up for {label}</h2>
           <p className="mt-2 max-w-2xl text-muted">
@@ -481,7 +482,6 @@ async function NoKitchensYet({
             </ButtonLink>
           </div>
         </section>
-        {outside}
       </>
     );
   }
@@ -489,6 +489,7 @@ async function NoKitchensYet({
     return (
       <>
         {note}
+        {outside}
         <section className="mt-8 rounded-2xl border border-line p-6 sm:p-8">
           <h2 className="text-xl font-bold">
             {label ? `You're signed up for ${label}` : "You're signed in"}
@@ -505,13 +506,13 @@ async function NoKitchensYet({
             </ButtonLink>
           </div>
         </section>
-        {outside}
       </>
     );
   }
   return (
     <>
       {note}
+      {outside}
       <section className="mt-8 rounded-2xl border border-line p-6 sm:p-8">
         <h2 className="text-xl font-bold">Our first kitchens are getting ready</h2>
         <p className="mt-2 max-w-2xl text-muted">
@@ -526,7 +527,6 @@ async function NoKitchensYet({
           Sign up
         </ButtonLink>
       </section>
-      {outside}
     </>
   );
 }
