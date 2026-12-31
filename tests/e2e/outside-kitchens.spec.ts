@@ -17,10 +17,12 @@ test("visitors see only the kitchens not on Tiffin Picks yet that deliver to the
   await expect(section.getByRole("heading", { name: SURREY })).toBeVisible();
   await expect(section.getByText("SAMPLE Metrotown Dabba")).toHaveCount(0);
   await expect(section.getByText("From $14 a day")).toBeVisible();
-  await expect(section.getByRole("link", { name: "Call 604-555-0181" })).toHaveAttribute(
-    "href",
-    "tel:+16045550181",
-  );
+  // signed out, the phone and website aren't on the page at all (founder: "Phone and website need sign in")
+  await expect(section.getByRole("link", { name: /Call/ })).toHaveCount(0);
+  expect(await page.content()).not.toContain("604-555-0181");
+  await expect(
+    section.getByRole("link", { name: "Sign in to see their phone and website" }).first(),
+  ).toHaveAttribute("href", "/account/login?next=%2Fkitchens%3Fcity%3Dsurrey");
   // never "permit checked", never an order button
   await expect(section.getByText(/permit checked|verified/i)).toHaveCount(0);
   await expect(section.getByRole("link", { name: /order/i })).toHaveCount(0);
@@ -190,4 +192,14 @@ test("signed in, Ask is also noted on the account", async ({ page }) => {
         )[0].n,
     )
     .toBe(1);
+});
+
+test("signed in, the phone and website show", async ({ page }) => {
+  await signInWithLink(page, { next: "/kitchens?city=surrey" });
+  const section = page.getByRole("region", { name: /Not on Tiffin Picks yet/ });
+  await expect(section.getByRole("link", { name: "Call 604-555-0181" })).toHaveAttribute(
+    "href",
+    "tel:+16045550181",
+  );
+  await expect(section.getByRole("link", { name: "Sign in to see their phone and website" })).toHaveCount(0);
 });

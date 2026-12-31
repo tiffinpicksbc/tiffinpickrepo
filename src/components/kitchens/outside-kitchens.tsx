@@ -47,7 +47,7 @@ export async function OutsideKitchens({
   doneKitchen?: string;
 }) {
   const anywhere = !city && !town;
-  const [all, marks, waiting, cities] = await Promise.all([
+  const [all, { signedIn, marks }, waiting, cities] = await Promise.all([
     outsideKitchens(),
     myOutsideMarks(),
     sharedAsked(),
@@ -125,6 +125,7 @@ export async function OutsideKitchens({
           <li key={k.id} className="flex">
             <OutsideKitchenCard
               kitchen={k}
+              signedIn={signedIn}
               waiting={waiting.get(k.id)}
               place={place}
               saved={marks.get(k.id)?.saved}

@@ -28,14 +28,20 @@ export async function outsideKitchen(id: string): Promise<OutsideKitchen | null>
   return (data as unknown as OutsideKitchen | null) ?? null;
 }
 
-/** Which kitchens the visitor saved or asked for; empty when signed out. */
-export async function myOutsideMarks(): Promise<Map<string, { saved: boolean; requested: boolean }>> {
+/** Whether the visitor is signed in, and which kitchens they saved or asked for (none when signed out). */
+export async function myOutsideMarks(): Promise<{
+  signedIn: boolean;
+  marks: Map<string, { saved: boolean; requested: boolean }>;
+}> {
   const supabase = await createSessionClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return new Map();
+  if (!user) return { signedIn: false, marks: new Map() };
   const { data, error } = await supabase.rpc("my_outside_marks");
   if (error) logError("my_outside_marks failed", { code: error.code });
-  return new Map((data ?? []).map((m) => [m.kitchen_id, { saved: m.saved, requested: m.requested }]));
+  return {
+    signedIn: true,
+    marks: new Map((data ?? []).map((m) => [m.kitchen_id, { saved: m.saved, requested: m.requested }])),
+  };
 }
