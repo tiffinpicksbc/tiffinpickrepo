@@ -552,7 +552,11 @@ pnpm exec supabase migration new <name>
   **Where**: `/kitchens` (every branch: kitchens listed, none yet, a town outside our cities) shows `OutsideKitchens`
   for the visitor's city or town, else what they signed up with; while we don't know where they are, every kitchen that
   delivers somewhere we serve, with "Show the ones that deliver to" (a city picker; founder: "I don't see there yet");
-  never one that doesn't deliver to the place picked (`deliversHere()`). The prospects table stays separate and admin-only.
+  never one that doesn't deliver to the place picked (`deliversHere()`). Everyone sees the cards (name, town, where they deliver, prices, Ask
+  and Save); the **phone and website only signed in** (founder, 2026-12-31: "Phone and website need sign in"): signed
+  out they are left out of the page and "Sign in to see their phone and website" goes to sign-in and back. They are
+  public on the kitchens' own websites and Clever Puffin's list, so this is a sign-up prompt, not a secret: the
+  database function still returns them. The prospects table stays separate and admin-only.
   **One "people waiting" count with Tiffin Finder** (founder, 2026-12-31: "That number should match what we have in
   Tiffin Finder"): Clever Puffin keeps it. We read `https://cleverpuffin.ca/api/tiffin?asked` on the server, kept 60 s
   per Worker (`server/outside/asked.ts`, `lib/outside/asked.ts`); cards show it from `ASKED_PUBLIC_FROM` (1; founder, 2026-12-31: "Just show 1 or 2 people also") person on,

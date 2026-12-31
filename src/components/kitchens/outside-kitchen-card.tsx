@@ -14,6 +14,7 @@ export function OutsideKitchenCard({
   kitchen: k,
   waiting,
   place,
+  signedIn,
   saved = false,
   requested = false,
   back,
@@ -23,6 +24,9 @@ export function OutsideKitchenCard({
     OutsideKitchen,
     "id" | "name" | "town" | "delivers_to" | "phone" | "website" | "delivery_note" | "plans"
   >;
+  /** Signed out, the phone and website are left out of the page (founder, 2026-12-31: "Phone and website need
+   * sign in"); a sign-in link takes their place. */
+  signedIn: boolean;
   /** The shared people-waiting count for this kitchen. */
   waiting?: Asked;
   /** Where the visitor is looking, sent with "Ask them to join". */
@@ -57,26 +61,40 @@ export function OutsideKitchenCard({
         </ul>
       )}
       {k.delivery_note && <p className="mt-2 text-sm">{k.delivery_note}</p>}
-      <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-        {k.phone && (
-          <a
-            href={`tel:+1${k.phone.replace(/-/g, "")}`}
-            className="font-semibold text-brand underline-offset-4 hover:underline"
-          >
-            Call {k.phone}
-          </a>
-        )}
-        {k.website && (
-          <a
-            href={k.website}
-            rel="nofollow noopener noreferrer"
-            target="_blank"
-            className="font-semibold text-brand underline-offset-4 hover:underline"
-          >
-            Their website<span className="sr-only"> (opens in a new tab)</span>
-          </a>
-        )}
-      </p>
+      {signedIn ? (
+        <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+          {k.phone && (
+            <a
+              href={`tel:+1${k.phone.replace(/-/g, "")}`}
+              className="font-semibold text-brand underline-offset-4 hover:underline"
+            >
+              Call {k.phone}
+            </a>
+          )}
+          {k.website && (
+            <a
+              href={k.website}
+              rel="nofollow noopener noreferrer"
+              target="_blank"
+              className="font-semibold text-brand underline-offset-4 hover:underline"
+            >
+              Their website<span className="sr-only"> (opens in a new tab)</span>
+            </a>
+          )}
+        </p>
+      ) : (
+        (k.phone || k.website) && (
+          <p className="mt-3 text-sm">
+            <a
+              href={`/account/login?next=${encodeURIComponent(back)}`}
+              className="font-semibold text-brand underline-offset-4 hover:underline"
+            >
+              Sign in to see their phone and website
+            </a>
+            <span className="block text-muted">New here? The same email code signs you up.</span>
+          </p>
+        )
+      )}
       {asked && <p className="mt-3 text-sm text-muted">{asked}</p>}
       <div className="mt-auto flex flex-wrap gap-2 pt-4">
         <AskButton kitchen={k.id} town={askTown(place ?? k.town)} back={back} asked={requested} />

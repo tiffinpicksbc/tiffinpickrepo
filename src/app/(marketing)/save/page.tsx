@@ -58,7 +58,10 @@ export default async function SavePage({ searchParams }: { searchParams: SearchP
   }
 
   const here = `/save?kitchen=${kitchen.id}`;
-  const [marks, waiting] = await Promise.all([user ? myOutsideMarks() : new Map(), sharedAsked()]);
+  const [{ marks }, waiting] = await Promise.all([
+    user ? myOutsideMarks() : { marks: new Map<string, { saved: boolean; requested: boolean }>() },
+    sharedAsked(),
+  ]);
   const mark = marks.get(kitchen.id);
   const note = done
     ? DONE[done]
@@ -79,7 +82,7 @@ export default async function SavePage({ searchParams }: { searchParams: SearchP
       {!user && (
         <div className="mt-4 space-y-4">
           <p className="text-lg text-muted">
-            Sign in to save {kitchen.name} to your Tiffin Picks account, so it&apos;s there when you need it.
+            Sign in to save {kitchen.name} to your Tiffin Picks account and see its phone number and website.
             New here? The same email code signs you up.
           </p>
           <ButtonLink href={`/account/login?next=${encodeURIComponent(here)}`}>Sign in to save</ButtonLink>
@@ -88,6 +91,7 @@ export default async function SavePage({ searchParams }: { searchParams: SearchP
       <div className="mt-6">
         <OutsideKitchenCard
           kitchen={kitchen}
+          signedIn={Boolean(user)}
           waiting={waiting.get(kitchen.id)}
           saved={mark?.saved}
           requested={mark?.requested}

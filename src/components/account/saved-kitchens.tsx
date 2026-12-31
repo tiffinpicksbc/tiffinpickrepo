@@ -82,6 +82,7 @@ export async function SavedKitchens({
                   </article>
                 ) : (
                   <OutsideKitchenCard
+                    signedIn
                     kitchen={{ ...k, plans: k.plans as unknown as OutsidePlan[] }}
                     waiting={waiting.get(k.id)}
                     saved
