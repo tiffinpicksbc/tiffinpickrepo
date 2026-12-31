@@ -474,6 +474,13 @@ html {
    background, editorial serif headings, a floating frosted menu bar that narrows as you scroll, rounded panels, and
    a hero photo that opens out on load and folds back as you scroll away. CSS only; nothing moves under reduced
    motion, and browsers without scroll-driven animations just show the finished state. */
+/* The kitchen carousel's colours (it reads shadcn-style variables), on phones and computers. */
+.ed-orbit {
+  --color-background: #f6f3ee;
+  --color-foreground: #1d1b18;
+  --color-primary: var(--color-brand);
+  --color-muted-foreground: #6f6a62;
+}
 @media (min-width: 64rem) {
   body:has([data-home="editorial"]) {
     background: #f3f0e8;
@@ -509,13 +516,6 @@ html {
     border-radius: 2.5rem;
     background: #e9e4d8;
     padding: 3.5rem;
-  }
-  /* The kitchen carousel's colours (it reads shadcn-style variables). */
-  .ed-orbit {
-    --color-background: #f6f3ee;
-    --color-foreground: #1d1b18;
-    --color-primary: var(--color-brand);
-    --color-muted-foreground: #6f6a62;
   }
   [data-home="editorial"] #faq h2 {
     text-align: center;

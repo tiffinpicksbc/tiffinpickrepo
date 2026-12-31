@@ -239,23 +239,22 @@ export default async function HomePage() {
         <MealFinder />
       </section>
 
-      {editorial && (
-        <section aria-labelledby="orbit-heading" className="mt-24 hidden lg:block">
-          <h2
-            id="orbit-heading"
-            className="ed-section-title mx-auto max-w-3xl px-4 text-center font-display text-4xl"
-          >
-            Kitchens near you
-          </h2>
-          <p className="mx-auto mt-3 max-w-xl px-4 text-center text-lg text-muted">
-            Sample kitchens, made up to show how Tiffin Picks will work. Scroll to meet each one.
-          </p>
-          <div className="ed-orbit mt-6">
-            <KitchenOrbitLazy kitchens={orbitKitchens(featured)} backdrop="/images/plates/room.webp" />
-          </div>
-        </section>
-      )}
-      <div className={cn("mx-auto max-w-6xl px-4", editorial && "lg:hidden")}>
+      {/* the carousel on phones with either design, and on computers with the new one */}
+      <section aria-labelledby="orbit-heading" className={cn("mt-16 lg:mt-24", !editorial && "lg:hidden")}>
+        <h2
+          id="orbit-heading"
+          className="ed-section-title mx-auto max-w-3xl px-4 text-center font-display text-4xl"
+        >
+          Kitchens near you
+        </h2>
+        <p className="mx-auto mt-3 max-w-xl px-4 text-center text-lg text-muted">
+          Sample kitchens, made up to show how Tiffin Picks will work. Scroll or swipe to meet each one.
+        </p>
+        <div className="ed-orbit mt-6">
+          <KitchenOrbitLazy kitchens={orbitKitchens(featured)} backdrop="/images/plates/room.webp" />
+        </div>
+      </section>
+      <div className={cn("mx-auto hidden max-w-6xl px-4", !editorial && "lg:block")}>
         <KitchenRow
           title="A preview of what you'll find"
           note="Sample kitchens, made up to show how Tiffin Picks will work."

@@ -729,14 +729,16 @@ eta_to)` (Vancouver times; defaults to the delivery window), `mark_delivered(pho
 - **Two desktop home pages** (founder, 2026-12-24: "Can we make desktop version like this?", after the 21st.dev
   "meal-planning app landing page" template): admins pick one at `/admin/site` ("Home page", `set_home_design()`,
   audited; `platform_settings.home_design`, read by `home_design()` / `homeDesign()`, `20270217000000_home_design`); it
-  changes the live site at once, no deploy. **Phones are the same with either.** `original` is the page as it was at
+  changes the live site at once, no deploy. **Phones are the same with either** (both show the kitchen carousel). `original` is the page as it was at
   commit eac0964. `editorial` (the default) changes only screens 1024 px and wider (`[data-home=editorial]`, `.ed-*` in
   globals.css): a full-screen food photo that opens out (`EditorialHero`, `public/images/hero-desktop-*.webp`, loaded
   through `<picture media>` so phones never fetch it), an Instrument Serif headline (`font-editorial`), a floating frosted
   menu bar, a warm paper background (an exception to "no cream backgrounds", the founder's choice), rounded panels, and
   the kitchen carousel (founder: "it should be all kitchens", "see how clean it looks"): `KitchenOrbit`, adapted from
-  "Dish Orbit Carousel" (21st.dev, MIT, credited in the file), GSAP, loaded only on wide screens
-  (`KitchenOrbitLazy`). It shows the sample kitchens, marked "Sample", each with a round plate picture
+  "Dish Orbit Carousel" (21st.dev, MIT, credited in the file), GSAP. Since 2026-12-31 (founder: "show the dish
+  animation ... on mobile version") it is on phones too, with either design, in its own phone layout, in place of the
+  sample kitchen row; `KitchenOrbitLazy` loads it only once the visitor scrolls near it, so the first screen stays fast.
+  Computers with the original design keep the row. It shows the sample kitchens, marked "Sample", each with a round plate picture
   (`samplePlate()`, `public/images/plates/`, Stable Diffusion XL; vegetarian-only kitchens never get meat or fish) and
   links to the kitchen and to compare; a rating shows only for real reviews. Scrolling passes through it once each way and never
   loops (a loop trapped the page between the hero and the sign-up box, 2026-12-24; arrows, keys and swipes still go
