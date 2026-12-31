@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { askedText } from "@/lib/outside/asked";
 import { OUTSIDE_SOURCE } from "@/lib/outside/kitchens";
+import { sharedAsked } from "@/server/outside/asked";
 import { requireAdmin } from "@/server/admin/auth";
 
 export const metadata: Metadata = { title: "Asked-for kitchens" };
@@ -27,7 +29,7 @@ const when = (iso: string) =>
  */
 async function Asked() {
   const { supabase } = await requireAdmin();
-  const [{ data, error }, { data: lastRun }] = await Promise.all([
+  const [{ data, error }, { data: lastRun }, waiting] = await Promise.all([
     supabase.rpc("outside_kitchen_demand"),
     supabase
       .from("job_runs")
@@ -36,9 +38,13 @@ async function Asked() {
       .order("started_at", { ascending: false })
       .limit(1)
       .maybeSingle(),
+    sharedAsked(),
   ]);
   const rows = data ?? [];
-  const wanted = rows.filter((r) => r.requests > 0 || r.saves > 0);
+  const people = (id: string) => waiting.get(id)?.people ?? 0;
+  const wanted = rows
+    .filter((r) => people(r.id) > 0 || r.saves > 0)
+    .sort((a, b) => people(b.id) - people(a.id) || b.saves - a.saves);
   return (
     <div className="space-y-6">
       <div>
@@ -66,7 +72,7 @@ async function Asked() {
         <p role="alert">Couldn&apos;t load the list.</p>
       ) : wanted.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-line p-6 text-muted">
-          No customer has asked for or saved a kitchen yet.
+          Nobody has asked for or saved a kitchen yet.
         </p>
       ) : (
         <div className="overflow-x-auto">
@@ -74,9 +80,8 @@ async function Asked() {
             <thead className="border-b border-line text-muted">
               <tr>
                 <th className="py-2 pr-4 font-semibold">Kitchen</th>
-                <th className="py-2 pr-4 font-semibold">Asked to join</th>
-                <th className="py-2 pr-4 font-semibold">Saved</th>
-                <th className="py-2 pr-4 font-semibold">Last asked</th>
+                <th className="py-2 pr-4 font-semibold">People waiting</th>
+                <th className="py-2 pr-4 font-semibold">Saved here</th>
                 <th className="py-2 font-semibold">Contact</th>
               </tr>
             </thead>
@@ -88,9 +93,15 @@ async function Asked() {
                     {r.town && <span className="block text-muted">{r.town}</span>}
                     {r.removed && <span className="block text-muted">No longer on the list</span>}
                   </td>
-                  <td className="py-2 pr-4">{r.requests}</td>
+                  <td className="py-2 pr-4">
+                    {people(r.id)}
+                    {people(r.id) > 0 && (
+                      <span className="block text-muted">
+                        {askedText(waiting.get(r.id), 0)?.split(": ")[1] ?? ""}
+                      </span>
+                    )}
+                  </td>
                   <td className="py-2 pr-4">{r.saves}</td>
-                  <td className="py-2 pr-4">{r.last_requested_at ? when(r.last_requested_at) : ""}</td>
                   <td className="py-2">
                     {r.phone && <span className="block">{r.phone}</span>}
                     {r.website && (

@@ -32,7 +32,8 @@ test("visitors see only the kitchens not on Tiffin Picks yet that deliver to the
   await page.goto("/kitchens?city=richmond");
   await expect(page.getByRole("region", { name: /Not on Tiffin Picks yet/ })).toHaveCount(0);
 
-  // signed out, Ask goes to sign-in and comes back to the kitchen
+  // Without Clever Puffin (unreachable), Ask falls back to our own form: sign-in, then back to the kitchen.
+  await page.route("https://cleverpuffin.ca/**", (route) => route.abort());
   await page.goto("/kitchens?city=surrey");
   await page.getByRole("button", { name: "Ask them to join Tiffin Picks" }).first().click();
   await expect(page).toHaveURL(/\/account\/login\?next=%2Fsave%3Fkitchen%3Dsample-outside-surrey%26ask%3D1/);
@@ -57,9 +58,10 @@ test("customers save a kitchen from its link, ask it to join, turn on price aler
 }) => {
   const { id } = await signInWithLink(page, { next: "/save?kitchen=sample-outside-surrey%26ask=1" });
   await expect(page.getByRole("heading", { name: "Your saved kitchen" })).toBeVisible();
-  await expect(page.getByRole("status")).toContainText("Thanks for asking them to join");
+  await expect(page.getByRole("status").filter({ hasText: "Saved." })).toContainText(
+    "Thanks for asking them to join",
+  );
   await expect(page.getByText("You asked them to join")).toBeVisible();
-  await expect(page.getByText(/1 person asked them to join|people asked them to join/)).toBeVisible();
   await expectAccessible(page);
 
   await page.goto("/account");
@@ -124,4 +126,68 @@ test("admins see which kitchens customers asked for, as counts", async ({ page }
   await expect(row).toBeVisible();
   await expect(page.getByText(customer.email)).toHaveCount(0);
   await expectAccessible(page);
+});
+
+// Clever Puffin keeps the one count both sites share; tests answer for it, so no test vote ever reaches it.
+test("Ask adds to the shared count from the visitor's browser, with the town, no sign-in needed", async ({
+  page,
+}) => {
+  const sent: { kitchen?: string; town?: string; type?: string | null }[] = [];
+  await page.route("https://cleverpuffin.ca/api/tiffin?asked", async (route) => {
+    const request = route.request();
+    sent.push({ ...JSON.parse(request.postData() ?? "{}"), type: request.headers()["content-type"] ?? null });
+    await route.fulfill({
+      status: 200,
+      headers: { "access-control-allow-origin": "*" },
+      contentType: "application/json",
+      body: JSON.stringify(
+        sent.length === 1 ? { thanks: true } : { error: "You asked for 20 kitchens today." },
+      ),
+    });
+  });
+  await page.goto("/kitchens?city=surrey");
+  const card = page.locator("#outside-sample-outside-surrey");
+  await card.getByRole("button", { name: "Ask them to join Tiffin Picks" }).click();
+  await expect(card.getByRole("status")).toContainText("Thanks.");
+  expect(sent).toHaveLength(1);
+  expect(sent[0]).toMatchObject({ kitchen: "sample-outside-surrey", town: "Surrey, BC" });
+  // remembered in this browser
+  await page.reload();
+  await expect(
+    page.locator("#outside-sample-outside-surrey").getByText("You asked them to join"),
+  ).toBeVisible();
+
+  // Clever Puffin's own sentence is shown when it refuses
+  await page.goto("/kitchens?city=burnaby");
+  const other = page.locator("#outside-sample-outside-burnaby");
+  await other.getByRole("button", { name: "Ask them to join Tiffin Picks" }).click();
+  await expect(other.getByRole("alert")).toHaveText("You asked for 20 kitchens today.");
+  await expectAccessible(page);
+});
+
+test("signed in, Ask is also noted on the account", async ({ page }) => {
+  await page.route("https://cleverpuffin.ca/api/tiffin?asked", (route) =>
+    route.fulfill({
+      status: 200,
+      headers: { "access-control-allow-origin": "*" },
+      contentType: "application/json",
+      body: JSON.stringify({ thanks: true }),
+    }),
+  );
+  const { id } = await signInWithLink(page, { next: "/kitchens?city=delta" });
+  await page
+    .locator("#outside-sample-outside-surrey")
+    .getByRole("button", { name: "Ask them to join Tiffin Picks" })
+    .click();
+  await expect(page.locator("#outside-sample-outside-surrey").getByRole("status")).toContainText("Thanks.");
+  await expect
+    .poll(
+      async () =>
+        (
+          await sql("select count(*)::int as n from public.outside_kitchen_requests where customer_id = $1", [
+            id,
+          ])
+        )[0].n,
+    )
+    .toBe(1);
 });

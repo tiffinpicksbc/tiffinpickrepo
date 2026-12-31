@@ -2,6 +2,7 @@ import Link from "next/link";
 import { OutsideKitchenCard } from "@/components/kitchens/outside-kitchen-card";
 import { Button } from "@/components/ui/button";
 import { PRICE_ALERT_CONSENT, type OutsidePlan } from "@/lib/outside/kitchens";
+import { sharedAsked } from "@/server/outside/asked";
 import { removeOutsideKitchen, setPriceAlerts } from "@/server/actions/outside-kitchens";
 import type { createSessionClient } from "@/server/supabase/session";
 
@@ -29,9 +30,10 @@ export async function SavedKitchens({
   alerts?: string;
   done?: string;
 }) {
-  const [{ data: saved }, { data: alert }] = await Promise.all([
+  const [{ data: saved }, { data: alert }, waiting] = await Promise.all([
     supabase.rpc("my_saved_kitchens"),
     supabase.from("price_alerts").select("stopped_at").maybeSingle(),
+    sharedAsked(),
   ]);
   const kitchens = saved ?? [];
   const on = !!alert && !alert.stopped_at;
@@ -81,6 +83,7 @@ export async function SavedKitchens({
                 ) : (
                   <OutsideKitchenCard
                     kitchen={{ ...k, plans: k.plans as unknown as OutsidePlan[] }}
+                    waiting={waiting.get(k.id)}
                     saved
                     requested={k.requested}
                     back="/account"

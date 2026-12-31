@@ -41,6 +41,16 @@ export default function PrivacyPage() {
         through our email provider (Resend), which may store them outside Canada. [TO CONFIRM WITH COUNSEL]
       </p>
 
+      <h2>Kitchens not on Tiffin Picks yet</h2>
+      <p>
+        We show kitchens that haven&apos;t joined Tiffin Picks, from the list kept by Clever Puffin&apos;s
+        Tiffin Finder. When you press &quot;Ask them to join Tiffin Picks&quot;, your browser sends Clever
+        Puffin the kitchen and the town you were looking at. Clever Puffin counts each person once per
+        kitchen, by a scrambled form of your internet address, and shows only how many people asked and from
+        which towns, never who. If you are signed in, we also note on your account that you asked. [TO CONFIRM
+        WITH COUNSEL]
+      </p>
+
       <h2>Analytics</h2>
       <p>We use privacy-friendly analytics that do not use cookies or track you across sites.</p>
 

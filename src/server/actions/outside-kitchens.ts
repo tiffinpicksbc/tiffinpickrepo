@@ -70,6 +70,19 @@ export async function askOutsideKitchen(data: FormData): Promise<void> {
   backTo(back, kitchen, error ? "error" : "asked");
 }
 
+/** After the browser added to Clever Puffin's count: note it on the account too, if signed in (no redirect). */
+export async function noteOutsideAsk(kitchen: string): Promise<void> {
+  const id = outsideKitchenId.safeParse(kitchen);
+  if (!id.success) return;
+  const supabase = await createSessionClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return;
+  const { error } = await supabase.rpc("request_outside_kitchen", { p_id: id.data });
+  if (error && error.code !== "P0002") logError("request_outside_kitchen failed", { code: error.code });
+}
+
 export async function setPriceAlerts(data: FormData): Promise<void> {
   const supabase = await createSessionClient();
   const {

@@ -13,7 +13,8 @@ function supabaseOrigin(): string {
 const storageOrigin = supabaseOrigin();
 
 // The browser never talks to Supabase directly (all data access is server-side),
-// so connect-src only needs our own origin, Plausible and Stripe (Connect.js).
+// so connect-src only needs our own origin, Plausible, Stripe (Connect.js) and Clever Puffin (the shared "Ask them to
+// join" count, which the visitor's own browser adds to).
 const csp = [
   "default-src 'self'",
   // Stripe Connect.js (embedded payout onboarding in the kitchen portal) loads from connect-js.stripe.com and
@@ -24,7 +25,7 @@ const csp = [
   // Supabase Storage; without its origin here the browser blocked them (found in testing, 2026-12-24).
   `img-src 'self' data: blob: https://*.stripe.com ${storageOrigin}`,
   "font-src 'self'",
-  "connect-src 'self' https://plausible.io https://api.stripe.com https://connect-js.stripe.com",
+  "connect-src 'self' https://plausible.io https://api.stripe.com https://connect-js.stripe.com https://cleverpuffin.ca",
   "frame-src https://connect-js.stripe.com https://js.stripe.com",
   "object-src 'none'",
   "base-uri 'self'",
