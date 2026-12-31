@@ -38,6 +38,9 @@ jobs:
     name: Run jobs
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # JOBS_SECRET is stored as a secret of the "production" environment (like the Supabase secrets), so the job must
+    # run in it to read it; without this line every run skipped with "JOBS_SECRET is not set" (found 2026-12-31).
+    environment: production
     env:
       SITE_URL: https://tiffinpicks.ca
       JOBS_SECRET: ${{ secrets.JOBS_SECRET }}
