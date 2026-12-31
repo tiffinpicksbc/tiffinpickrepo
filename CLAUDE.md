@@ -550,8 +550,9 @@ pnpm exec supabase migration new <name>
   stay and show "No longer on the list"), unless more than half vanished at once (a broken list hides nothing).
   Anyone reads public fields through `outside_kitchen_list()` / `outside_kitchen(id)`; the table is admin-only.
   **Where**: `/kitchens` (every branch: kitchens listed, none yet, a town outside our cities) shows `OutsideKitchens`
-  for the visitor's city or town, else what they signed up with; nothing while we don't know where they are, and never
-  one that doesn't deliver there (`deliversHere()`). The prospects table stays separate and admin-only.
+  for the visitor's city or town, else what they signed up with; while we don't know where they are, every kitchen that
+  delivers somewhere we serve, with "Show the ones that deliver to" (a city picker; founder: "I don't see there yet");
+  never one that doesn't deliver to the place picked (`deliversHere()`). The prospects table stays separate and admin-only.
   **One "people waiting" count with Tiffin Finder** (founder, 2026-12-31: "That number should match what we have in
   Tiffin Finder"): Clever Puffin keeps it. We read `https://cleverpuffin.ca/api/tiffin?asked` on the server, kept 60 s
   per Worker (`server/outside/asked.ts`, `lib/outside/asked.ts`); cards show it from `ASKED_PUBLIC_FROM` (1; founder, 2026-12-31: "Just show 1 or 2 people also") person on,
