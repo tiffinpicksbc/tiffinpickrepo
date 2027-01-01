@@ -556,7 +556,10 @@ pnpm exec supabase migration new <name>
   and Save); the **phone and website only signed in** (founder, 2026-12-31: "Phone and website need sign in"): signed
   out they are left out of the page and "Sign in to see their phone and website" goes to sign-in and back. They are
   public on the kitchens' own websites and Clever Puffin's list, so this is a sign-up prompt, not a secret: the
-  database function still returns them. The prospects table stays separate and admin-only.
+  database function still returns them. `/catering` shows the same section (founder, 2027-01-01: "show similar for
+  catering kitchens too", `catering` prop), the same rules, worded "ask whether they cater": Clever Puffin's list
+  doesn't say which kitchens cater, so we never claim one does. `safeAccountNext` allows `/catering` for the way back.
+  The prospects table stays separate and admin-only.
   **One "people waiting" count with Tiffin Finder** (founder, 2026-12-31: "That number should match what we have in
   Tiffin Finder"): Clever Puffin keeps it. We read `https://cleverpuffin.ca/api/tiffin?asked` on the server, kept 60 s
   per Worker (`server/outside/asked.ts`, `lib/outside/asked.ts`); cards show it from `ASKED_PUBLIC_FROM` (1; founder, 2026-12-31: "Just show 1 or 2 people also") person on,

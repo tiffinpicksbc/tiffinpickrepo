@@ -13,11 +13,13 @@ describe("orders", () => {
     expect(safeAccountNext("/account/orders/123")).toBe("/account/orders/123");
     expect(safeAccountNext("/kitchens/sample-kitchen?plan=abc")).toBe("/kitchens/sample-kitchen?plan=abc");
     expect(safeAccountNext("/save?kitchen=sample-tiffin&ask=1")).toBe("/save?kitchen=sample-tiffin&ask=1");
+    expect(safeAccountNext("/catering?city=surrey")).toBe("/catering?city=surrey");
     for (const bad of [
       "//evil.example",
       "https://evil.example",
       "/admin",
       "/kitchen",
+      "/cateringx",
       "/account\\..",
       "/saved",
       "/save//evil.example",

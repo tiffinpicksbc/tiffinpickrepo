@@ -203,3 +203,28 @@ test("signed in, the phone and website show", async ({ page }) => {
   );
   await expect(section.getByRole("link", { name: "Sign in to see their phone and website" })).toHaveCount(0);
 });
+
+test("the catering page shows them too, worded for events, with the same sign-in rule", async ({ page }) => {
+  await page.goto("/catering");
+  const section = page.getByRole("region", { name: /Not on Tiffin Picks yet/ });
+  await expect(section.getByRole("heading", { name: SURREY })).toBeVisible();
+  await expect(section.getByText(/ask whether they cater/)).toBeVisible();
+  await expect(section.getByRole("link", { name: /Call/ })).toHaveCount(0);
+  await section.getByLabel("Show the ones that deliver to").selectOption("burnaby");
+  await section.getByRole("button", { name: "Show" }).click();
+  await expect(page).toHaveURL(/\/catering\?city=burnaby/);
+  const narrowed = page.getByRole("region", { name: /Not on Tiffin Picks yet/ });
+  await expect(narrowed.getByRole("heading", { name: SURREY })).toHaveCount(0);
+  await expect(
+    narrowed.getByRole("link", { name: "Sign in to see their phone and website" }).first(),
+  ).toHaveAttribute("href", "/account/login?next=%2Fcatering%3Fcity%3Dburnaby");
+  await expectAccessible(page);
+
+  await signInWithLink(page, { next: "/catering?city=surrey" });
+  await expect(page).toHaveURL(/\/catering\?city=surrey/);
+  await expect(
+    page
+      .getByRole("region", { name: /Not on Tiffin Picks yet/ })
+      .getByRole("link", { name: "Call 604-555-0181" }),
+  ).toBeVisible();
+});

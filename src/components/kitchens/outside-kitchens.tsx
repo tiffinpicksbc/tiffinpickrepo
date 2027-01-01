@@ -37,7 +37,10 @@ export async function OutsideKitchens({
   showAll,
   done,
   doneKitchen,
+  catering = false,
 }: {
+  /** On /catering: the same kitchens, worded for events (we don't know which of them cater). */
+  catering?: boolean;
   city: string | null;
   town: string | null;
   /** This page's path and query, without done=, for the buttons to come back to. */
@@ -82,12 +85,18 @@ export async function OutsideKitchens({
             ? `This kitchen delivers to ${place} but`
             : `These ${here.length} kitchens deliver to ${place} but`}
         {here.length === 1 && !anywhere ? " hasn't" : " haven't"} joined, so you can&apos;t order here and our
-        team hasn&apos;t checked {here.length === 1 ? "its permit" : "their permits"}. Call, visit the
-        website, or ask them to join. Details are from their own websites, read by {OUTSIDE_SOURCE}
+        team hasn&apos;t checked {here.length === 1 ? "its permit" : "their permits"}.{" "}
+        {catering
+          ? "Many tiffin kitchens also cook for parties and events: call or visit the website to ask whether they cater, or ask them to join."
+          : "Call, visit the website, or ask them to join."}{" "}
+        Details are from their own websites, read by {OUTSIDE_SOURCE}
         {checked ? ` on ${dayLabel(checked)}` : ""}; prices may have changed.
       </p>
       {anywhere && (
-        <form action="/kitchens" className="mt-4 flex max-w-md flex-wrap items-end gap-3">
+        <form
+          action={catering ? "/catering" : "/kitchens"}
+          className="mt-4 flex max-w-md flex-wrap items-end gap-3"
+        >
           <div className="min-w-48 flex-1">
             <label htmlFor="outside-city" className="mb-1 block text-sm font-semibold">
               Show the ones that deliver to
